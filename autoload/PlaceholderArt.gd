@@ -49,6 +49,16 @@ func get_art(key: String) -> Texture2D:
 			return get_product_shelf()
 		"cash_counter":
 			return get_cash_counter()
+		"bed":
+			return get_bed_texture()
+		"food_stall":
+			return get_food_stall_texture()
+		"market_stall":
+			return get_market_stall_texture()
+		"apartment_gate":
+			return get_apartment_gate_texture()
+		"delivery_bag":
+			return get_delivery_bag_texture()
 		"shipping_box":
 			return get_shipping_box()
 		"player":
@@ -409,29 +419,162 @@ func get_shipping_box() -> ImageTexture:
 	return _finalize_texture(cache_key, img)
 
 
+## 32x32 cozy rented-room pixel bed with wooden headboard, pillow & blanket.
+func get_bed_texture() -> ImageTexture:
+	var cache_key: String = "bed"
+	if _texture_cache.has(cache_key):
+		return _texture_cache[cache_key] as ImageTexture
+
+	var img: Image = Image.create_empty(32, 32, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var outline: Color = Color("#241914")
+	_fill_rect(img, 5, 2, 22, 28, outline)
+	# Headboard & wooden frame
+	_fill_rect(img, 6, 3, 20, 4, Color("#8f5c34"))
+	_fill_rect(img, 6, 3, 20, 1, Color("#c78d56"))
+	_fill_rect(img, 6, 27, 20, 2, Color("#6e4324"))
+	# White sheet & pillow
+	_fill_rect(img, 6, 7, 20, 20, Color("#f1f5f9"))
+	_fill_rect(img, 8, 8, 16, 5, Color("#cbd5e1"))
+	_fill_rect(img, 9, 8, 14, 4, Color("#ffffff"))
+	# Cozy blue-teal quilt folded over bottom half
+	_fill_rect(img, 6, 14, 20, 13, Color("#2a9d8f"))
+	_fill_rect(img, 6, 14, 20, 2, Color("#52c4b4"))
+	_fill_rect(img, 6, 24, 20, 3, Color("#1e766b"))
+	return _finalize_texture(cache_key, img)
+
+
+## 32x32 Vietnamese street food stall (Quán Ăn Cô Ba) with striped awning & soup pot.
+func get_food_stall_texture() -> ImageTexture:
+	var cache_key: String = "food_stall"
+	if _texture_cache.has(cache_key):
+		return _texture_cache[cache_key] as ImageTexture
+
+	var img: Image = Image.create_empty(32, 32, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var outline: Color = Color("#241914")
+	_fill_rect(img, 2, 3, 28, 25, outline)
+	# Striped red & yellow Vietnamese awning
+	for i: int in range(7):
+		var col: Color = Color("#dc2626") if (i % 2 == 0) else Color("#facc15")
+		_fill_rect(img, 3 + i * 4, 4, 4, 7, col)
+	_fill_rect(img, 3, 11, 26, 2, Color("#991b1b"))
+	# Stainless steel counter + steaming pho pot & bowls
+	_fill_rect(img, 3, 13, 26, 14, Color("#d4d4d8"))
+	_fill_rect(img, 3, 19, 26, 8, Color("#9ca3af"))
+	# Pho pot
+	_fill_rect(img, 6, 14, 7, 5, Color("#475569"))
+	_fill_rect(img, 7, 15, 5, 2, Color("#fde047"))
+	# Takeaway bowls / drinks
+	_fill_rect(img, 16, 15, 4, 3, Color("#f97316"))
+	_fill_rect(img, 22, 14, 4, 4, Color("#38bdf8"))
+	return _finalize_texture(cache_key, img)
+
+
+## 32x32 Wholesale market supply booth (Chợ Đầu Mối) stacked with goods.
+func get_market_stall_texture() -> ImageTexture:
+	var cache_key: String = "market_stall"
+	if _texture_cache.has(cache_key):
+		return _texture_cache[cache_key] as ImageTexture
+
+	var img: Image = Image.create_empty(32, 32, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var outline: Color = Color("#241914")
+	_fill_rect(img, 2, 3, 28, 25, outline)
+	# Blue & white wholesale tarp canopy
+	for i: int in range(7):
+		var col: Color = Color("#2563eb") if (i % 2 == 0) else Color("#e2e8f0")
+		_fill_rect(img, 3 + i * 4, 4, 4, 7, col)
+	# Wooden counter + wholesale cartons
+	_fill_rect(img, 3, 11, 26, 16, Color("#9a6338"))
+	_fill_rect(img, 5, 13, 7, 6, Color("#d9a066"))
+	_fill_rect(img, 7, 13, 2, 6, Color("#f2d4a7"))
+	_fill_rect(img, 13, 13, 7, 6, Color("#d9a066"))
+	_fill_rect(img, 21, 14, 6, 5, Color("#22c55e"))
+	_fill_rect(img, 5, 21, 22, 4, Color("#6e4324"))
+	return _finalize_texture(cache_key, img)
+
+
+## 32x32 Apartment / customer drop-off lobby entrance (Chung Cư Hạnh Phúc).
+func get_apartment_gate_texture() -> ImageTexture:
+	var cache_key: String = "apartment_gate"
+	if _texture_cache.has(cache_key):
+		return _texture_cache[cache_key] as ImageTexture
+
+	var img: Image = Image.create_empty(32, 32, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var outline: Color = Color("#1e293b")
+	_fill_rect(img, 3, 2, 26, 28, outline)
+	_fill_rect(img, 4, 3, 24, 26, Color("#cbd5e1"))
+	_fill_rect(img, 4, 3, 24, 5, Color("#334155"))
+	# Warm glass lobby doors
+	_fill_rect(img, 9, 10, 14, 18, Color("#0f172a"))
+	_fill_rect(img, 10, 11, 5, 16, Color("#38bdf8"))
+	_fill_rect(img, 17, 11, 5, 16, Color("#38bdf8"))
+	# Delivery reception mat
+	_fill_rect(img, 10, 27, 12, 3, Color("#f59e0b"))
+	return _finalize_texture(cache_key, img)
+
+
+## 16x16 bright orange shipper delivery bag held by player while delivering.
+func get_delivery_bag_texture() -> ImageTexture:
+	var cache_key: String = "delivery_bag"
+	if _texture_cache.has(cache_key):
+		return _texture_cache[cache_key] as ImageTexture
+
+	var img: Image = Image.create_empty(16, 16, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	_fill_rect(img, 3, 4, 10, 9, Color("#241914"))
+	_fill_rect(img, 4, 5, 8, 7, Color("#f97316"))
+	_fill_rect(img, 4, 5, 8, 2, Color("#fdba74"))
+	_fill_rect(img, 6, 3, 4, 2, Color("#241914"))
+	_fill_rect(img, 6, 8, 4, 2, Color("#fef08a"))
+	return _finalize_texture(cache_key, img)
+
+
 # ==============================================================================
 # CHARACTERS (16x16 TOP-DOWN PIXEL SPRITES)
 # ==============================================================================
 
-## 16x16 protagonist sprite (founder wearing teal jacket & dark hair).
-func get_player_texture() -> ImageTexture:
-	var cache_key: String = "player"
+## 16x16 protagonist sprite customized by hair, shirt, and skin indices.
+func get_custom_player_texture(hair_idx: int = 0, shirt_idx: int = 0, skin_idx: int = 0) -> ImageTexture:
+	var h_i: int = abs(hair_idx) % 4
+	var c_i: int = abs(shirt_idx) % 5
+	var s_i: int = abs(skin_idx) % 3
+	var cache_key: String = "player_%d_%d_%d" % [h_i, c_i, s_i]
 	if _texture_cache.has(cache_key):
 		return _texture_cache[cache_key] as ImageTexture
 
+	var hair_cols: Array[Color] = [
+		Color("#2b1e19"), Color("#6b3e26"), Color("#c98b32"), Color("#3b4252")
+	]
+	var shirt_cols: Array[Color] = [
+		Color("#2a9d8f"), Color("#2563eb"), Color("#dc2626"), Color("#d97706"), Color("#7c3aed")
+	]
+	var skin_cols: Array[Color] = [
+		Color("#f5c6a5"), Color("#e8b08a"), Color("#c98d68")
+	]
+
+	var hair_base: Color = hair_cols[h_i]
+	var shirt_base: Color = shirt_cols[c_i]
 	var palette: Dictionary = {
-		"O": Color("#1d1a24"), # Outline
-		"H": Color("#3b261d"), # Hair
-		"h": Color("#5c3d2e"), # Hair highlight
-		"S": Color("#f5c6a5"), # Skin
-		"E": Color("#1d1a24"), # Eyes
-		"C": Color("#2a9d8f"), # Jacket main
-		"c": Color("#48bfa9"), # Jacket highlight
-		"T": Color("#f1faee"), # Inner shirt
-		"P": Color("#264653"), # Pants
-		"B": Color("#4a3222"), # Boots
+		"O": Color("#1d1a24"),
+		"H": hair_base,
+		"h": hair_base.lightened(0.20),
+		"S": skin_cols[s_i],
+		"E": Color("#1d1a24"),
+		"C": shirt_base,
+		"c": shirt_base.lightened(0.20),
+		"T": Color("#f1faee"),
+		"P": Color("#264653"),
+		"B": Color("#4a3222"),
 	}
 	return _build_character_sprite(cache_key, palette)
+
+
+## 16x16 default protagonist sprite.
+func get_player_texture() -> ImageTexture:
+	return get_custom_player_texture(0, 0, 0)
 
 
 ## 16x16 employee sprite distinguished by role ("marketing" or "sales_warehouse").

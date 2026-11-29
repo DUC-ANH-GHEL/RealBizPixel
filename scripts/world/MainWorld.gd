@@ -1,18 +1,18 @@
 extends Node2D
-## Main Pixel Art Top-Down World (Office/Shop + Street).
-## Builds TileMapLayer visuals & wall collisions from PlaceholderArt, manages
-## desk interaction to open the Business Dashboard, spawns live Customer NPCs
-## matching EconomyEngine traffic, renders active HRManager Employees at desks,
-## and coordinates HUD, Dashboard, and DailyReport via EventBus.
+## Bản đồ Khu Phố 2D Pixel Art (64x40 ô = 1024x640 px) gồm 5 khu vực tương tác tận nơi:
+## 1. Phòng Trọ Của Bạn (Giường đi ngủ + Bàn máy tính điều hành)
+## 2. Cửa Hàng / Văn Phòng Kinh Doanh (Khách vào mua + Nhân viên ngồi làm việc)
+## 3. Quán Ăn Cô Ba (Nhận đơn giao đồ ăn)
+## 4. Chung Cư Hạnh Phúc (Điểm giao hàng cho khách)
+## 5. Chợ Đầu Mối Nhập Hàng (Nhập hàng tận gốc & nhận đơn giao vật tư)
 
 signal dashboard_requested()
 
 const TILE_SIZE: int = 16
-const MAP_COLS: int = 40
-const MAP_ROWS: int = 24
+const MAP_COLS: int = 64
+const MAP_ROWS: int = 40
 const MAP_PIXEL_SIZE: Vector2i = Vector2i(MAP_COLS * TILE_SIZE, MAP_ROWS * TILE_SIZE)
 
-# Tile atlas X indices in our runtime TileSet
 const TILE_WOOD: int = 0
 const TILE_BRICK: int = 1
 const TILE_SIDEWALK: int = 2
@@ -23,26 +23,28 @@ const TILE_DOORMAT: int = 5
 const NPC_SCENE: PackedScene = preload("res://scenes/world/NPC.tscn")
 
 const EMPLOYEE_DESK_POSITIONS: Array[Vector2] = [
-	Vector2(368.0, 76.0),
-	Vector2(432.0, 76.0),
-	Vector2(496.0, 76.0),
-	Vector2(368.0, 126.0),
-	Vector2(432.0, 126.0),
-	Vector2(496.0, 126.0),
+	Vector2(456.0, 76.0),
+	Vector2(520.0, 76.0),
+	Vector2(584.0, 76.0),
+	Vector2(648.0, 76.0),
+	Vector2(712.0, 76.0),
+	Vector2(776.0, 76.0),
 ]
 
 const SHELF_POSITIONS: Array[Vector2] = [
-	Vector2(416.0, 180.0),
-	Vector2(464.0, 180.0),
-	Vector2(512.0, 180.0),
+	Vector2(752.0, 168.0),
+	Vector2(800.0, 168.0),
+	Vector2(848.0, 168.0),
 ]
 
-const DOORWAY_POS: Vector2 = Vector2(320.0, 224.0)
-const COUNTER_SERVICE_POS: Vector2 = Vector2(208.0, 198.0)
+const SHOP_DOORWAY_POS: Vector2 = Vector2(656.0, 216.0)
+const COUNTER_SERVICE_POS: Vector2 = Vector2(544.0, 184.0)
+const ROOM_SPAWN_POS: Vector2 = Vector2(168.0, 144.0)
 
-var _player_near_desk: bool = false
-var _is_dashboard_open: bool = false
-var _employee_nodes: Dictionary = {} # employee_id -> NPC Node2D
+var _active_zone_id: String = "" # "ban_dieu_hanh", "giuong_ngu", "cua_hang", "quan_co_ba", "chung_cu", "cho_dau_moi"
+var _overlapping_zones: Array[String] = []
+var _zone_prompts: Dictionary = {} # zone_id -> Label
+var _employee_nodes: Dictionary = {}
 var _stock_box_sprites: Array[Sprite2D] = []
 var _tap_marker_pos: Vector2 = Vector2.ZERO
 var _tap_marker_active: bool = false
@@ -62,71 +64,68 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 @onready var hud: GameHUD = $HUD
 @onready var dashboard: BusinessDashboard = $ModalLayer/Dashboard
 @onready var daily_report: DailyReportUI = $ModalLayer/DailyReport
+@onready var phone_ui: SmartphoneUI = $ModalLayer/PhoneUI
+@onready var character_creator: CharacterCreatorUI = $ModalLayer/CharacterCreator
 
 
 func _ready() -> void:
 	_rng.randomize()
-	_build_tilemap_world()
-	_setup_furniture()
+	_build_neighborhood_tilemap()
+	_setup_furniture_and_zones()
+	_setup_signboards()
 	_setup_player()
 	_connect_signals()
 	_sync_employees_to_desks()
 	_sync_stock_visuals()
-	call_deferred("_check_pending_report_after_load")
+	call_deferred("_check_initial_flow")
 
 
 func _process(_delta: float) -> void:
-	if _tap_marker_active:
+	if _tap_marker_active or GameManager.nav_active:
 		queue_redraw()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	# Block world input while Daily Report modal is active
-	if daily_report != null and daily_report.visible:
+	if _is_any_modal_open():
+		if event is InputEventKey:
+			var esc_ev: InputEventKey = event as InputEventKey
+			if esc_ev.pressed and not esc_ev.echo and esc_ev.keycode == KEY_ESCAPE:
+				if dashboard.visible:
+					close_dashboard()
+					get_viewport().set_input_as_handled()
+				elif phone_ui.visible:
+					close_phone()
+					get_viewport().set_input_as_handled()
 		return
 
-	# Keyboard interaction when standing near the Founder's Desk
 	if event is InputEventKey:
 		var key_ev: InputEventKey = event as InputEventKey
 		if key_ev.pressed and not key_ev.echo:
 			if key_ev.keycode == KEY_E or key_ev.keycode == KEY_SPACE:
-				if _player_near_desk and not _is_dashboard_open:
-					open_dashboard()
+				if not _active_zone_id.is_empty():
+					trigger_current_interaction()
 					get_viewport().set_input_as_handled()
 					return
-			elif key_ev.keycode == KEY_ESCAPE and _is_dashboard_open:
-				close_dashboard()
+			elif key_ev.keycode == KEY_P or key_ev.keycode == KEY_TAB:
+				open_phone()
 				get_viewport().set_input_as_handled()
 				return
 
-	# Direct tap / click on the Founder's Desk from anywhere opens the Dashboard
-	if not _is_dashboard_open:
-		var screen_pos: Vector2 = Vector2.ZERO
-		var clicked: bool = false
-		if event is InputEventScreenTouch:
-			var t_ev: InputEventScreenTouch = event as InputEventScreenTouch
-			if t_ev.pressed:
-				screen_pos = t_ev.position
-				clicked = true
-		elif event is InputEventMouseButton:
-			var m_ev: InputEventMouseButton = event as InputEventMouseButton
-			if m_ev.button_index == MOUSE_BUTTON_LEFT and m_ev.pressed:
-				screen_pos = m_ev.position
-				clicked = true
 
-		if clicked:
-			var world_pos: Vector2 = get_canvas_transform().affine_inverse() * screen_pos
-			var desk_rect: Rect2 = Rect2(boss_desk.global_position - Vector2(20.0, 18.0), Vector2(40.0, 36.0))
-			if desk_rect.has_point(world_pos):
-				open_dashboard()
-				get_viewport().set_input_as_handled()
+func _is_any_modal_open() -> bool:
+	return (
+		(character_creator != null and character_creator.visible)
+		or (dashboard != null and dashboard.visible)
+		or (daily_report != null and daily_report.visible)
+		or (phone_ui != null and phone_ui.visible)
+	)
 
 
 # ==============================================================================
-# TILEMAP & FURNITURE CONSTRUCTION (USING PLACEHOLDERART)
+# XÂY DỰNG BẢN ĐỒ KHU PHỐ 5 KHU VỰC (64x40 Ô = 1024x640 PX)
 # ==============================================================================
 
-func _build_tilemap_world() -> void:
+func _build_neighborhood_tilemap() -> void:
 	var ts: TileSet = TileSet.new()
 	ts.tile_size = Vector2i(TILE_SIZE, TILE_SIZE)
 	ts.add_physics_layer(0)
@@ -158,10 +157,7 @@ func _build_tilemap_world() -> void:
 			var tile_data: TileData = atlas_src.get_tile_data(coords, 0)
 			tile_data.add_collision_polygon(0)
 			tile_data.set_collision_polygon_points(0, 0, PackedVector2Array([
-				Vector2(-8.0, -8.0),
-				Vector2(8.0, -8.0),
-				Vector2(8.0, 8.0),
-				Vector2(-8.0, 8.0),
+				Vector2(-8.0, -8.0), Vector2(8.0, -8.0), Vector2(8.0, 8.0), Vector2(-8.0, 8.0)
 			]))
 
 	ground_layer.tile_set = ts
@@ -169,51 +165,131 @@ func _build_tilemap_world() -> void:
 	ground_layer.clear()
 	wall_layer.clear()
 
-	# Building footprint: cols 4..35, rows 1..14 (doorway at cols 18..21, row 14)
+	# Nền cỏ & đường phố trung tâm
 	for y: int in range(MAP_ROWS):
 		for x: int in range(MAP_COLS):
 			var cell: Vector2i = Vector2i(x, y)
-			if y >= 19 and y <= 21:
+			if y >= 17 and y <= 19:
 				ground_layer.set_cell(cell, source_id, Vector2i(TILE_ROAD, 0))
-			elif y >= 15 and y <= 18:
+			elif (y >= 14 and y <= 16) or (y >= 20 and y <= 23):
 				ground_layer.set_cell(cell, source_id, Vector2i(TILE_SIDEWALK, 0))
-			elif x >= 4 and x <= 35 and y >= 1 and y <= 14:
-				ground_layer.set_cell(cell, source_id, Vector2i(TILE_WOOD, 0))
 			else:
 				ground_layer.set_cell(cell, source_id, Vector2i(TILE_GRASS, 0))
 
-			# Perimeter brick walls of the office/shop with a 4-tile wide front entrance
-			var is_top_wall: bool = (y == 1 and x >= 4 and x <= 35)
-			var is_bottom_wall: bool = (y == 14 and x >= 4 and x <= 35 and not (x >= 18 and x <= 21))
-			var is_side_wall: bool = ((x == 4 or x == 35) and y >= 1 and y <= 14)
-			if is_top_wall or is_bottom_wall or is_side_wall:
+	# 1. PHÒNG TRỌ CỦA BẠN (cols 3..18, rows 2..13, cửa mở xuống dưới cols 10..12)
+	_build_room_footprint(source_id, 3, 18, 2, 13, 10, 12, "bottom", TILE_WOOD)
+
+	# 2. CỬA HÀNG / VĂN PHÒNG (cols 24..58, rows 2..13, cửa mở xuống dưới cols 39..42)
+	_build_room_footprint(source_id, 24, 58, 2, 13, 39, 42, "bottom", TILE_WOOD)
+
+	# 3. QUÁN ĂN CÔ BA (cols 3..20, rows 24..36, mở mặt tiền hướng lên vỉa hè cols 10..13)
+	_build_room_footprint(source_id, 3, 20, 24, 36, 10, 13, "top", TILE_SIDEWALK)
+
+	# 4. CHUNG CƯ HẠNH PHÚC (cols 24..41, rows 24..36, mở sảnh hướng lên cols 31..34)
+	_build_room_footprint(source_id, 24, 41, 24, 36, 31, 34, "top", TILE_SIDEWALK)
+
+	# 5. CHỢ ĐẦU MỐI NHẬP HÀNG (cols 45..60, rows 24..36, mở mặt tiền cols 51..54)
+	_build_room_footprint(source_id, 45, 60, 24, 36, 51, 54, "top", TILE_WOOD)
+
+
+func _build_room_footprint(
+	source_id: int,
+	x0: int,
+	x1: int,
+	y0: int,
+	y1: int,
+	door_x0: int,
+	door_x1: int,
+	door_side: String,
+	floor_tile: int
+) -> void:
+	for y: int in range(y0, y1 + 1):
+		for x: int in range(x0, x1 + 1):
+			var cell: Vector2i = Vector2i(x, y)
+			ground_layer.set_cell(cell, source_id, Vector2i(floor_tile, 0))
+			var is_border: bool = (x == x0 or x == x1 or y == y0 or y == y1)
+			var is_door: bool = (
+				(door_side == "bottom" and y == y1 and x >= door_x0 and x <= door_x1)
+				or (door_side == "top" and y == y0 and x >= door_x0 and x <= door_x1)
+			)
+			if is_border and not is_door:
 				wall_layer.set_cell(cell, source_id, Vector2i(TILE_BRICK, 0))
-
-	# Welcoming shop entrance mat
-	ground_layer.set_cell(Vector2i(19, 14), source_id, Vector2i(TILE_DOORMAT, 0))
-	ground_layer.set_cell(Vector2i(20, 14), source_id, Vector2i(TILE_DOORMAT, 0))
+			elif is_door:
+				ground_layer.set_cell(cell, source_id, Vector2i(TILE_DOORMAT, 0))
 
 
-func _setup_furniture() -> void:
+# ==============================================================================
+# NỘI THẤT & VÙNG TƯƠNG TÁC TẬN NƠI
+# ==============================================================================
+
+func _setup_furniture_and_zones() -> void:
 	boss_desk_sprite.texture = PlaceholderArt.get_computer_desk()
 	cash_counter_sprite.texture = PlaceholderArt.get_cash_counter()
 	desk_prompt.visible = false
+	_zone_prompts["ban_dieu_hanh"] = desk_prompt
 
-	# Spawn Employee Workstations (desks)
+	# 1. Giường ngủ trong Phòng Trọ (Đi ngủ kết thúc ngày)
+	_create_interactive_station(
+		"giuong_ngu",
+		PlaceholderArt.get_bed_texture(),
+		Vector2(104.0, 104.0),
+		Vector2(22.0, 24.0),
+		Vector2(0.0, 2.0),
+		36.0,
+		"[E] Đi Ngủ (Hết Ngày)"
+	)
+
+	# 2. Vùng nhận giao hàng tại Cửa Hàng / Văn Phòng
+	_create_zone_trigger_only("cua_hang", Vector2(656.0, 176.0), 44.0, "[E] Giao Hàng Văn Phòng")
+
+	# 3. Quán Ăn Cô Ba (Lấy đơn giao đồ ăn)
+	_create_interactive_station(
+		"quan_co_ba",
+		PlaceholderArt.get_food_stall_texture(),
+		Vector2(192.0, 448.0),
+		Vector2(28.0, 16.0),
+		Vector2(0.0, 2.0),
+		44.0,
+		"[E] Quán Ăn Cô Ba"
+	)
+
+	# 4. Sảnh Chung Cư Hạnh Phúc (Điểm giao hàng cho khách)
+	_create_interactive_station(
+		"chung_cu",
+		PlaceholderArt.get_apartment_gate_texture(),
+		Vector2(528.0, 448.0),
+		Vector2(26.0, 16.0),
+		Vector2(0.0, 2.0),
+		44.0,
+		"[E] Chung Cư Hạnh Phúc"
+	)
+
+	# 5. Chợ Đầu Mối Nhập Hàng (Nhập hàng tận gốc / Lấy đơn giao vật tư)
+	_create_interactive_station(
+		"cho_dau_moi",
+		PlaceholderArt.get_market_stall_texture(),
+		Vector2(848.0, 448.0),
+		Vector2(28.0, 16.0),
+		Vector2(0.0, 2.0),
+		44.0,
+		"[E] Chợ Đầu Mối"
+	)
+
+	# Bàn làm việc cho nhân viên trong Cửa Hàng / Văn Phòng
 	for desk_pos: Vector2 in EMPLOYEE_DESK_POSITIONS:
 		_create_static_prop(PlaceholderArt.get_computer_desk(), desk_pos, Vector2(28.0, 12.0), Vector2(0.0, 2.0))
 
-	# Spawn Retail Product Shelves
+	# Kệ trưng bày sản phẩm trong Cửa Hàng
 	for shelf_pos: Vector2 in SHELF_POSITIONS:
 		_create_static_prop(PlaceholderArt.get_product_shelf(), shelf_pos, Vector2(26.0, 14.0), Vector2(0.0, 6.0))
 
-	# Spawn visual warehouse inventory boxes (toggled dynamically by EconomyEngine.inventory_units)
+	# Các thùng hàng tồn kho đặt ngay trong Phòng Trọ & Cửa Hàng
 	var box_positions: Array[Vector2] = [
-		Vector2(104.0, 178.0),
-		Vector2(122.0, 182.0),
-		Vector2(108.0, 194.0),
-		Vector2(126.0, 198.0),
-		Vector2(142.0, 194.0),
+		Vector2(92.0, 176.0),
+		Vector2(110.0, 180.0),
+		Vector2(246.0, 174.0),
+		Vector2(432.0, 164.0),
+		Vector2(452.0, 170.0),
 	]
 	for bpos: Vector2 in box_positions:
 		var box_spr: Sprite2D = Sprite2D.new()
@@ -222,6 +298,88 @@ func _setup_furniture() -> void:
 		box_spr.position = bpos
 		y_sort_entities.add_child(box_spr)
 		_stock_box_sprites.append(box_spr)
+
+
+func _create_interactive_station(
+	zone_id: String,
+	tex: Texture2D,
+	pos: Vector2,
+	col_size: Vector2,
+	col_offset: Vector2,
+	interact_radius: float,
+	prompt_text: String
+) -> void:
+	var body: StaticBody2D = _create_static_prop(tex, pos, col_size, col_offset)
+	var area: Area2D = Area2D.new()
+	area.input_pickable = true
+	var col: CollisionShape2D = CollisionShape2D.new()
+	var circle: CircleShape2D = CircleShape2D.new()
+	circle.radius = interact_radius
+	col.shape = circle
+	col.position = Vector2(0.0, 6.0)
+	area.add_child(col)
+	body.add_child(area)
+
+	var lbl: Label = _create_floating_prompt(prompt_text, Vector2(-60.0, -30.0))
+	body.add_child(lbl)
+	_zone_prompts[zone_id] = lbl
+
+	area.body_entered.connect(func(b: Node) -> void: _on_zone_entered(zone_id, b))
+	area.body_exited.connect(func(b: Node) -> void: _on_zone_exited(zone_id, b))
+	area.input_event.connect(func(_vp: Node, ev: InputEvent, _idx: int) -> void: _on_station_clicked(zone_id, ev))
+
+
+func _create_zone_trigger_only(zone_id: String, pos: Vector2, radius: float, prompt_text: String) -> void:
+	var area: Area2D = Area2D.new()
+	area.position = pos
+	var col: CollisionShape2D = CollisionShape2D.new()
+	var circle: CircleShape2D = CircleShape2D.new()
+	circle.radius = radius
+	col.shape = circle
+	area.add_child(col)
+
+	var lbl: Label = _create_floating_prompt(prompt_text, Vector2(-60.0, -24.0))
+	area.add_child(lbl)
+	_zone_prompts[zone_id] = lbl
+
+	area.body_entered.connect(func(b: Node) -> void: _on_zone_entered(zone_id, b))
+	area.body_exited.connect(func(b: Node) -> void: _on_zone_exited(zone_id, b))
+	y_sort_entities.add_child(area)
+
+
+func _create_floating_prompt(text_val: String, pos_offset: Vector2) -> Label:
+	var lbl: Label = Label.new()
+	lbl.visible = false
+	lbl.z_index = 14
+	lbl.position = pos_offset
+	lbl.size = Vector2(120.0, 16.0)
+	lbl.text = text_val
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_size_override("font_size", 8)
+	lbl.add_theme_color_override("font_color", Color("#fde047"))
+	lbl.add_theme_color_override("font_outline_color", Color("#11131a"))
+	lbl.add_theme_constant_override("outline_size", 2)
+	return lbl
+
+
+func _setup_signboards() -> void:
+	var signs: Array[Dictionary] = [
+		{"text": "PHÒNG TRỌ CỦA BẠN", "pos": Vector2(106.0, 18.0), "color": Color("#86efac")},
+		{"text": "CỬA HÀNG / VĂN PHÒNG KINH DOANH", "pos": Vector2(560.0, 18.0), "color": Color("#93c5fd")},
+		{"text": "QUÁN ĂN CÔ BA (Lấy Đồ Giao)", "pos": Vector2(100.0, 370.0), "color": Color("#fca5a5")},
+		{"text": "CHUNG CƯ HẠNH PHÚC (Giao Khách)", "pos": Vector2(436.0, 370.0), "color": Color("#fde047")},
+		{"text": "CHỢ ĐẦU MỐI NHẬP HÀNG", "pos": Vector2(768.0, 370.0), "color": Color("#c4b5fd")},
+	]
+	for s: Dictionary in signs:
+		var lbl: Label = Label.new()
+		lbl.z_index = 15
+		lbl.position = s["pos"] as Vector2
+		lbl.text = str(s["text"])
+		lbl.add_theme_font_size_override("font_size", 9)
+		lbl.add_theme_color_override("font_color", s["color"] as Color)
+		lbl.add_theme_color_override("font_outline_color", Color("#0f172a"))
+		lbl.add_theme_constant_override("outline_size", 3)
+		add_child(lbl)
 
 
 func _create_static_prop(tex: Texture2D, pos: Vector2, col_size: Vector2, col_offset: Vector2) -> StaticBody2D:
@@ -245,20 +403,20 @@ func _create_static_prop(tex: Texture2D, pos: Vector2, col_size: Vector2, col_of
 
 
 func _setup_player() -> void:
-	player.global_position = Vector2(240.0, 128.0)
+	player.global_position = ROOM_SPAWN_POS
 	player.set_world_bounds(Rect2i(Vector2i.ZERO, MAP_PIXEL_SIZE))
 
 
 func _connect_signals() -> void:
-	desk_interact_area.body_entered.connect(_on_desk_area_body_entered)
-	desk_interact_area.body_exited.connect(_on_desk_area_body_exited)
-	desk_interact_area.input_event.connect(_on_desk_area_input_event)
+	desk_interact_area.body_entered.connect(func(b: Node) -> void: _on_zone_entered("ban_dieu_hanh", b))
+	desk_interact_area.body_exited.connect(func(b: Node) -> void: _on_zone_exited("ban_dieu_hanh", b))
+	desk_interact_area.input_event.connect(func(_vp: Node, ev: InputEvent, _idx: int) -> void: _on_station_clicked("ban_dieu_hanh", ev))
 
 	player.tap_target_changed.connect(_on_player_tap_target_changed)
 
-	# Connect strongly-typed UI signals cleanly with null safety
 	if hud != null:
-		hud.open_dashboard_pressed.connect(open_dashboard)
+		hud.open_phone_pressed.connect(open_phone)
+		hud.interact_pressed.connect(trigger_current_interaction)
 
 	if dashboard != null:
 		dashboard.visible = false
@@ -268,101 +426,263 @@ func _connect_signals() -> void:
 		daily_report.visible = false
 		daily_report.next_day_confirmed.connect(_on_daily_report_closed)
 
-	# Connect global EventBus signals
+	if phone_ui != null:
+		phone_ui.visible = false
+		phone_ui.closed.connect(close_phone)
+		phone_ui.recreate_character_requested.connect(_open_character_creator)
+
+	if character_creator != null:
+		character_creator.visible = false
+		character_creator.creation_completed.connect(_on_character_creation_completed)
+
 	EventBus.customer_spawned.connect(_on_customer_spawned)
 	EventBus.hr_updated.connect(_sync_employees_to_desks)
 	EventBus.business_updated.connect(_sync_stock_visuals)
 	EventBus.day_ended.connect(_on_day_ended)
 	EventBus.game_loaded.connect(_on_game_loaded)
+	EventBus.delivery_updated.connect(_refresh_active_zone_prompt)
 
 
 # ==============================================================================
-# INTERACTION & UI MODAL COORDINATION
+# KHỞI ĐẦU VÁN CHƠI (TẠO NHÂN VẬT -> PHÒNG TRỌ -> HƯỚNG DẪN)
 # ==============================================================================
 
-func _on_desk_area_body_entered(body: Node) -> void:
-	if body == player or body.is_in_group("player"):
-		_player_near_desk = true
-		desk_prompt.visible = true
-
-
-func _on_desk_area_body_exited(body: Node) -> void:
-	if body == player or body.is_in_group("player"):
-		_player_near_desk = false
-		desk_prompt.visible = false
-
-
-func _on_desk_area_input_event(_viewport: Node, event: InputEvent, _shape_idx: int) -> void:
-	if _is_dashboard_open or (daily_report != null and daily_report.visible):
+func _check_initial_flow() -> void:
+	if not GameManager.has_created_character:
+		_open_character_creator()
 		return
-	var triggered: bool = false
+
+	if GameManager.is_waiting_for_next_day and not EconomyEngine.last_daily_report.is_empty():
+		_on_day_ended(EconomyEngine.last_daily_report)
+	else:
+		player.can_move = true
+		var mission: Dictionary = GameManager.get_current_mission_display()
+		EventBus.tutorial_updated.emit(str(mission["title"]), str(mission["desc"]), bool(mission["visible"]))
+
+
+func _open_character_creator() -> void:
+	_close_all_modals()
+	player.cancel_movement()
+	player.can_move = false
+	player.global_position = ROOM_SPAWN_POS
+	if character_creator != null:
+		character_creator.visible = true
+
+
+func _on_character_creation_completed() -> void:
+	player.global_position = ROOM_SPAWN_POS
+	player.can_move = true
+	_sync_employees_to_desks()
+	_sync_stock_visuals()
+	EventBus.notification_pushed.emit(
+		"Chào mừng %s đến Phòng Trọ khởi nghiệp! Hãy làm theo khung Hướng Dẫn ở góc trên phải." % GameManager.player_name,
+		"success"
+	)
+
+
+# ==============================================================================
+# TƯƠNG TÁC TẬN NƠI THEO KHU VỰC
+# ==============================================================================
+
+func _on_zone_entered(zone_id: String, body: Node) -> void:
+	if body != player and not body.is_in_group("player"):
+		return
+	if not _overlapping_zones.has(zone_id):
+		_overlapping_zones.append(zone_id)
+	_active_zone_id = zone_id
+	_refresh_active_zone_prompt()
+
+
+func _on_zone_exited(zone_id: String, body: Node) -> void:
+	if body != player and not body.is_in_group("player"):
+		return
+	_overlapping_zones.erase(zone_id)
+	_active_zone_id = _overlapping_zones[_overlapping_zones.size() - 1] if not _overlapping_zones.is_empty() else ""
+	_refresh_active_zone_prompt()
+
+
+func _on_station_clicked(zone_id: String, event: InputEvent) -> void:
+	if _is_any_modal_open():
+		return
+	var clicked: bool = false
 	if event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
-			triggered = true
+			clicked = true
 	elif event is InputEventScreenTouch:
 		var st: InputEventScreenTouch = event as InputEventScreenTouch
 		if st.pressed:
-			triggered = true
-
-	if triggered:
-		open_dashboard()
-
-
-func open_dashboard() -> void:
-	if _is_dashboard_open:
-		return
-	if daily_report != null and daily_report.visible:
+			clicked = true
+	if not clicked:
 		return
 
-	_is_dashboard_open = true
+	# Nếu nhân vật đang đứng trong vùng tương tác thì thực hiện ngay; nếu đứng xa thì tự đi bộ tới tận nơi!
+	if _overlapping_zones.has(zone_id):
+		_active_zone_id = zone_id
+		trigger_current_interaction()
+	elif GameManager.LOCATIONS.has(zone_id):
+		var loc: Dictionary = GameManager.LOCATIONS[zone_id] as Dictionary
+		player.move_to_world_point(loc["pos"] as Vector2)
+
+
+func _get_zone_action_label(zone_id: String) -> String:
+	var has_job: bool = not GameManager.active_delivery.is_empty()
+	var job_state: String = str(GameManager.active_delivery.get("state", ""))
+	var pickup_id: String = str(GameManager.active_delivery.get("pickup_id", ""))
+	var dropoff_id: String = str(GameManager.active_delivery.get("dropoff_id", ""))
+
+	if has_job and job_state == "to_pickup" and pickup_id == zone_id:
+		return "Lấy Hàng Đi Giao"
+	if has_job and job_state == "to_dropoff" and dropoff_id == zone_id:
+		return "Giao Hàng (+%s)" % EconomyEngine.format_vnd(float(GameManager.active_delivery["pay"]), true)
+
+	match zone_id:
+		"ban_dieu_hanh":
+			return "Mở Bàn Điều Hành"
+		"giuong_ngu":
+			return "Đi Ngủ (Hết Ngày)"
+		"quan_co_ba":
+			return "Quán Cô Ba (Xem Đơn)"
+		"cho_dau_moi":
+			return "Nhập Hàng Chợ Đầu Mối"
+		"chung_cu":
+			return "Chung Cư (Chưa có đơn)"
+		"cua_hang":
+			return "Cửa Hàng Kinh Doanh"
+		_:
+			return ""
+
+
+func _refresh_active_zone_prompt() -> void:
+	for zid_var: Variant in _zone_prompts.keys():
+		var zid: String = str(zid_var)
+		var lbl: Label = _zone_prompts[zid] as Label
+		if zid == _active_zone_id:
+			var act_text: String = _get_zone_action_label(zid)
+			lbl.text = "[E] %s" % act_text
+			lbl.visible = not act_text.is_empty()
+		else:
+			lbl.visible = false
+
+	if _active_zone_id.is_empty():
+		EventBus.interactable_changed.emit("", false)
+	else:
+		var label_txt: String = _get_zone_action_label(_active_zone_id)
+		EventBus.interactable_changed.emit(label_txt, not label_txt.is_empty())
+
+
+func trigger_current_interaction() -> void:
+	if _active_zone_id.is_empty() or _is_any_modal_open():
+		return
+
+	# Kiểm tra xem có phải điểm Lấy hàng hoặc Giao hàng của đơn đang nhận không!
+	if not GameManager.active_delivery.is_empty():
+		var job_state: String = str(GameManager.active_delivery.get("state", ""))
+		if job_state == "to_pickup" and str(GameManager.active_delivery.get("pickup_id", "")) == _active_zone_id:
+			var res_p: Dictionary = GameManager.pickup_active_delivery()
+			EventBus.notification_pushed.emit(str(res_p.get("message", "")), "success" if bool(res_p["success"]) else "warn")
+			_refresh_active_zone_prompt()
+			return
+		if job_state == "to_dropoff" and str(GameManager.active_delivery.get("dropoff_id", "")) == _active_zone_id:
+			var res_d: Dictionary = GameManager.complete_active_delivery()
+			EventBus.notification_pushed.emit(str(res_d.get("message", "")), "success" if bool(res_d["success"]) else "warn")
+			_refresh_active_zone_prompt()
+			return
+
+	match _active_zone_id:
+		"ban_dieu_hanh":
+			open_dashboard(0)
+		"giuong_ngu":
+			GameManager.end_day_now()
+		"quan_co_ba":
+			open_phone()
+		"cho_dau_moi":
+			open_dashboard(0)
+			EventBus.notification_pushed.emit("Bạn đang ở Chợ Đầu Mối — hãy chọn nguồn hàng để nhập kho!", "info")
+		"chung_cu":
+			EventBus.notification_pushed.emit("Chung Cư Hạnh Phúc: Hãy mở Điện thoại nhận đơn giao tới đây trước nhé!", "info")
+		"cua_hang":
+			EventBus.notification_pushed.emit("Đây là Cửa Hàng/Văn Phòng của bạn. Về Bàn Máy Tính ở Phòng Trọ để điều hành!", "info")
+
+
+# ==============================================================================
+# ĐIỀU PHỐI CÁC CỬA SỔ GIAO DIỆN
+# ==============================================================================
+
+func _close_all_modals() -> void:
+	if dashboard != null:
+		dashboard.visible = false
+	if phone_ui != null:
+		phone_ui.visible = false
+	if daily_report != null:
+		daily_report.visible = false
+	if character_creator != null:
+		character_creator.visible = false
+
+
+func open_dashboard(initial_tab: int = 0) -> void:
+	if _is_any_modal_open():
+		return
 	player.cancel_movement()
 	player.can_move = false
 	dashboard_requested.emit()
+	GameManager.advance_tutorial_if_step(4)
 
 	if dashboard != null:
 		dashboard.visible = true
+		dashboard.tabs.current_tab = clampi(initial_tab, 0, 3)
 		dashboard.refresh_ui()
 
 
 func close_dashboard() -> void:
-	_is_dashboard_open = false
 	if dashboard != null:
 		dashboard.visible = false
-	if daily_report == null or not daily_report.visible:
+	if not _is_any_modal_open():
+		player.can_move = true
+
+
+func open_phone() -> void:
+	if _is_any_modal_open():
+		return
+	player.cancel_movement()
+	player.can_move = false
+	if phone_ui != null:
+		phone_ui.visible = true
+		phone_ui.refresh_ui()
+
+
+func close_phone() -> void:
+	if phone_ui != null:
+		phone_ui.visible = false
+	if not _is_any_modal_open():
 		player.can_move = true
 
 
 func _on_day_ended(report_data: Dictionary) -> void:
-	_is_dashboard_open = false
-	if dashboard != null:
-		dashboard.visible = false
+	_close_all_modals()
 	player.cancel_movement()
 	player.can_move = false
-
 	if daily_report != null:
 		daily_report.show_report(report_data)
 
 
 func _on_daily_report_closed() -> void:
+	# Sáng hôm sau thức dậy ngay trong Phòng Trọ của bạn!
+	player.global_position = ROOM_SPAWN_POS
 	player.can_move = true
 	_sync_employees_to_desks()
 	_sync_stock_visuals()
+	_refresh_active_zone_prompt()
 
 
 func _on_game_loaded() -> void:
 	_sync_employees_to_desks()
 	_sync_stock_visuals()
-	_check_pending_report_after_load()
-
-
-func _check_pending_report_after_load() -> void:
-	if GameManager.is_waiting_for_next_day and not EconomyEngine.last_daily_report.is_empty():
-		_on_day_ended(EconomyEngine.last_daily_report)
+	_check_initial_flow()
 
 
 # ==============================================================================
-# NPC SPAWNING (CUSTOMERS & EMPLOYEES)
+# KHÁCH HÀNG & NHÂN VIÊN TRONG CỬA HÀNG
 # ==============================================================================
 
 func _on_customer_spawned(is_happy: bool) -> void:
@@ -377,23 +697,23 @@ func _on_customer_spawned(is_happy: bool) -> void:
 	npc_container.add_child(npc)
 
 	var from_left: bool = _rng.randf() < 0.5
-	var street_y: float = _rng.randf_range(254.0, 286.0)
-	var spawn_x: float = -16.0 if from_left else float(MAP_PIXEL_SIZE.x + 16)
-	var exit_x: float = float(MAP_PIXEL_SIZE.x + 16) if from_left else -16.0
+	var street_y: float = _rng.randf_range(238.0, 262.0)
+	var spawn_x: float = 340.0 if from_left else float(MAP_PIXEL_SIZE.x - 16)
+	var exit_x: float = float(MAP_PIXEL_SIZE.x - 16) if from_left else 340.0
 
 	var chosen_shelf: Vector2 = SHELF_POSITIONS[_rng.randi_range(0, SHELF_POSITIONS.size() - 1)]
-	var browse_spot: Vector2 = chosen_shelf + Vector2(_rng.randf_range(-10.0, 10.0), 22.0)
+	var browse_spot: Vector2 = chosen_shelf + Vector2(_rng.randf_range(-10.0, 10.0), 20.0)
 
 	var browse_path: Array[Vector2] = [
-		Vector2(DOORWAY_POS.x + _rng.randf_range(-12.0, 12.0), street_y),
-		DOORWAY_POS,
-		Vector2(DOORWAY_POS.x, 196.0),
+		Vector2(SHOP_DOORWAY_POS.x + _rng.randf_range(-12.0, 12.0), street_y),
+		SHOP_DOORWAY_POS,
+		Vector2(SHOP_DOORWAY_POS.x, 186.0),
 		browse_spot,
 	]
 	var exit_path: Array[Vector2] = [
-		Vector2(DOORWAY_POS.x, 200.0),
-		DOORWAY_POS,
-		Vector2(DOORWAY_POS.x, street_y),
+		Vector2(SHOP_DOORWAY_POS.x, 190.0),
+		SHOP_DOORWAY_POS,
+		Vector2(SHOP_DOORWAY_POS.x, street_y),
 		Vector2(exit_x, street_y),
 	]
 
@@ -443,7 +763,7 @@ func _sync_stock_visuals() -> void:
 
 
 # ==============================================================================
-# TAP-TO-MOVE VISUAL FEEDBACK
+# VẼ ĐIỂM CHẠM DI CHUYỂN & VÒNG SÁNG ĐIỂM ĐẾN GIAO HÀNG
 # ==============================================================================
 
 func _on_player_tap_target_changed(world_pos: Vector2, active: bool) -> void:
@@ -456,3 +776,9 @@ func _draw() -> void:
 	if _tap_marker_active:
 		var pulse: float = 4.5 + sin(Time.get_ticks_msec() * 0.012) * 1.5
 		draw_arc(_tap_marker_pos, pulse, 0.0, TAU, 16, Color(1.0, 0.92, 0.45, 0.85), 1.2)
+
+	# Vòng sáng nhấp nháy nổi bật tại địa điểm cần tới (Quán Cô Ba / Chung Cư / Bàn Máy Tính / Giường)
+	if GameManager.nav_active:
+		var beacon_r: float = 16.0 + sin(Time.get_ticks_msec() * 0.008) * 4.0
+		draw_arc(GameManager.nav_target_pos, beacon_r, 0.0, TAU, 24, Color("#facc15"), 2.0)
+		draw_arc(GameManager.nav_target_pos, beacon_r * 0.6, 0.0, TAU, 20, Color(1.0, 0.95, 0.6, 0.6), 1.2)

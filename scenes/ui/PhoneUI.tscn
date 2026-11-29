@@ -1,0 +1,141 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/PhoneUI.gd" id="1_phone_script"]
+
+[node name="PhoneUI" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_phone_script")
+
+[node name="DimOverlay" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.04, 0.08, 0.58)
+
+[node name="PhonePanel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -225.0
+offset_top = -162.0
+offset_right = 225.0
+offset_bottom = 162.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MainVBox" type="VBoxContainer" parent="PhonePanel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="HeaderBar" type="HBoxContainer" parent="PhonePanel/MainVBox"]
+layout_mode = 2
+
+[node name="StatusBarLabel" type="Label" parent="PhonePanel/MainVBox/HeaderBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.38, 0.85, 0.98, 1)
+theme_override_font_sizes/font_size = 10
+text = "ĐIỆN THOẠI | 08:00 | Thể lực: 100%"
+
+[node name="CloseBtn" type="Button" parent="PhonePanel/MainVBox/HeaderBar"]
+custom_minimum_size = Vector2(60, 22)
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+text = "Đóng [X]"
+
+[node name="Tabs" type="TabContainer" parent="PhonePanel/MainVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 9
+current_tab = 0
+
+[node name="Giao Hàng" type="ScrollContainer" parent="PhonePanel/MainVBox/Tabs"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+metadata/_tab_index = 0
+
+[node name="VBox" type="VBoxContainer" parent="PhonePanel/MainVBox/Tabs/Giao Hàng"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="ActiveJobBox" type="PanelContainer" parent="PhonePanel/MainVBox/Tabs/Giao Hàng/VBox"]
+visible = false
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="PhonePanel/MainVBox/Tabs/Giao Hàng/VBox/ActiveJobBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="ActiveJobLabel" type="Label" parent="PhonePanel/MainVBox/Tabs/Giao Hàng/VBox/ActiveJobBox/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.99, 0.91, 0.65, 1)
+theme_override_font_sizes/font_size = 9
+text = "Đơn đang chạy"
+autowrap_mode = 3
+
+[node name="CancelJobBtn" type="Button" parent="PhonePanel/MainVBox/Tabs/Giao Hàng/VBox/ActiveJobBox/VBox"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+text = "Hủy Đơn Hiện Tại"
+
+[node name="JobListVBox" type="VBoxContainer" parent="PhonePanel/MainVBox/Tabs/Giao Hàng/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="Bản Đồ" type="ScrollContainer" parent="PhonePanel/MainVBox/Tabs"]
+visible = false
+layout_mode = 2
+horizontal_scroll_mode = 0
+metadata/_tab_index = 1
+
+[node name="VBox" type="VBoxContainer" parent="PhonePanel/MainVBox/Tabs/Bản Đồ"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 5
+
+[node name="MapListVBox" type="VBoxContainer" parent="PhonePanel/MainVBox/Tabs/Bản Đồ/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="Hồ Sơ" type="ScrollContainer" parent="PhonePanel/MainVBox/Tabs"]
+visible = false
+layout_mode = 2
+horizontal_scroll_mode = 0
+metadata/_tab_index = 2
+
+[node name="VBox" type="VBoxContainer" parent="PhonePanel/MainVBox/Tabs/Hồ Sơ"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="ProfileInfoLabel" type="Label" parent="PhonePanel/MainVBox/Tabs/Hồ Sơ/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 10
+text = "Thông tin nhân vật"
+autowrap_mode = 3
+
+[node name="ReplayTutorialBtn" type="Button" parent="PhonePanel/MainVBox/Tabs/Hồ Sơ/VBox"]
+custom_minimum_size = Vector2(0, 26)
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+text = "Bật lại Hướng dẫn tân thủ"
+
+[node name="NewCharBtn" type="Button" parent="PhonePanel/MainVBox/Tabs/Hồ Sơ/VBox"]
+custom_minimum_size = Vector2(0, 26)
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+text = "Chơi lại từ đầu (Tạo nhân vật mới)"

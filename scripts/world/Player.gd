@@ -1,11 +1,11 @@
 class_name PlayerController
 extends CharacterBody2D
-## Top-down player controller supporting both PC Keyboard (WASD / Arrow keys)
-## and Mobile Tap-to-move (iOS / Android touch + Windows mouse emulation).
+## Điều khiển nhân vật Top-Down (PC WASD/Mũi tên + Mobile chạm điểm di chuyển),
+## hiển thị ngoại hình tự chọn, túi giao hàng khi đang đi giao và mũi tên vàng chỉ đường.
 
 signal tap_target_changed(world_pos: Vector2, active: bool)
 
-@export var move_speed: float = 92.0
+@export var move_speed: float = 112.0
 @export var arrive_threshold: float = 4.0
 
 var can_move: bool = true
@@ -14,18 +14,57 @@ var _has_tap_target: bool = false
 var _tap_target: Vector2 = Vector2.ZERO
 var _stuck_timer: float = 0.0
 var _walk_time: float = 0.0
-var _world_bounds: Rect2 = Rect2(0.0, 0.0, 640.0, 384.0)
+var _tutorial_walk_distance: float = 0.0
+var _world_bounds: Rect2 = Rect2(0.0, 0.0, 1024.0, 640.0)
 
 @onready var sprite: Sprite2D = $Sprite2D
+@onready var carry_bag: Sprite2D = $CarryBag
 @onready var camera: Camera2D = $Camera2D
 
 
 func _ready() -> void:
 	add_to_group("player")
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
-	sprite.texture = PlaceholderArt.get_player_texture()
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	carry_bag.texture = PlaceholderArt.get_delivery_bag_texture()
+	carry_bag.visible = false
+	apply_appearance(GameManager.hair_index, GameManager.shirt_index, GameManager.skin_index)
 	camera.make_current()
+
+	EventBus.character_created.connect(_on_character_created)
+	EventBus.game_loaded.connect(_on_refresh_appearance)
+	EventBus.delivery_updated.connect(_refresh_carry_bag)
+	EventBus.navigation_target_changed.connect(func(_p: Vector2, _l: String, _a: bool) -> void: queue_redraw())
+
+
+func apply_appearance(hair_idx: int, shirt_idx: int, skin_idx: int) -> void:
+	if sprite != null:
+		sprite.texture = PlaceholderArt.get_custom_player_texture(hair_idx, shirt_idx, skin_idx)
+
+
+func _on_character_created(profile: Dictionary) -> void:
+	apply_appearance(
+		int(profile.get("hair_index", 0)),
+		int(profile.get("shirt_index", 0)),
+		int(profile.get("skin_index", 0))
+	)
+	_tutorial_walk_distance = 0.0
+	_refresh_carry_bag()
+
+
+func _on_refresh_appearance() -> void:
+	apply_appearance(GameManager.hair_index, GameManager.shirt_index, GameManager.skin_index)
+	_refresh_carry_bag()
+
+
+func _refresh_carry_bag() -> void:
+	if carry_bag == null:
+		return
+	var holding_order: bool = (
+		not GameManager.active_delivery.is_empty()
+		and str(GameManager.active_delivery.get("state", "")) == "to_dropoff"
+	)
+	carry_bag.visible = holding_order
 
 
 func set_world_bounds(bounds: Rect2i) -> void:
@@ -73,18 +112,22 @@ func _unhandled_input(event: InputEvent) -> void:
 			got_tap = true
 
 	if got_tap:
-		# Convert screen/viewport coordinates to world coordinates reliably under any Camera2D zoom
 		var world_pos: Vector2 = get_canvas_transform().affine_inverse() * pressed_screen_pos
 		move_to_world_point(world_pos)
 
 
 func _physics_process(delta: float) -> void:
+	if GameManager.nav_active:
+		queue_redraw()
+
 	if not can_move:
 		velocity = Vector2.ZERO
 		sprite.position.y = lerpf(sprite.position.y, 0.0, minf(1.0, delta * 12.0))
 		return
 
+	var prev_pos: Vector2 = global_position
 	var kb_dir: Vector2 = _get_keyboard_direction()
+
 	if kb_dir != Vector2.ZERO:
 		if _has_tap_target:
 			_clear_tap_target()
@@ -92,34 +135,34 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		_clamp_to_world_bounds()
 		_update_visuals(delta, velocity)
-		return
-
-	if _has_tap_target:
+	elif _has_tap_target:
 		var to_target: Vector2 = _tap_target - global_position
 		if to_target.length() <= arrive_threshold:
 			_clear_tap_target()
 			velocity = Vector2.ZERO
 			_update_visuals(delta, Vector2.ZERO)
-			return
-
-		var prev_pos: Vector2 = global_position
-		velocity = to_target.normalized() * move_speed
-		move_and_slide()
-		_clamp_to_world_bounds()
-
-		# Abort tap-to-move cleanly if blocked by wall/furniture
-		if global_position.distance_to(prev_pos) < move_speed * delta * 0.15:
-			_stuck_timer += delta
-			if _stuck_timer >= 0.28:
-				_clear_tap_target()
-				velocity = Vector2.ZERO
 		else:
-			_stuck_timer = 0.0
-
-		_update_visuals(delta, velocity)
+			velocity = to_target.normalized() * move_speed
+			move_and_slide()
+			_clamp_to_world_bounds()
+			if global_position.distance_to(prev_pos) < move_speed * delta * 0.15:
+				_stuck_timer += delta
+				if _stuck_timer >= 0.28:
+					_clear_tap_target()
+					velocity = Vector2.ZERO
+			else:
+				_stuck_timer = 0.0
+			_update_visuals(delta, velocity)
 	else:
 		velocity = Vector2.ZERO
 		_update_visuals(delta, Vector2.ZERO)
+
+	# Hoàn thành Bước 1 hướng dẫn ngay khi người chơi thử di chuyển trong phòng trọ
+	var moved_dist: float = global_position.distance_to(prev_pos)
+	if moved_dist > 0.1 and not GameManager.tutorial_completed and GameManager.tutorial_step == 0:
+		_tutorial_walk_distance += moved_dist
+		if _tutorial_walk_distance >= 28.0:
+			GameManager.advance_tutorial_if_step(0)
 
 
 func _get_keyboard_direction() -> Vector2:
@@ -138,12 +181,16 @@ func _get_keyboard_direction() -> Vector2:
 func _update_visuals(delta: float, move_vel: Vector2) -> void:
 	if move_vel.length_squared() > 1.0:
 		_walk_time += delta
-		sprite.position.y = -absf(sin(_walk_time * 12.0)) * 1.6
+		var bob: float = -absf(sin(_walk_time * 12.0)) * 1.6
+		sprite.position.y = bob
+		carry_bag.position.y = 2.0 + bob
 		if absf(move_vel.x) > 1.0:
 			sprite.flip_h = move_vel.x < 0.0
+			carry_bag.position.x = -7.0 if sprite.flip_h else 7.0
 	else:
 		_walk_time = 0.0
 		sprite.position.y = lerpf(sprite.position.y, 0.0, minf(1.0, delta * 14.0))
+		carry_bag.position.y = 2.0
 
 
 func _clamp_to_world_bounds() -> void:
@@ -159,5 +206,19 @@ func _clear_tap_target() -> void:
 
 
 func _draw() -> void:
-	# Subtle pixel-art contact shadow under player's boots
+	# Bóng đổ dưới chân
 	draw_rect(Rect2(-5.0, 5.0, 10.0, 3.0), Color(0.0, 0.0, 0.0, 0.28))
+
+	# Mũi tên dẫn đường màu vàng quay quanh nhân vật chỉ thẳng tới điểm giao hàng / nhiệm vụ
+	if GameManager.nav_active:
+		var to_nav: Vector2 = GameManager.nav_target_pos - global_position
+		if to_nav.length() > 26.0:
+			var dir: Vector2 = to_nav.normalized()
+			var perp: Vector2 = Vector2(-dir.y, dir.x)
+			var pulse: float = sin(Time.get_ticks_msec() * 0.01) * 2.0
+			var tip: Vector2 = dir * (22.0 + pulse)
+			var base_l: Vector2 = dir * (14.0 + pulse) + perp * 4.5
+			var base_r: Vector2 = dir * (14.0 + pulse) - perp * 4.5
+			var poly: PackedVector2Array = PackedVector2Array([tip, base_l, base_r])
+			draw_colored_polygon(poly, Color("#facc15"))
+			draw_polyline(PackedVector2Array([tip, base_l, base_r, tip]), Color("#78350f"), 1.0)

@@ -13,6 +13,12 @@ script = ExtResource("1_player_script")
 [node name="Sprite2D" type="Sprite2D" parent="."]
 texture_filter = 1
 
+[node name="CarryBag" type="Sprite2D" parent="."]
+visible = false
+z_index = 2
+texture_filter = 1
+position = Vector2(7, 2)
+
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, 4)
 shape = SubResource("RectangleShape2D_feet")
@@ -21,7 +27,7 @@ shape = SubResource("RectangleShape2D_feet")
 zoom = Vector2(1.5, 1.5)
 limit_left = 0
 limit_top = 0
-limit_right = 640
-limit_bottom = 384
+limit_right = 1024
+limit_bottom = 640
 position_smoothing_enabled = true
 position_smoothing_speed = 7.5

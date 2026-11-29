@@ -1,11 +1,12 @@
 class_name GameHUD
 extends CanvasLayer
-## Mobile-first HUD (640x360 logical viewport) with iPhone/Android Safe Area support.
-## Top-left: Day/Time, Cash, Reputation, Stock/Model & Energy.
-## Top-center: Toast Notification queue for market/HR/fatigue incidents.
-## Bottom-right: Large thumb-friendly buttons for Freelance, Dashboard (Laptop), and Next Day.
+## Giao diện HUD chuẩn Mobile (640x360, hỗ trợ Safe Area tai thỏ, 100% Tiếng Việt & VNĐ):
+## - Góc trên trái: Ngày/Giờ, Tiền mặt VNĐ, Uy tín, Tồn kho, Thể lực.
+## - Góc trên phải: Khung Hướng Dẫn Tân Thủ / Nhiệm Vụ Giao Hàng đang chạy.
+## - Góc dưới phải: Nút Tương Tác ngữ cảnh (chỉ sáng khi đi tới tận nơi) & Nút Điện Thoại.
 
-signal open_dashboard_pressed()
+signal open_phone_pressed()
+signal interact_pressed()
 
 var _toast_queue: Array[Dictionary] = []
 var _toast_timer: float = 0.0
@@ -19,30 +20,32 @@ var _toast_style: StyleBoxFlat = null
 @onready var stock_label: Label = $Root/TopLeftPanel/StatsVBox/Row2/StockLabel
 @onready var energy_label: Label = $Root/TopLeftPanel/StatsVBox/Row2/EnergyLabel
 
+@onready var mission_panel: PanelContainer = $Root/MissionPanel
+@onready var mission_title: Label = $Root/MissionPanel/MissionVBox/MissionHeader/MissionTitle
+@onready var skip_tutorial_btn: Button = $Root/MissionPanel/MissionVBox/MissionHeader/SkipTutorialBtn
+@onready var mission_desc: Label = $Root/MissionPanel/MissionVBox/MissionDesc
+
 @onready var toast_panel: PanelContainer = $Root/ToastPanel
 @onready var toast_label: Label = $Root/ToastPanel/ToastLabel
 
-@onready var freelance_popup: PanelContainer = $Root/FreelancePopup
-@onready var freelance_energy_label: Label = $Root/FreelancePopup/PopupVBox/HeaderRow/EnergyInfo
-@onready var btn_job_shift: Button = $Root/FreelancePopup/PopupVBox/JobShiftBtn
-@onready var btn_job_design: Button = $Root/FreelancePopup/PopupVBox/JobDesignBtn
-@onready var btn_job_ads: Button = $Root/FreelancePopup/PopupVBox/JobAdsBtn
-@onready var btn_freelance_close: Button = $Root/FreelancePopup/PopupVBox/HeaderRow/CloseFreelanceBtn
-
-@onready var freelance_button: Button = $Root/BottomRightBar/FreelanceButton
-@onready var dashboard_button: Button = $Root/BottomRightBar/DashboardButton
-@onready var next_day_button: Button = $Root/BottomRightBar/NextDayButton
+@onready var interact_button: Button = $Root/BottomRightBar/InteractButton
+@onready var phone_button: Button = $Root/BottomRightBar/PhoneButton
 
 
 func _ready() -> void:
 	_apply_styles()
 	_apply_safe_area()
 	get_viewport().size_changed.connect(_apply_safe_area)
-	_connect_ui_buttons()
+
+	phone_button.pressed.connect(func() -> void: open_phone_pressed.emit())
+	interact_button.pressed.connect(func() -> void: interact_pressed.emit())
+	skip_tutorial_btn.pressed.connect(func() -> void: GameManager.skip_tutorial())
+
 	_connect_event_bus()
-	freelance_popup.visible = false
 	toast_panel.visible = false
+	interact_button.visible = false
 	refresh_stats()
+	refresh_mission_card()
 
 
 func _apply_safe_area() -> void:
@@ -63,23 +66,17 @@ func _process(delta: float) -> void:
 			_show_next_toast()
 
 
-func _connect_ui_buttons() -> void:
-	freelance_button.pressed.connect(_on_freelance_button_pressed)
-	dashboard_button.pressed.connect(_on_dashboard_button_pressed)
-	next_day_button.pressed.connect(_on_next_day_button_pressed)
-	btn_freelance_close.pressed.connect(func() -> void: freelance_popup.visible = false)
-
-	btn_job_shift.pressed.connect(func() -> void: _do_freelance("part_time_shift"))
-	btn_job_design.pressed.connect(func() -> void: _do_freelance("freelance_design"))
-	btn_job_ads.pressed.connect(func() -> void: _do_freelance("ads_consulting"))
-
-
 func _connect_event_bus() -> void:
-	EventBus.cash_changed.connect(_on_cash_changed)
+	EventBus.cash_changed.connect(func(_c: float) -> void: refresh_stats())
 	EventBus.business_updated.connect(refresh_stats)
 	EventBus.time_updated.connect(_on_time_updated)
 	EventBus.day_started.connect(_on_day_started)
-	EventBus.game_loaded.connect(refresh_stats)
+	EventBus.game_loaded.connect(_on_full_refresh)
+	EventBus.character_created.connect(func(_p: Dictionary) -> void: _on_full_refresh())
+	EventBus.delivery_updated.connect(refresh_mission_card)
+	EventBus.navigation_target_changed.connect(func(_p: Vector2, _l: String, _a: bool) -> void: refresh_mission_card())
+	EventBus.tutorial_updated.connect(func(_t: String, _d: String, _v: bool) -> void: refresh_mission_card())
+	EventBus.interactable_changed.connect(_on_interactable_changed)
 
 	EventBus.market_event.connect(_on_market_event)
 	EventBus.employee_incident.connect(_on_employee_incident)
@@ -88,15 +85,16 @@ func _connect_event_bus() -> void:
 	EventBus.notification_pushed.connect(push_toast)
 
 
-# ==============================================================================
-# STATS & FREELANCE POPUP
-# ==============================================================================
+func _on_full_refresh() -> void:
+	refresh_stats()
+	refresh_mission_card()
+
 
 func refresh_stats() -> void:
 	if day_label == null:
 		return
 
-	day_label.text = GameManager.get_formatted_day_clock()
+	day_label.text = "%s | %s" % [GameManager.player_name, GameManager.get_formatted_day_clock()]
 	cash_label.text = EconomyEngine.format_vnd(EconomyEngine.cash)
 	if EconomyEngine.cash < 0.0:
 		cash_label.add_theme_color_override("font_color", Color("#f87171"))
@@ -117,59 +115,35 @@ func refresh_stats() -> void:
 		stock_label.add_theme_color_override("font_color", Color("#a5f3fc"))
 
 	energy_label.text = "Thể lực: %d%%" % int(roundf(EconomyEngine.player_energy))
-	next_day_button.disabled = GameManager.is_waiting_for_next_day
-
-	if freelance_popup.visible:
-		_refresh_freelance_popup()
 
 
-func _refresh_freelance_popup() -> void:
-	freelance_energy_label.text = "Làm thuê (Thể lực: %d%%)" % int(roundf(EconomyEngine.player_energy))
-	var en: float = EconomyEngine.player_energy
-	var rep: float = EconomyEngine.brand_reputation
+func refresh_mission_card() -> void:
+	if mission_panel == null:
+		return
+	var info: Dictionary = GameManager.get_current_mission_display()
+	var should_show: bool = bool(info.get("visible", false)) and GameManager.has_created_character
+	mission_panel.visible = should_show
+	if not should_show:
+		return
 
-	btn_job_shift.text = "Chạy xe / Phục vụ (+700k-1tr | -35 TL)"
-	btn_job_shift.disabled = (en < 35.0)
-
-	btn_job_design.text = "Thiết kế / Viết bài (+1,2-1,8tr | -50 TL | UT>=25)"
-	btn_job_design.disabled = (en < 50.0 or rep < 25.0)
-
-	btn_job_ads.text = "Chạy quảng cáo thuê (+1,8-2,6tr | -65 TL | UT>=55)"
-	btn_job_ads.disabled = (en < 65.0 or rep < 55.0)
-
-
-func _do_freelance(job_id: String) -> void:
-	var res: Dictionary = EconomyEngine.do_freelance_work(job_id)
-	if not bool(res.get("success", false)):
-		push_toast(str(res.get("message", "Không thể làm việc lúc này.")), "warn")
-	_refresh_freelance_popup()
-	refresh_stats()
+	mission_title.text = str(info.get("title", ""))
+	mission_desc.text = str(info.get("desc", ""))
+	skip_tutorial_btn.visible = bool(info.get("is_tutorial", false))
 
 
-func _on_freelance_button_pressed() -> void:
-	freelance_popup.visible = not freelance_popup.visible
-	if freelance_popup.visible:
-		_refresh_freelance_popup()
-
-
-func _on_dashboard_button_pressed() -> void:
-	freelance_popup.visible = false
-	open_dashboard_pressed.emit()
-
-
-func _on_next_day_button_pressed() -> void:
-	freelance_popup.visible = false
-	GameManager.end_day_now()
+func _on_interactable_changed(prompt_text: String, active: bool) -> void:
+	interact_button.visible = active and not prompt_text.is_empty()
+	if interact_button.visible:
+		interact_button.text = "%s [E]" % prompt_text
 
 
 # ==============================================================================
-# TOAST NOTIFICATION QUEUE
+# HÀNG ĐỢI THÔNG BÁO (TOAST)
 # ==============================================================================
 
 func push_toast(message: String, severity: String = "info") -> void:
 	if message.is_empty():
 		return
-	# Cap queue to avoid stale backlog
 	if _toast_queue.size() >= 4:
 		_toast_queue.pop_front()
 	_toast_queue.append({"message": message, "severity": severity})
@@ -210,24 +184,19 @@ func _show_next_toast() -> void:
 	_toast_timer = 4.0
 
 
-# ==============================================================================
-# EVENTBUS HANDLERS
-# ==============================================================================
-
-func _on_cash_changed(_new_cash: float) -> void:
-	refresh_stats()
-
-
 func _on_time_updated(_day: int, _hour: int, _minute: int) -> void:
 	if day_label != null:
-		day_label.text = GameManager.get_formatted_day_clock()
+		day_label.text = "%s | %s" % [GameManager.player_name, GameManager.get_formatted_day_clock()]
 
 
 func _on_day_started(day_number: int) -> void:
 	refresh_stats()
+	refresh_mission_card()
+	if not GameManager.has_created_character:
+		return
 	var fatigue: Dictionary = EconomyEngine.get_ad_fatigue_status()
 	if EconomyEngine.daily_ad_budget > 0.0 and bool(fatigue["is_fatigued"]):
-		push_toast("Mẫu quảng cáo đang bị bão hòa (%d ngày)! Hãy đổi mẫu mới." % int(fatigue["age_days"]), "warn")
+		push_toast("Mẫu quảng cáo đang bị bão hòa (%d ngày)! Hãy về Bàn Điều Hành đổi mẫu mới." % int(fatigue["age_days"]), "warn")
 	elif day_number > 1:
 		push_toast("Ngày %d: %s" % [day_number, EconomyEngine.today_market_headline], "info")
 
@@ -241,38 +210,30 @@ func _on_employee_incident(message: String) -> void:
 
 
 func _on_bankruptcy_warning(deficit: float, consecutive_days: int) -> void:
-	push_toast("CẢNH BÁO VỠ NỢ! Âm %s (Ngày %d/3). Hãy làm thuê, thanh lý kho hoặc vay vốn!" % [
+	push_toast("CẢNH BÁO VỠ NỢ! Âm %s (Ngày %d/3). Hãy đi giao hàng kiếm tiền, thanh lý kho hoặc vay vốn!" % [
 		EconomyEngine.format_vnd(deficit), consecutive_days
 	], "danger")
 
 
 func _on_freelance_completed(job_title: String, earned: float, _energy_spent: float) -> void:
-	push_toast("Làm thêm '%s': +%s tiền mặt!" % [job_title, EconomyEngine.format_vnd(earned)], "success")
+	push_toast("Hoàn thành '%s': +%s tiền mặt!" % [job_title, EconomyEngine.format_vnd(earned)], "success")
 	refresh_stats()
 
 
 # ==============================================================================
-# MOBILE-FRIENDLY PIXEL UI STYLING
+# GIAO DIỆN MOBILE
 # ==============================================================================
 
 func _apply_styles() -> void:
-	var card_style: StyleBoxFlat = _make_box(Color("#141a26e6"), Color("#4c6085"), 2, 4, 8, 5)
-	top_left_panel.add_theme_stylebox_override("panel", card_style)
-
-	var popup_style: StyleBoxFlat = _make_box(Color("#141a26f2"), Color("#f4a261"), 2, 4, 8, 6)
-	freelance_popup.add_theme_stylebox_override("panel", popup_style)
+	top_left_panel.add_theme_stylebox_override("panel", _make_box(Color("#141a26e8"), Color("#4c6085"), 2, 4, 8, 5))
+	mission_panel.add_theme_stylebox_override("panel", _make_box(Color("#1a1f2ef0"), Color("#f59e0b"), 2, 4, 8, 5))
 
 	_toast_style = _make_box(Color("#132238ee"), Color("#38bdf8"), 2, 4, 8, 5)
 	toast_panel.add_theme_stylebox_override("panel", _toast_style)
 
-	_style_button(freelance_button, Color("#b45309"), Color("#d97706"), Color("#92400e"), Color("#fcd34d"))
-	_style_button(dashboard_button, Color("#1d4ed8"), Color("#2563eb"), Color("#1e40af"), Color("#93c5fd"))
-	_style_button(next_day_button, Color("#15803d"), Color("#16a34a"), Color("#166534"), Color("#86efac"))
-
-	_style_button(btn_job_shift, Color("#26334a"), Color("#334563"), Color("#1c2638"), Color("#64748b"))
-	_style_button(btn_job_design, Color("#26334a"), Color("#334563"), Color("#1c2638"), Color("#64748b"))
-	_style_button(btn_job_ads, Color("#26334a"), Color("#334563"), Color("#1c2638"), Color("#64748b"))
-	_style_button(btn_freelance_close, Color("#7f1d1d"), Color("#991b1b"), Color("#450a0a"), Color("#f87171"))
+	_style_button(interact_button, Color("#15803d"), Color("#16a34a"), Color("#166534"), Color("#86efac"))
+	_style_button(phone_button, Color("#1d4ed8"), Color("#2563eb"), Color("#1e40af"), Color("#93c5fd"))
+	_style_button(skip_tutorial_btn, Color("#334155"), Color("#475569"), Color("#1e293b"), Color("#64748b"))
 
 
 func _make_box(bg: Color, border: Color, border_w: int, radius: int, pad_x: int, pad_y: int) -> StyleBoxFlat:

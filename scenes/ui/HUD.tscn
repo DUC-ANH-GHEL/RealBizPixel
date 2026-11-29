@@ -19,7 +19,7 @@ mouse_filter = 2
 layout_mode = 0
 offset_left = 8.0
 offset_top = 8.0
-offset_right = 252.0
+offset_right = 258.0
 offset_bottom = 52.0
 
 [node name="StatsVBox" type="VBoxContainer" parent="Root/TopLeftPanel"]
@@ -28,13 +28,13 @@ theme_override_constants/separation = 3
 
 [node name="Row1" type="HBoxContainer" parent="Root/TopLeftPanel/StatsVBox"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
 [node name="DayLabel" type="Label" parent="Root/TopLeftPanel/StatsVBox/Row1"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.95, 0.96, 1, 1)
-theme_override_font_sizes/font_size = 10
+theme_override_font_sizes/font_size = 9
 text = "Ngày 1 - 08:00"
 
 [node name="CashLabel" type="Label" parent="Root/TopLeftPanel/StatsVBox/Row1"]
@@ -66,79 +66,68 @@ theme_override_colors/font_color = Color(0.22, 0.74, 0.97, 1)
 theme_override_font_sizes/font_size = 9
 text = "Thể lực: 100%"
 
+[node name="MissionPanel" type="PanelContainer" parent="Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -256.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = 78.0
+grow_horizontal = 0
+
+[node name="MissionVBox" type="VBoxContainer" parent="Root/MissionPanel"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="MissionHeader" type="HBoxContainer" parent="Root/MissionPanel/MissionVBox"]
+layout_mode = 2
+
+[node name="MissionTitle" type="Label" parent="Root/MissionPanel/MissionVBox/MissionHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.99, 0.84, 0.35, 1)
+theme_override_font_sizes/font_size = 9
+text = "Hướng dẫn tân thủ"
+
+[node name="SkipTutorialBtn" type="Button" parent="Root/MissionPanel/MissionVBox/MissionHeader"]
+custom_minimum_size = Vector2(44, 16)
+layout_mode = 2
+theme_override_font_sizes/font_size = 8
+text = "Bỏ qua"
+
+[node name="MissionDesc" type="Label" parent="Root/MissionPanel/MissionVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 8
+text = "Nội dung hướng dẫn từng bước"
+autowrap_mode = 3
+
 [node name="ToastPanel" type="PanelContainer" parent="Root"]
 visible = false
 layout_mode = 1
-anchors_preset = 5
+anchors_preset = 7
 anchor_left = 0.5
+anchor_top = 1.0
 anchor_right = 0.5
-offset_left = -60.0
-offset_top = 8.0
-offset_right = 312.0
-offset_bottom = 44.0
+anchor_bottom = 1.0
+offset_left = -200.0
+offset_top = -80.0
+offset_right = 200.0
+offset_bottom = -46.0
 grow_horizontal = 2
+grow_vertical = 0
 mouse_filter = 2
 
 [node name="ToastLabel" type="Label" parent="Root/ToastPanel"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 9
-text = "Thông báo thị trường"
+text = "Thông báo"
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
-
-[node name="FreelancePopup" type="PanelContainer" parent="Root"]
-visible = false
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -296.0
-offset_top = -152.0
-offset_right = -8.0
-offset_bottom = -46.0
-grow_horizontal = 0
-grow_vertical = 0
-
-[node name="PopupVBox" type="VBoxContainer" parent="Root/FreelancePopup"]
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="HeaderRow" type="HBoxContainer" parent="Root/FreelancePopup/PopupVBox"]
-layout_mode = 2
-
-[node name="EnergyInfo" type="Label" parent="Root/FreelancePopup/PopupVBox/HeaderRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.99, 0.83, 0.3, 1)
-theme_override_font_sizes/font_size = 9
-text = "Làm thuê (Thể lực: 100%)"
-
-[node name="CloseFreelanceBtn" type="Button" parent="Root/FreelancePopup/PopupVBox/HeaderRow"]
-custom_minimum_size = Vector2(22, 18)
-layout_mode = 2
-theme_override_font_sizes/font_size = 9
-text = "X"
-
-[node name="JobShiftBtn" type="Button" parent="Root/FreelancePopup/PopupVBox"]
-custom_minimum_size = Vector2(0, 22)
-layout_mode = 2
-theme_override_font_sizes/font_size = 9
-text = "Chạy xe / Phục vụ (+700k-1tr | -35 TL)"
-
-[node name="JobDesignBtn" type="Button" parent="Root/FreelancePopup/PopupVBox"]
-custom_minimum_size = Vector2(0, 22)
-layout_mode = 2
-theme_override_font_sizes/font_size = 9
-text = "Thiết kế / Viết bài (+1,2-1,8tr | -50 TL)"
-
-[node name="JobAdsBtn" type="Button" parent="Root/FreelancePopup/PopupVBox"]
-custom_minimum_size = Vector2(0, 22)
-layout_mode = 2
-theme_override_font_sizes/font_size = 9
-text = "Chạy quảng cáo thuê (+1,8-2,6tr | -65 TL)"
 
 [node name="BottomRightBar" type="HBoxContainer" parent="Root"]
 layout_mode = 1
@@ -147,30 +136,25 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -352.0
-offset_top = -38.0
+offset_left = -316.0
+offset_top = -40.0
 offset_right = -8.0
 offset_bottom = -8.0
 grow_horizontal = 0
 grow_vertical = 0
 mouse_filter = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 8
 alignment = 2
 
-[node name="FreelanceButton" type="Button" parent="Root/BottomRightBar"]
-custom_minimum_size = Vector2(110, 30)
+[node name="InteractButton" type="Button" parent="Root/BottomRightBar"]
+visible = false
+custom_minimum_size = Vector2(148, 32)
 layout_mode = 2
 theme_override_font_sizes/font_size = 10
-text = "Làm thuê (+Tiền)"
+text = "Tương tác [E]"
 
-[node name="DashboardButton" type="Button" parent="Root/BottomRightBar"]
-custom_minimum_size = Vector2(116, 30)
+[node name="PhoneButton" type="Button" parent="Root/BottomRightBar"]
+custom_minimum_size = Vector2(118, 32)
 layout_mode = 2
 theme_override_font_sizes/font_size = 10
-text = "Bàn điều hành"
-
-[node name="NextDayButton" type="Button" parent="Root/BottomRightBar"]
-custom_minimum_size = Vector2(104, 30)
-layout_mode = 2
-theme_override_font_sizes/font_size = 10
-text = "Kết thúc ngày"
+text = "Điện thoại [P]"
