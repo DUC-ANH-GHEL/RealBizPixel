@@ -16,6 +16,7 @@ var _stuck_timer: float = 0.0
 var _walk_time: float = 0.0
 var _tutorial_walk_distance: float = 0.0
 var _world_bounds: Rect2 = Rect2(0.0, 0.0, 1024.0, 640.0)
+var _cam_zoom_tween: Tween = null
 
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var carry_bag: Sprite2D = $CarryBag
@@ -74,6 +75,26 @@ func set_world_bounds(bounds: Rect2i) -> void:
 		camera.limit_top = bounds.position.y
 		camera.limit_right = bounds.position.x + bounds.size.x
 		camera.limit_bottom = bounds.position.y + bounds.size.y
+
+
+## Chuyển góc nhìn Camera mượt mà giữa Chế độ Trong Nhà (zoom cận) và Ngoài Đường (zoom rộng bao quát).
+func set_camera_view(target_zoom: Vector2, cam_limits: Rect2i, instant: bool = false) -> void:
+	if camera == null:
+		return
+	camera.limit_left = cam_limits.position.x
+	camera.limit_top = cam_limits.position.y
+	camera.limit_right = cam_limits.position.x + cam_limits.size.x
+	camera.limit_bottom = cam_limits.position.y + cam_limits.size.y
+
+	if _cam_zoom_tween != null and is_instance_valid(_cam_zoom_tween):
+		_cam_zoom_tween.kill()
+
+	if instant:
+		camera.zoom = target_zoom
+		return
+
+	_cam_zoom_tween = create_tween()
+	_cam_zoom_tween.tween_property(camera, "zoom", target_zoom, 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
 func cancel_movement() -> void:

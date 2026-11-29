@@ -41,14 +41,64 @@ const SHOP_DOORWAY_POS: Vector2 = Vector2(656.0, 216.0)
 const COUNTER_SERVICE_POS: Vector2 = Vector2(544.0, 184.0)
 const ROOM_SPAWN_POS: Vector2 = Vector2(168.0, 144.0)
 
-var _active_zone_id: String = "" # "ban_dieu_hanh", "giuong_ngu", "cua_hang", "quan_co_ba", "chung_cu", "cho_dau_moi"
+const INDOOR_CAMERA_ZOOM: Vector2 = Vector2(1.32, 1.32)
+const OUTDOOR_CAMERA_ZOOM: Vector2 = Vector2(0.82, 0.82)
+
+## Danh sách 5 tòa nhà: tọa độ nội thất (Rect2), màu mái nhà khi nhìn từ ngoài đường, và tên biển hiệu
+const BUILDINGS: Dictionary = {
+	"phong_tro": {
+		"rect": Rect2(48.0, 32.0, 256.0, 192.0),
+		"roof_color": Color("#8c4435"),
+		"trim_color": Color("#c46d53"),
+		"sign_text": "PHÒNG TRỌ CỦA BẠN",
+		"sign_color": Color("#86efac"),
+	},
+	"cua_hang": {
+		"rect": Rect2(384.0, 32.0, 560.0, 192.0),
+		"roof_color": Color("#2d4f73"),
+		"trim_color": Color("#4a7ab0"),
+		"sign_text": "CỬA HÀNG / VĂN PHÒNG",
+		"sign_color": Color("#93c5fd"),
+	},
+	"quan_co_ba": {
+		"rect": Rect2(48.0, 384.0, 288.0, 208.0),
+		"roof_color": Color("#a8322d"),
+		"trim_color": Color("#e05a47"),
+		"sign_text": "QUÁN ĂN CÔ BA (Lấy Đồ)",
+		"sign_color": Color("#fca5a5"),
+	},
+	"chung_cu": {
+		"rect": Rect2(384.0, 384.0, 288.0, 208.0),
+		"roof_color": Color("#475569"),
+		"trim_color": Color("#64748b"),
+		"sign_text": "CHUNG CƯ HẠNH PHÚC",
+		"sign_color": Color("#fde047"),
+	},
+	"cho_dau_moi": {
+		"rect": Rect2(720.0, 384.0, 256.0, 208.0),
+		"roof_color": Color("#1e40af"),
+		"trim_color": Color("#3b82f6"),
+		"sign_text": "CHỢ ĐẦU MỐI NHẬP HÀNG",
+		"sign_color": Color("#c4b5fd"),
+	},
+}
+
+var _active_zone_id: String = ""
 var _overlapping_zones: Array[String] = []
-var _zone_prompts: Dictionary = {} # zone_id -> Label
+var _zone_prompts: Dictionary = {}
 var _employee_nodes: Dictionary = {}
 var _stock_box_sprites: Array[Sprite2D] = []
 var _tap_marker_pos: Vector2 = Vector2.ZERO
 var _tap_marker_active: bool = false
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+# Hệ thống chuyển góc nhìn Trong Nhà (che ngoài, zoom cận) <-> Ngoài Đường (hiện mái nhà, zoom rộng)
+var _current_interior_id: String = "__init__"
+var _roof_nodes: Dictionary = {}      # building_id -> Node2D
+var _sign_labels: Dictionary = {}     # building_id -> Label
+var _interior_mask_layer: Node2D = null
+var _mask_rects: Array[ColorRect] = []
+var _view_tween: Tween = null
 
 @onready var ground_layer: TileMapLayer = $GroundLayer
 @onready var wall_layer: TileMapLayer = $WallLayer
@@ -72,15 +122,18 @@ func _ready() -> void:
 	_rng.randomize()
 	_build_neighborhood_tilemap()
 	_setup_furniture_and_zones()
+	_setup_building_roofs_and_mask()
 	_setup_signboards()
 	_setup_player()
 	_connect_signals()
 	_sync_employees_to_desks()
 	_sync_stock_visuals()
+	_update_indoor_outdoor_view(true)
 	call_deferred("_check_initial_flow")
 
 
 func _process(_delta: float) -> void:
+	_update_indoor_outdoor_view(false)
 	if _tap_marker_active or GameManager.nav_active:
 		queue_redraw()
 
@@ -366,24 +419,159 @@ func _create_floating_prompt(text_val: String, pos_offset: Vector2) -> Label:
 	return lbl
 
 
+func _setup_building_roofs_and_mask() -> void:
+	# 1. Tạo mái nhà pixel cho 5 tòa nhà (chỉ hiện khi đứng ngoài đường nhìn từ trên xuống)
+	for bid_var: Variant in BUILDINGS.keys():
+		var bid: String = str(bid_var)
+		var binfo: Dictionary = BUILDINGS[bid] as Dictionary
+		var rect: Rect2 = binfo["rect"] as Rect2
+		var roof_col: Color = binfo["roof_color"] as Color
+		var trim_col: Color = binfo["trim_color"] as Color
+
+		var roof_root: Node2D = Node2D.new()
+		roof_root.z_index = 16
+
+		# Thân mái che nội thất (chừa lại viền 14px phía cửa ra vào hướng ra vỉa hè cho dễ thấy)
+		var is_bottom_row: bool = rect.position.y > 300.0
+		var main_roof: ColorRect = ColorRect.new()
+		main_roof.position = rect.position + Vector2(2.0, 14.0 if is_bottom_row else 2.0)
+		main_roof.size = Vector2(rect.size.x - 4.0, rect.size.y - 16.0)
+		main_roof.color = roof_col
+		main_roof.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		roof_root.add_child(main_roof)
+
+		# Đường sống mái sáng ở giữa tạo chiều sâu 2D top-down
+		var ridge: ColorRect = ColorRect.new()
+		ridge.position = Vector2(rect.position.x + 12.0, rect.position.y + rect.size.y * 0.42)
+		ridge.size = Vector2(rect.size.x - 24.0, 8.0)
+		ridge.color = trim_col
+		ridge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		roof_root.add_child(ridge)
+
+		# Viền mái phía trên
+		var top_trim: ColorRect = ColorRect.new()
+		top_trim.position = rect.position + Vector2(2.0, 2.0)
+		top_trim.size = Vector2(rect.size.x - 4.0, 6.0)
+		top_trim.color = trim_col
+		top_trim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		roof_root.add_child(top_trim)
+
+		add_child(roof_root)
+		_roof_nodes[bid] = roof_root
+
+	# 2. Tạo 4 mảng che tối xung quanh căn phòng hiện tại khi bước vào trong nhà
+	_interior_mask_layer = Node2D.new()
+	_interior_mask_layer.z_index = 18
+	_interior_mask_layer.modulate.a = 0.0
+	for _i: int in range(4):
+		var cr: ColorRect = ColorRect.new()
+		cr.color = Color("#080c14")
+		cr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_interior_mask_layer.add_child(cr)
+		_mask_rects.append(cr)
+	add_child(_interior_mask_layer)
+
+
 func _setup_signboards() -> void:
-	var signs: Array[Dictionary] = [
-		{"text": "PHÒNG TRỌ CỦA BẠN", "pos": Vector2(106.0, 18.0), "color": Color("#86efac")},
-		{"text": "CỬA HÀNG / VĂN PHÒNG KINH DOANH", "pos": Vector2(560.0, 18.0), "color": Color("#93c5fd")},
-		{"text": "QUÁN ĂN CÔ BA (Lấy Đồ Giao)", "pos": Vector2(100.0, 370.0), "color": Color("#fca5a5")},
-		{"text": "CHUNG CƯ HẠNH PHÚC (Giao Khách)", "pos": Vector2(436.0, 370.0), "color": Color("#fde047")},
-		{"text": "CHỢ ĐẦU MỐI NHẬP HÀNG", "pos": Vector2(768.0, 370.0), "color": Color("#c4b5fd")},
-	]
-	for s: Dictionary in signs:
+	for bid_var: Variant in BUILDINGS.keys():
+		var bid: String = str(bid_var)
+		var binfo: Dictionary = BUILDINGS[bid] as Dictionary
+		var rect: Rect2 = binfo["rect"] as Rect2
 		var lbl: Label = Label.new()
-		lbl.z_index = 15
-		lbl.position = s["pos"] as Vector2
-		lbl.text = str(s["text"])
+		lbl.z_index = 20
+		lbl.position = Vector2(rect.position.x, rect.position.y - 14.0)
+		lbl.size = Vector2(rect.size.x, 16.0)
+		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lbl.text = str(binfo["sign_text"])
 		lbl.add_theme_font_size_override("font_size", 9)
-		lbl.add_theme_color_override("font_color", s["color"] as Color)
+		lbl.add_theme_color_override("font_color", binfo["sign_color"] as Color)
 		lbl.add_theme_color_override("font_outline_color", Color("#0f172a"))
 		lbl.add_theme_constant_override("outline_size", 3)
 		add_child(lbl)
+		_sign_labels[bid] = lbl
+
+
+func _detect_building_at(world_pos: Vector2) -> String:
+	for bid_var: Variant in BUILDINGS.keys():
+		var bid: String = str(bid_var)
+		var rect: Rect2 = (BUILDINGS[bid] as Dictionary)["rect"] as Rect2
+		# Thu hẹp nhẹ 4px để bước qua ngưỡng cửa mượt mà, không nhấp nháy
+		var inner_rect: Rect2 = rect.grow(-4.0)
+		if inner_rect.has_point(world_pos):
+			return bid
+	return ""
+
+
+func _update_indoor_outdoor_view(instant: bool) -> void:
+	if player == null:
+		return
+	var detected: String = _detect_building_at(player.global_position)
+	if detected == _current_interior_id:
+		return
+
+	_current_interior_id = detected
+	if _view_tween != null and is_instance_valid(_view_tween):
+		_view_tween.kill()
+
+	var is_indoor: bool = not detected.is_empty()
+
+	if is_indoor:
+		var rect: Rect2 = (BUILDINGS[detected] as Dictionary)["rect"] as Rect2
+		_position_interior_mask(rect)
+		# Khóa camera gọn quanh căn phòng để chỉ thấy đúng view bên trong nhà!
+		var pad_x: int = 36
+		var pad_y: int = 120
+		var cam_rect: Rect2i = Rect2i(
+			int(rect.position.x) - pad_x,
+			int(rect.position.y) - pad_y,
+			int(rect.size.x) + pad_x * 2,
+			int(rect.size.y) + pad_y * 2
+		)
+		player.set_camera_view(INDOOR_CAMERA_ZOOM, cam_rect, instant)
+	else:
+		# Ra ngoài đường -> Zoom rộng bao quát cả khu phố từ trên xuống!
+		player.set_camera_view(OUTDOOR_CAMERA_ZOOM, Rect2i(Vector2i.ZERO, MAP_PIXEL_SIZE), instant)
+
+	# Ẩn biển hiệu các tòa nhà khác khi đang ở trong nhà cho gọn mắt
+	for bid_var: Variant in _sign_labels.keys():
+		var bid: String = str(bid_var)
+		var sign_lbl: Label = _sign_labels[bid] as Label
+		sign_lbl.visible = (not is_indoor) or (bid == detected)
+
+	if instant:
+		_interior_mask_layer.modulate.a = 1.0 if is_indoor else 0.0
+		for bid_var: Variant in _roof_nodes.keys():
+			var bid: String = str(bid_var)
+			var roof: Node2D = _roof_nodes[bid] as Node2D
+			roof.modulate.a = 0.0 if (is_indoor and bid == detected) else 1.0
+		return
+
+	_view_tween = create_tween()
+	_view_tween.set_parallel(true)
+	_view_tween.tween_property(_interior_mask_layer, "modulate:a", 1.0 if is_indoor else 0.0, 0.22)
+	for bid_var: Variant in _roof_nodes.keys():
+		var bid: String = str(bid_var)
+		var roof: Node2D = _roof_nodes[bid] as Node2D
+		var target_alpha: float = 0.0 if (is_indoor and bid == detected) else 1.0
+		_view_tween.tween_property(roof, "modulate:a", target_alpha, 0.22)
+
+
+func _position_interior_mask(room_rect: Rect2) -> void:
+	if _mask_rects.size() < 4:
+		return
+	var margin: float = 1200.0
+	# Top mask
+	_mask_rects[0].position = Vector2(-margin, -margin)
+	_mask_rects[0].size = Vector2(float(MAP_PIXEL_SIZE.x) + margin * 2.0, room_rect.position.y + margin)
+	# Bottom mask
+	_mask_rects[1].position = Vector2(-margin, room_rect.end.y)
+	_mask_rects[1].size = Vector2(float(MAP_PIXEL_SIZE.x) + margin * 2.0, float(MAP_PIXEL_SIZE.y) - room_rect.end.y + margin)
+	# Left mask
+	_mask_rects[2].position = Vector2(-margin, room_rect.position.y)
+	_mask_rects[2].size = Vector2(room_rect.position.x + margin, room_rect.size.y)
+	# Right mask
+	_mask_rects[3].position = Vector2(room_rect.end.x, room_rect.position.y)
+	_mask_rects[3].size = Vector2(float(MAP_PIXEL_SIZE.x) - room_rect.end.x + margin, room_rect.size.y)
 
 
 func _create_static_prop(tex: Texture2D, pos: Vector2, col_size: Vector2, col_offset: Vector2) -> StaticBody2D:
