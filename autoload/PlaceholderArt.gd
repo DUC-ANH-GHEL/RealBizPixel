@@ -218,32 +218,39 @@ func get_brick_wall() -> ImageTexture:
 	return _finalize_texture(cache_key, img)
 
 
-## 16x16 sidewalk stone tile for the street outside the office/shop.
+## 16x16 warm sunlit cobblestone sidewalk tile (Stardew Valley Pelican Town vibe).
 func get_sidewalk_tile() -> ImageTexture:
-	var lz: ImageTexture = _get_limezu_region(LIMEZU_ROOM_BUILDER, Rect2i(176, 176, 16, 16), "lz_sidewalk")
-	if lz != null:
-		return lz
-	var cache_key: String = "sidewalk_tile"
+	var cache_key: String = "sidewalk_cozy_tile"
 	if _texture_cache.has(cache_key):
 		return _texture_cache[cache_key] as ImageTexture
 
 	var img: Image = Image.create_empty(16, 16, false, Image.FORMAT_RGBA8)
-	var stone: Color = Color("#9ea4ab")
-	var light: Color = Color("#b5bcc4")
-	var dark: Color = Color("#7c828a")
-	var crack: Color = Color("#636870")
+	var base: Color = Color("#d6c7a9")
+	var hi: Color = Color("#e8dcc4")
+	var mid: Color = Color("#c4b293")
+	var grout: Color = Color("#9b896c")
 
-	img.fill(stone)
-	_fill_rect(img, 0, 0, 16, 1, light)
-	_fill_rect(img, 0, 0, 1, 16, light)
-	_fill_rect(img, 0, 15, 16, 1, dark)
-	_fill_rect(img, 15, 0, 1, 16, dark)
-	_fill_rect(img, 0, 8, 16, 1, crack)
-	_fill_rect(img, 8, 0, 1, 8, crack)
-	img.set_pixel(3, 4, dark)
-	img.set_pixel(12, 11, light)
-	img.set_pixel(5, 13, dark)
+	img.fill(grout)
+	# Warm interlocking cobblestone bricks
+	_fill_rect(img, 1, 1, 6, 6, base)
+	_fill_rect(img, 1, 1, 6, 1, hi)
+	_fill_rect(img, 1, 6, 6, 1, mid)
 
+	_fill_rect(img, 8, 1, 7, 6, base)
+	_fill_rect(img, 8, 1, 7, 1, hi)
+	_fill_rect(img, 8, 6, 7, 1, mid)
+
+	_fill_rect(img, 0, 8, 3, 7, base)
+	_fill_rect(img, 0, 8, 3, 1, hi)
+	_fill_rect(img, 4, 8, 7, 7, base)
+	_fill_rect(img, 4, 8, 7, 1, hi)
+	_fill_rect(img, 4, 14, 7, 1, mid)
+	_fill_rect(img, 12, 8, 4, 7, base)
+	_fill_rect(img, 12, 8, 4, 1, hi)
+
+	img.set_pixel(3, 3, hi)
+	img.set_pixel(11, 4, mid)
+	img.set_pixel(7, 11, hi)
 	return _finalize_texture(cache_key, img)
 
 
@@ -283,54 +290,123 @@ func get_road_plain_tile() -> ImageTexture:
 	return _finalize_texture(cache_key, img)
 
 
-## 16x32 lush Kenney Modern City cypress tree (with procedural fallback).
+## 32x40 lush round Stardew-Valley-style sunlit leafy tree with warm ground shadow.
 func get_tree_texture() -> ImageTexture:
-	var kn: ImageTexture = get_kenney_city_tile(31, 10, 1, 2)
-	if kn != null:
-		return kn
-	var cache_key: String = "tree"
+	var cache_key: String = "tree_stardew_lush"
 	if _texture_cache.has(cache_key):
 		return _texture_cache[cache_key] as ImageTexture
 
-	var img: Image = Image.create_empty(32, 32, false, Image.FORMAT_RGBA8)
+	var img: Image = Image.create_empty(32, 40, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
-	# Ground shadow
-	_fill_rect(img, 7, 26, 18, 4, Color(0, 0, 0, 0.25))
-	# Trunk
-	_fill_rect(img, 13, 19, 6, 9, Color("#241914"))
-	_fill_rect(img, 14, 20, 4, 7, Color("#7c4a2a"))
-	_fill_rect(img, 15, 20, 2, 7, Color("#9a6338"))
-	# Leafy canopy (layered shaded pixel ovals)
-	_fill_rect(img, 6, 6, 20, 15, Color("#1b4332"))
-	_fill_rect(img, 4, 9, 24, 10, Color("#1b4332"))
-	_fill_rect(img, 7, 7, 18, 13, Color("#2d6a4f"))
-	_fill_rect(img, 5, 10, 22, 8, Color("#2d6a4f"))
-	_fill_rect(img, 8, 5, 16, 9, Color("#40916c"))
-	_fill_rect(img, 10, 6, 12, 5, Color("#52b788"))
-	_fill_rect(img, 11, 7, 5, 2, Color("#74c69d"))
+	# Soft ground shadow
+	_fill_rect(img, 5, 33, 22, 5, Color(0.08, 0.14, 0.06, 0.32))
+	_fill_rect(img, 8, 32, 16, 7, Color(0.08, 0.14, 0.06, 0.22))
+	# Warm sturdy bark trunk with roots
+	_fill_rect(img, 12, 23, 8, 13, Color("#3a2314"))
+	_fill_rect(img, 13, 24, 6, 11, Color("#7c4a2a"))
+	_fill_rect(img, 14, 24, 3, 10, Color("#9e6238"))
+	_fill_rect(img, 11, 33, 10, 3, Color("#5c351c"))
+	# Layered round Stardew canopy (deep forest -> rich emerald -> warm sunlit lime)
+	_fill_rect(img, 4, 8, 24, 18, Color("#1b4332"))
+	_fill_rect(img, 2, 12, 28, 11, Color("#1b4332"))
+	_fill_rect(img, 7, 4, 18, 22, Color("#1b4332"))
+	# Mid emerald foliage
+	_fill_rect(img, 5, 8, 22, 15, Color("#2d6a4f"))
+	_fill_rect(img, 3, 12, 26, 9, Color("#2d6a4f"))
+	_fill_rect(img, 8, 5, 16, 18, Color("#2d6a4f"))
+	# Sunlit leaf clusters
+	_fill_rect(img, 6, 7, 18, 11, Color("#40916c"))
+	_fill_rect(img, 4, 11, 12, 7, Color("#40916c"))
+	_fill_rect(img, 16, 10, 11, 7, Color("#40916c"))
+	# Warm golden-green highlights on top-left crown
+	_fill_rect(img, 8, 6, 14, 6, Color("#52b788"))
+	_fill_rect(img, 6, 10, 8, 4, Color("#52b788"))
+	_fill_rect(img, 10, 6, 8, 3, Color("#74c69d"))
+	_fill_rect(img, 11, 7, 4, 2, Color("#a3e635"))
+	# A few tiny pink blossoms nestled in the canopy for poetic charm
+	img.set_pixel(9, 13, Color("#fbcfe8"))
+	img.set_pixel(10, 13, Color("#f472b6"))
+	img.set_pixel(20, 11, Color("#fbcfe8"))
+	img.set_pixel(21, 11, Color("#f472b6"))
+	img.set_pixel(15, 16, Color("#fde047"))
 	return _finalize_texture(cache_key, img)
 
 
-## 16x48 modern Kenney city street lamp (with procedural fallback).
+## 16x36 cozy vintage wrought-iron lantern post with warm golden lamp glass.
 func get_street_lamp_texture() -> ImageTexture:
-	var kn: ImageTexture = get_kenney_city_tile(5, 16, 1, 3)
-	if kn != null:
-		return kn
-	var cache_key: String = "street_lamp"
+	var cache_key: String = "street_lamp_cozy"
 	if _texture_cache.has(cache_key):
 		return _texture_cache[cache_key] as ImageTexture
 
-	var img: Image = Image.create_empty(16, 32, false, Image.FORMAT_RGBA8)
+	var img: Image = Image.create_empty(16, 36, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
-	_fill_rect(img, 4, 28, 8, 3, Color(0, 0, 0, 0.25))
-	# Pole & base
-	_fill_rect(img, 5, 26, 6, 3, Color("#334155"))
-	_fill_rect(img, 7, 10, 2, 17, Color("#475569"))
-	# Lantern housing + warm yellow glow
-	_fill_rect(img, 4, 3, 8, 8, Color("#1e293b"))
-	_fill_rect(img, 5, 4, 6, 6, Color("#fde047"))
-	_fill_rect(img, 6, 5, 4, 4, Color("#fef9c3"))
-	_fill_rect(img, 3, 2, 10, 2, Color("#334155"))
+	_fill_rect(img, 4, 32, 8, 3, Color(0, 0, 0, 0.28))
+	# Wrought-iron base & decorative post
+	_fill_rect(img, 5, 29, 6, 4, Color("#27272a"))
+	_fill_rect(img, 6, 30, 4, 2, Color("#3f3f46"))
+	_fill_rect(img, 7, 12, 2, 18, Color("#27272a"))
+	_fill_rect(img, 7, 14, 1, 15, Color("#52525b"))
+	# Lantern crossbar & warm golden glass
+	_fill_rect(img, 4, 11, 8, 2, Color("#27272a"))
+	_fill_rect(img, 4, 4, 8, 7, Color("#27272a"))
+	_fill_rect(img, 5, 5, 6, 5, Color("#f59e0b"))
+	_fill_rect(img, 6, 5, 4, 5, Color("#fde047"))
+	_fill_rect(img, 7, 6, 2, 3, Color("#fffbeb"))
+	# Pointed Victorian lantern cap
+	_fill_rect(img, 3, 3, 10, 2, Color("#27272a"))
+	_fill_rect(img, 5, 2, 6, 1, Color("#3f3f46"))
+	_fill_rect(img, 7, 1, 2, 1, Color("#52525b"))
+	return _finalize_texture(cache_key, img)
+
+
+## 16x16 cozy flowering bush / garden flower patch for Stardew Valley charm.
+func get_flower_patch_texture(variant: int = 0) -> ImageTexture:
+	var idx: int = abs(variant) % 3
+	var cache_key: String = "flower_patch_%d" % idx
+	if _texture_cache.has(cache_key):
+		return _texture_cache[cache_key] as ImageTexture
+
+	var img: Image = Image.create_empty(16, 16, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var bush_dark: Color = Color("#1e5631")
+	var bush_mid: Color = Color("#3a7d44")
+	var bush_hi: Color = Color("#63a355")
+	# Soft leafy cushion
+	_fill_rect(img, 2, 6, 12, 8, bush_dark)
+	_fill_rect(img, 1, 8, 14, 5, bush_dark)
+	_fill_rect(img, 3, 5, 10, 8, bush_mid)
+	_fill_rect(img, 2, 8, 12, 4, bush_mid)
+	_fill_rect(img, 4, 6, 8, 4, bush_hi)
+	# Blossom colors per variant (pink cherry, sunny daisy, lavender)
+	var petal_a: Color = Color("#f472b6") if idx == 0 else (Color("#facc15") if idx == 1 else Color("#c084fc"))
+	var petal_b: Color = Color("#fce7f3") if idx == 0 else (Color("#fef9c3") if idx == 1 else Color("#f3e8ff"))
+	var spots: Array[Vector2i] = [Vector2i(4, 7), Vector2i(10, 6), Vector2i(7, 10), Vector2i(11, 10)]
+	for sp: Vector2i in spots:
+		img.set_pixel(sp.x, sp.y, petal_a)
+		img.set_pixel(sp.x + 1, sp.y, petal_b)
+		img.set_pixel(sp.x, sp.y + 1, petal_b)
+	return _finalize_texture(cache_key, img)
+
+
+## 32x16 cozy wooden park bench for the sidewalk.
+func get_park_bench_texture() -> ImageTexture:
+	var cache_key: String = "park_bench_cozy"
+	if _texture_cache.has(cache_key):
+		return _texture_cache[cache_key] as ImageTexture
+
+	var img: Image = Image.create_empty(32, 16, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	_fill_rect(img, 3, 13, 26, 3, Color(0, 0, 0, 0.25))
+	# Iron legs
+	_fill_rect(img, 4, 4, 2, 10, Color("#27272a"))
+	_fill_rect(img, 26, 4, 2, 10, Color("#27272a"))
+	# Warm cedar slats
+	_fill_rect(img, 2, 3, 28, 3, Color("#78350f"))
+	_fill_rect(img, 3, 3, 26, 2, Color("#b45309"))
+	_fill_rect(img, 3, 3, 26, 1, Color("#d97706"))
+	_fill_rect(img, 2, 8, 28, 4, Color("#78350f"))
+	_fill_rect(img, 3, 8, 26, 3, Color("#b45309"))
+	_fill_rect(img, 3, 8, 26, 1, Color("#f59e0b"))
 	return _finalize_texture(cache_key, img)
 
 
@@ -771,171 +847,196 @@ func get_kenney_city_tile(col: int, row: int, w_tiles: int = 1, h_tiles: int = 1
 	return _get_limezu_region(KENNEY_CITY_SHEET, Rect2i(col * 16, row * 16, w_tiles * 16, h_tiles * 16), cache_key)
 
 
-## Composite a complete multi-story architectural exterior (roof + vents + facade + windows + awnings)
-## for each of the 5 neighborhood buildings using Kenney Roguelike Modern City (16x16 tiles).
+## Composite a warm, cozy Stardew-Valley-inspired architectural exterior
+## (shingled pitched roof, wooden eaves, chimney, timber-framed facade, warm glowing windows & flower boxes).
 func build_kenney_building_exterior(building_id: String, size_px: Vector2) -> ImageTexture:
-	if not use_external_assets:
-		return null
-	var w_px: int = int(size_px.x)
-	var h_px: int = int(size_px.y)
-	var cache_key: String = "kn_bldg_%s_%d_%d" % [building_id, w_px, h_px]
+	var w_px: int = maxi(64, int(size_px.x))
+	var h_px: int = maxi(64, int(size_px.y))
+	var cache_key: String = "cozy_bldg_%s_%d_%d" % [building_id, w_px, h_px]
 	if _texture_cache.has(cache_key):
 		return _texture_cache[cache_key] as ImageTexture
 
-	var sheet: Image = _load_sheet_image(KENNEY_CITY_SHEET)
-	if sheet == null:
-		return null
-
-	var cols: int = maxi(4, int(round(float(w_px) / 16.0)))
-	var rows: int = maxi(4, int(round(float(h_px) / 16.0)))
-	var img: Image = Image.create_empty(cols * 16, rows * 16, false, Image.FORMAT_RGBA8)
+	var img: Image = Image.create_empty(w_px, h_px, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0.0, 0.0, 0.0, 0.0))
 
-	# Helper closure via local callable
-	var blit_tile: Callable = func(tc: int, tr: int, dx: int, dy: int, blend: bool = false) -> void:
-		var src: Rect2i = Rect2i(tc * 16, tr * 16, 16, 16)
-		var dst: Vector2i = Vector2i(dx * 16, dy * 16)
-		if blend:
-			img.blend_rect(sheet, src, dst)
-		else:
-			img.blit_rect(sheet, src, dst)
-
-	# Helper to draw a tiled flat Kenney roof rectangle [r0..r1] using theme base column (0=red, 8=darkgrey, 16=lightgrey, 24=tan)
-	var draw_roof: Callable = func(base_c: int, r0: int, r1: int) -> void:
-		for r: int in range(r0, r1 + 1):
-			for c: int in range(cols):
-				var tc: int = base_c + 2
-				var tr: int = 1
-				if r == r0 and c == 0:
-					tc = base_c + 0
-					tr = 0
-				elif r == r0 and c == cols - 1:
-					tc = base_c + 1
-					tr = 0
-				elif r == r1 and c == 0:
-					tc = base_c + 0
-					tr = 2
-				elif r == r1 and c == cols - 1:
-					tc = base_c + 1
-					tr = 2
-				elif r == r0:
-					tc = base_c + 2
-					tr = 0
-				elif r == r1:
-					tc = base_c + 2
-					tr = 2
-				elif c == 0:
-					tc = base_c + 0
-					tr = 1
-				elif c == cols - 1:
-					tc = base_c + 1
-					tr = 1
-				blit_tile.call(tc, tr, c, r, false)
+	# Chọn bảng màu ấm áp, nên thơ kiểu Stardew Valley cho từng ngôi nhà
+	var roof_base: Color = Color("#b84a39")
+	var roof_hi: Color = Color("#d96b52")
+	var roof_dark: Color = Color("#7d2e24")
+	var wall_base: Color = Color("#f3e3c3")
+	var wall_shade: Color = Color("#dec69b")
+	var timber: Color = Color("#5c3a21")
+	var timber_hi: Color = Color("#875632")
+	var win_glow: Color = Color("#fde68a")
+	var has_awning: bool = false
+	var awning_a: Color = Color("#c93b2b")
+	var awning_b: Color = Color("#fff3d6")
+	var is_south_facing: bool = true
 
 	match building_id:
 		"phong_tro":
-			# Nhà trọ gạch đỏ ấm cúng: mái ngói đỏ (0..6) + mặt tiền gạch đỏ 4 tầng nhỏ có cửa sổ gỗ (7..rows-1)
-			var split_r: int = maxi(4, rows - 4)
-			draw_roof.call(0, 0, split_r - 1)
-			# Cửa sổ mái & quạt thông gió
-			blit_tile.call(25, 14, 2, 2, true)
-			blit_tile.call(26, 14, cols - 3, 2, true)
-			# Mặt tiền gạch đỏ (col 1..3)
-			for r: int in range(split_r, rows):
-				var wr: int = 5
-				if r == split_r + 1:
-					wr = 7 # Gờ đá phân tầng
-				elif r == rows - 1:
-					wr = 10 # Chân tường
-				elif r == rows - 2:
-					wr = 9
-				for c: int in range(cols):
-					var wc: int = 1 if c == 0 else (3 if c == cols - 1 else 2)
-					blit_tile.call(wc, wr, c, r, false)
-			# Hàng cửa sổ khung gỗ ấm áp trên mặt tiền
-			for c: int in range(2, cols - 2, 3):
-				blit_tile.call(26, 16, c, split_r + 1, true)
-				if abs(c - int(cols / 2)) > 2:
-					blit_tile.call(25, 16, c, rows - 2, true)
-
+			# Nhà trọ mái ngói đỏ ấm cúng, tường kem khung gỗ nâu
+			roof_base = Color("#b84a39")
+			roof_hi = Color("#d96b52")
+			roof_dark = Color("#7a2c20")
+			wall_base = Color("#f2e2c4")
+			wall_shade = Color("#dcc399")
 		"cua_hang":
-			# Tòa nhà Công Ty / Văn Phòng mặt kính hiện đại như cao ốc!
-			var split_r: int = maxi(4, rows - 6)
-			draw_roof.call(8, 0, split_r - 1)
-			# Dàn cục nóng điều hòa & giếng trời trên sân thượng công ty
-			for c: int in range(3, cols - 3, 6):
-				blit_tile.call(27, 14, c, 1, true)
-				blit_tile.call(29, 14, c + 2, 2, true)
-			# Mặt tiền vách kính cao ốc bóng loáng (col 13..15, rows 6..12)
-			for r: int in range(split_r, rows):
-				var gr: int = 6 + ((r - split_r) % 3)
-				if r == rows - 1:
-					gr = 10
-				for c: int in range(cols):
-					var gc: int = 12 if c == 0 else (15 if c == cols - 1 else (13 if (c % 2 == 1) else 14))
-					blit_tile.call(gc, gr, c, r, false)
-			# Biển hiệu đèn ngang phong cách công ty trên mặt kính
-			var mid_c: int = int(cols / 2)
-			blit_tile.call(35, 8, mid_c - 1, rows - 3, true)
-			blit_tile.call(36, 8, mid_c, rows - 3, true)
-
+			# Cửa Hàng / Văn Phòng: Nhà phố cổ điển mái xanh rêu đá phiến, mặt kính gỗ sáng ấm áp
+			roof_base = Color("#2f6659")
+			roof_hi = Color("#458777")
+			roof_dark = Color("#1d4239")
+			wall_base = Color("#f6ebd4")
+			wall_shade = Color("#dfd0b2")
+			win_glow = Color("#fef08a")
 		"quan_co_ba":
-			# Quán Ăn Cô Ba: Mái hiên sọc cam-trắng mặt phố (row 0..1) + mái đỏ + tường gạch phía sau
-			draw_roof.call(0, 2, rows - 3)
-			blit_tile.call(26, 14, 3, 4, true)
-			blit_tile.call(27, 14, cols - 4, 4, true)
-			# Mặt tiền gạch + mái hiên sọc cam-trắng nổi bật ngay mép vỉa hè
-			for c: int in range(cols):
-				var wc: int = 1 if c == 0 else (3 if c == cols - 1 else 2)
-				blit_tile.call(wc, 5, c, 0, false)
-				blit_tile.call(wc, 6, c, 1, false)
-				blit_tile.call(27 + (c % 4), 9, c, 0, true)
-				blit_tile.call(27 + (c % 4), 10, c, 1, true)
-			# Tường gạch mặt sau
-			for r: int in range(rows - 2, rows):
-				for c: int in range(cols):
-					var wc2: int = 1 if c == 0 else (3 if c == cols - 1 else 2)
-					blit_tile.call(wc2, 9 if r == rows - 2 else 10, c, r, false)
-			for c: int in range(2, cols - 2, 3):
-				blit_tile.call(26, 16, c, rows - 2, true)
-
+			# Quán Ăn Cô Ba: Mái ngói nâu cam, mái hiên sọc đỏ-kem & đèn lồng ấm
+			roof_base = Color("#b5442e")
+			roof_hi = Color("#db674b")
+			roof_dark = Color("#752719")
+			wall_base = Color("#f5dfb8")
+			wall_shade = Color("#dec08f")
+			has_awning = true
+			awning_a = Color("#c83228")
+			awning_b = Color("#fff4d6")
+			is_south_facing = false
 		"chung_cu":
-			# Chung Cư Hạnh Phúc: Mái bê tông xám hiện đại + tường đá xám nhiều cửa sổ kính trắng
-			draw_roof.call(16, 1, rows - 4)
-			for c: int in range(3, cols - 3, 5):
-				blit_tile.call(25, 14, c, 3, true)
-				blit_tile.call(26, 14, c + 2, 3, true)
-			# Gờ mặt tiền phía bắc tiếp giáp vỉa hè
-			for c: int in range(cols):
-				var sc: int = 4 if c == 0 else (7 if c == cols - 1 else 5)
-				blit_tile.call(sc, 7, c, 0, false)
-			# Mặt tiền tầng căn hộ đá xám (rows - 3 .. rows - 1)
-			for r: int in range(rows - 3, rows):
-				var sr: int = 5 if r == rows - 3 else (7 if r == rows - 2 else 10)
-				for c: int in range(cols):
-					var sc2: int = 4 if c == 0 else (7 if c == cols - 1 else 5)
-					blit_tile.call(sc2, sr, c, r, false)
-			for c: int in range(2, cols - 2, 3):
-				blit_tile.call(25, 19, c, rows - 3, true)
-				blit_tile.call(26, 19, c, rows - 2, true)
-
+			# Chung Cư Hạnh Phúc: Mái ngói xanh dương dịu, tường kem-đào ấm áp, bồn hoa ban công
+			roof_base = Color("#496a8c")
+			roof_hi = Color("#6a8eb3")
+			roof_dark = Color("#2d455e")
+			wall_base = Color("#efe5d5")
+			wall_shade = Color("#d6c7b0")
+			win_glow = Color("#fde68a")
+			is_south_facing = false
 		"cho_dau_moi":
-			# Chợ Đầu Mối: Mái hiên sọc xanh lá-trắng mặt phố + mái kho màu cát + tường gạch kem
-			draw_roof.call(24, 2, rows - 3)
-			blit_tile.call(27, 14, 3, 4, true)
-			blit_tile.call(30, 14, cols - 4, 4, true)
-			for c: int in range(cols):
-				var mc: int = 8 if c == 0 else (11 if c == cols - 1 else 9)
-				blit_tile.call(mc, 5, c, 0, false)
-				blit_tile.call(mc, 6, c, 1, false)
-				blit_tile.call(23 + (c % 4), 9, c, 0, true)
-				blit_tile.call(23 + (c % 4), 10, c, 1, true)
-			for r: int in range(rows - 2, rows):
-				for c: int in range(cols):
-					var mc2: int = 8 if c == 0 else (11 if c == cols - 1 else 9)
-					blit_tile.call(mc2, 9 if r == rows - 2 else 10, c, r, false)
-		_:
-			draw_roof.call(8, 0, rows - 1)
+			# Chợ Đầu Mối: Mái ngói gỗ ấm, mái hiên sọc xanh lá-kem tươi mát
+			roof_base = Color("#a86432")
+			roof_hi = Color("#cc8349")
+			roof_dark = Color("#6e3e1c")
+			wall_base = Color("#f3e5c8")
+			wall_shade = Color("#dbc7a0")
+			has_awning = true
+			awning_a = Color("#2e7d4f")
+			awning_b = Color("#fff8e7")
+			is_south_facing = false
+
+	var outline: Color = Color("#261a14")
+	var roof_h: int = int(h_px * 0.56) if is_south_facing else int(h_px * 0.64)
+	var roof_y0: int = 0 if is_south_facing else 28
+	var roof_y1: int = roof_y0 + roof_h
+
+	# 1. Nền tường toàn bộ tòa nhà + viền tối pixel sắc nét
+	_fill_rect_clipped(img, 0, 0, w_px, h_px, outline)
+	_fill_rect_clipped(img, 2, 2, w_px - 4, h_px - 4, wall_base)
+	# Chân tường đá ấm áp
+	_fill_rect_clipped(img, 2, h_px - 14, w_px - 4, 12, Color("#8b7965"))
+	_fill_rect_clipped(img, 2, h_px - 14, w_px - 4, 2, Color("#a89680"))
+
+	# Nếu là nhà hàng dưới (mặt tiền quay lên đường), vẽ mặt tiền & mái hiên ở cạnh trên (y=2..28)
+	if not is_south_facing:
+		_fill_rect_clipped(img, 2, 2, w_px - 4, 26, wall_base)
+		_fill_rect_clipped(img, 2, 2, w_px - 4, 3, timber)
+		_fill_rect_clipped(img, 2, 24, w_px - 4, 4, wall_shade)
+		if has_awning:
+			# Mái hiên vải sọc rủ mềm mại ngay mép vỉa hè
+			var sx: int = 6
+			var s_idx: int = 0
+			while sx < w_px - 16:
+				var sw: int = mini(14, w_px - 6 - sx)
+				var sc: Color = awning_a if (s_idx % 2 == 0) else awning_b
+				_fill_rect_clipped(img, sx, 4, sw, 14, sc)
+				_fill_rect_clipped(img, sx, 16, sw, 3, sc.darkened(0.22))
+				_fill_rect_clipped(img, sx + 1, 19, sw - 2, 2, sc.darkened(0.32))
+				sx += 14
+				s_idx += 1
+		else:
+			# Hàng cửa sổ kính ấm + bồn hoa ban công trên mặt tiền Chung Cư
+			var wx_t: int = 20
+			while wx_t < w_px - 36:
+				if abs((wx_t + 10) - int(w_px / 2)) > 26:
+					_fill_rect_clipped(img, wx_t, 6, 20, 14, timber)
+					_fill_rect_clipped(img, wx_t + 2, 8, 16, 10, win_glow)
+					_fill_rect_clipped(img, wx_t + 9, 8, 2, 10, timber)
+					_fill_rect_clipped(img, wx_t + 2, 12, 16, 2, timber)
+					# Bồn hoa nhỏ dưới cửa sổ
+					_fill_rect_clipped(img, wx_t - 1, 19, 22, 4, Color("#5c3a21"))
+					_fill_rect_clipped(img, wx_t + 1, 17, 18, 3, Color("#3a7d44"))
+					img.set_pixel(wx_t + 4, 17, Color("#f472b6"))
+					img.set_pixel(wx_t + 10, 17, Color("#facc15"))
+					img.set_pixel(wx_t + 15, 17, Color("#f472b6"))
+				wx_t += 36
+
+	# 2. Mái ngói vảy cá Stardew Valley nhiều lớp có chiều sâu
+	_fill_rect_clipped(img, 0, roof_y0, w_px, roof_h, outline)
+	_fill_rect_clipped(img, 2, roof_y0 + 2, w_px - 4, roof_h - 4, roof_base)
+	# Đỉnh mái sáng ấm
+	_fill_rect_clipped(img, 4, roof_y0 + 3, w_px - 8, 5, roof_hi)
+	# Các hàng ngói vảy cá so le nhau
+	var ry: int = roof_y0 + 10
+	var row_i: int = 0
+	while ry < roof_y1 - 8:
+		_fill_rect_clipped(img, 3, ry, w_px - 6, 2, roof_dark)
+		_fill_rect_clipped(img, 3, ry + 2, w_px - 6, 1, roof_hi)
+		var rx_off: int = 0 if (row_i % 2 == 0) else 7
+		var rx: int = 6 + rx_off
+		while rx < w_px - 8:
+			_fill_rect_clipped(img, rx, ry - 7, 2, 7, roof_dark)
+			rx += 14
+		ry += 11
+		row_i += 1
+	# Diềm mái gỗ nâu chạm khắc (eaves)
+	_fill_rect_clipped(img, 2, roof_y1 - 6, w_px - 4, 5, timber)
+	_fill_rect_clipped(img, 4, roof_y1 - 5, w_px - 8, 2, timber_hi)
+	# Ống khói gạch nhỏ dễ thương trên mái
+	_fill_rect_clipped(img, w_px - 42, roof_y0 + 10, 18, 20, outline)
+	_fill_rect_clipped(img, w_px - 40, roof_y0 + 12, 14, 16, Color("#9e4a3b"))
+	_fill_rect_clipped(img, w_px - 42, roof_y0 + 8, 18, 5, Color("#5c3a21"))
+	_fill_rect_clipped(img, w_px - 38, roof_y0 + 10, 10, 2, Color("#261a14"))
+
+	# 3. Mặt tiền phía nam (cho Phòng Trọ & Cửa Hàng/Văn Phòng quay ra đường!)
+	if is_south_facing:
+		var fy0: int = roof_y1
+		var fy1: int = h_px - 2
+		var fh: int = fy1 - fy0
+		# Bóng đổ mềm từ mái hiên xuống tường
+		_fill_rect_clipped(img, 2, fy0, w_px - 4, 5, wall_shade)
+		# Cột gỗ trang trí chia gian kiểu nhà phố cổ điển
+		var col_step: int = 56 if building_id == "cua_hang" else 64
+		var cx: int = 4
+		while cx < w_px - 6:
+			_fill_rect_clipped(img, cx, fy0, 5, fh, timber)
+			_fill_rect_clipped(img, cx + 1, fy0, 2, fh, timber_hi)
+			cx += col_step
+		_fill_rect_clipped(img, w_px - 9, fy0, 5, fh, timber)
+
+		# Cửa sổ kính ấm áp + bồn hoa đầy màu sắc dưới từng cửa sổ!
+		var win_y: int = fy0 + 12
+		var win_w: int = 34 if building_id == "cua_hang" else 24
+		var win_h: int = mini(26, fh - 26)
+		var win_step: int = 56 if building_id == "cua_hang" else 48
+		var wx: int = 18
+		while wx < w_px - win_w - 14:
+			var win_cx: int = wx + int(win_w / 2)
+			# Không vẽ đè lên vị trí cửa ra vào chính giữa
+			if abs(win_cx - int(w_px / 2)) > 30:
+				# Cửa chớp gỗ hai bên
+				_fill_rect_clipped(img, wx - 4, win_y, 4, win_h, roof_base)
+				_fill_rect_clipped(img, wx + win_w, win_y, 4, win_h, roof_base)
+				# Khung cửa sổ & kính sáng vàng ấm
+				_fill_rect_clipped(img, wx, win_y, win_w, win_h, timber)
+				_fill_rect_clipped(img, wx + 2, win_y + 2, win_w - 4, win_h - 4, win_glow)
+				_fill_rect_clipped(img, wx + 4, win_y + 3, 4, win_h - 8, Color("#fffbeb")) # Ánh phản chiếu
+				# Thanh chia ô cửa sổ
+				_fill_rect_clipped(img, wx + int(win_w / 2) - 1, win_y + 2, 2, win_h - 4, timber)
+				_fill_rect_clipped(img, wx + 2, win_y + int(win_h / 2) - 1, win_w - 4, 2, timber)
+				# Bồn hoa nhỏ cực nên thơ ngay dưới bậu cửa sổ
+				_fill_rect_clipped(img, wx - 2, win_y + win_h, win_w + 4, 5, timber)
+				_fill_rect_clipped(img, wx, win_y + win_h - 2, win_w, 4, Color("#3a7d44"))
+				for fx: int in range(wx + 2, wx + win_w - 3, 6):
+					var fcol: Color = Color("#f472b6") if ((fx / 6) % 2 == 0) else Color("#facc15")
+					_fill_rect_clipped(img, fx, win_y + win_h - 3, 3, 2, fcol)
+			wx += win_step
 
 	return _finalize_texture(cache_key, img)
 

@@ -106,11 +106,12 @@ var _interior_mask_layer: Node2D = null
 var _mask_rects: Array[ColorRect] = []
 var _view_tween: Tween = null
 
-# Hiệu ứng sống động: Ánh sáng Ngày/Chiều/Đêm, đèn đường, xe cộ & cửa tự động đóng/mở
+# Hiệu ứng sống động: Ánh sáng Ngày/Chiều/Đêm, đèn đường, xe cộ, cánh hoa/đom đóm & cửa tự động đóng/mở
 var _day_modulate: CanvasModulate = null
 var _night_lights: Array[PointLight2D] = []
 var _vehicles: Array[Dictionary] = []
 var _animated_doors: Array[Dictionary] = []
+var _ambient_particles: CPUParticles2D = null
 
 @onready var ground_layer: TileMapLayer = $GroundLayer
 @onready var wall_layer: TileMapLayer = $WallLayer
@@ -511,6 +512,36 @@ func _setup_furniture_and_zones() -> void:
 			kspr.position = sp["pos"] as Vector2
 			y_sort_entities.add_child(kspr)
 
+	# Bụi hoa nhiều màu & ghế gỗ công viên dọc vỉa hè tạo cảm giác nên thơ như Stardew Valley
+	var flower_spots: Array[Vector2] = [
+		Vector2(44.0, 224.0), Vector2(316.0, 224.0), Vector2(362.0, 224.0),
+		Vector2(342.0, 128.0), Vector2(362.0, 148.0), Vector2(968.0, 152.0),
+		Vector2(986.0, 224.0), Vector2(40.0, 368.0), Vector2(344.0, 376.0),
+		Vector2(368.0, 488.0), Vector2(686.0, 376.0), Vector2(698.0, 492.0),
+		Vector2(986.0, 376.0), Vector2(996.0, 512.0),
+		Vector2(246.0, 226.0), Vector2(598.0, 226.0), Vector2(716.0, 226.0),
+		Vector2(470.0, 374.0), Vector2(586.0, 374.0),
+	]
+	for fi: int in range(flower_spots.size()):
+		var flw: Sprite2D = Sprite2D.new()
+		flw.texture = PlaceholderArt.get_flower_patch_texture(fi)
+		flw.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		flw.position = flower_spots[fi]
+		y_sort_entities.add_child(flw)
+
+	var bench_spots: Array[Vector2] = [
+		Vector2(268.0, 242.0),
+		Vector2(476.0, 242.0),
+		Vector2(442.0, 356.0),
+		Vector2(624.0, 356.0),
+	]
+	for b_pos: Vector2 in bench_spots:
+		var bench: Sprite2D = Sprite2D.new()
+		bench.texture = PlaceholderArt.get_park_bench_texture()
+		bench.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		bench.position = b_pos
+		y_sort_entities.add_child(bench)
+
 
 func _setup_atmosphere_and_traffic() -> void:
 	# 1. Chu kỳ ánh sáng Ngày -> Hoàng hôn -> Tối
@@ -518,12 +549,18 @@ func _setup_atmosphere_and_traffic() -> void:
 	_day_modulate.color = Color(1.0, 1.0, 1.0, 1.0)
 	add_child(_day_modulate)
 
-	# Đèn trần ấm cúng bên trong Phòng Trọ, Cửa Hàng và Quán Ăn Cô Ba
+	# Đèn vàng ấm tỏa ra từ trong phòng & từ mặt tiền 5 tòa nhà khi chiều/tối
 	var indoor_lamp_spots: Array[Vector2] = [
 		Vector2(168.0, 118.0),
 		Vector2(560.0, 118.0),
 		Vector2(760.0, 118.0),
 		Vector2(192.0, 448.0),
+		# Ánh đèn ấm hắt ra vỉa hè từ cửa sổ 5 tòa nhà
+		Vector2(184.0, 214.0),
+		Vector2(656.0, 214.0),
+		Vector2(192.0, 386.0),
+		Vector2(528.0, 386.0),
+		Vector2(848.0, 386.0),
 	]
 	for spot: Vector2 in indoor_lamp_spots:
 		var room_light: PointLight2D = PointLight2D.new()
@@ -534,6 +571,25 @@ func _setup_atmosphere_and_traffic() -> void:
 		room_light.position = spot
 		add_child(room_light)
 		_night_lights.append(room_light)
+
+	# Cánh hoa bay nhẹ ban ngày / Đom đóm vàng lấp lánh ban đêm (Stardew Valley ambience)
+	_ambient_particles = CPUParticles2D.new()
+	_ambient_particles.position = Vector2(float(MAP_PIXEL_SIZE.x) * 0.5, float(MAP_PIXEL_SIZE.y) * 0.5)
+	_ambient_particles.z_index = 20
+	_ambient_particles.amount = 26
+	_ambient_particles.lifetime = 6.5
+	_ambient_particles.preprocess = 3.0
+	_ambient_particles.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	_ambient_particles.emission_rect_extents = Vector2(float(MAP_PIXEL_SIZE.x) * 0.5, float(MAP_PIXEL_SIZE.y) * 0.5)
+	_ambient_particles.direction = Vector2(0.8, 0.5)
+	_ambient_particles.spread = 35.0
+	_ambient_particles.gravity = Vector2(2.0, 4.0)
+	_ambient_particles.initial_velocity_min = 6.0
+	_ambient_particles.initial_velocity_max = 16.0
+	_ambient_particles.scale_amount_min = 2.0
+	_ambient_particles.scale_amount_max = 3.5
+	_ambient_particles.color = Color("#fbcfe8")
+	add_child(_ambient_particles)
 
 	# 2. Khói trắng bốc lên nghi ngút từ nồi phở Quán Ăn Cô Ba
 	var steam: CPUParticles2D = CPUParticles2D.new()
@@ -595,9 +651,9 @@ func _update_day_night_lighting() -> void:
 	if _day_modulate == null:
 		return
 	var hour_f: float = float(GameManager.current_hour) + float(GameManager.current_minute) / 60.0
-	var day_col: Color = Color(1.0, 1.0, 1.0, 1.0)
-	var sunset_col: Color = Color(1.0, 0.84, 0.68, 1.0)
-	var night_col: Color = Color(0.50, 0.56, 0.78, 1.0)
+	var day_col: Color = Color(1.0, 0.99, 0.96, 1.0)     # Ánh nắng ban ngày ấm nhẹ
+	var sunset_col: Color = Color(1.0, 0.84, 0.66, 1.0)  # Hoàng hôn vàng mật ong
+	var night_col: Color = Color(0.64, 0.64, 0.80, 1.0)  # Đêm xanh tím dịu ấm cúng (không bị xám lạnh!)
 
 	var target_col: Color = day_col
 	var lamp_energy: float = 0.0
@@ -605,15 +661,25 @@ func _update_day_night_lighting() -> void:
 	if hour_f >= 15.5 and hour_f < 18.0:
 		var t: float = (hour_f - 15.5) / 2.5
 		target_col = day_col.lerp(sunset_col, t)
-		lamp_energy = t * 0.45
+		lamp_energy = t * 0.50
 	elif hour_f >= 18.0:
 		var t2: float = clampf((hour_f - 18.0) / 2.5, 0.0, 1.0)
 		target_col = sunset_col.lerp(night_col, t2)
-		lamp_energy = 0.45 + t2 * 0.55
+		lamp_energy = 0.50 + t2 * 0.55
 
 	_day_modulate.color = target_col
 	for lt: PointLight2D in _night_lights:
 		lt.energy = lamp_energy
+
+	if _ambient_particles != null:
+		if hour_f >= 18.0:
+			# Ban đêm -> Đom đóm vàng lấp lánh bay chậm
+			_ambient_particles.color = Color("#fde047")
+			_ambient_particles.gravity = Vector2(0.0, -3.0)
+		else:
+			# Ban ngày -> Cánh hoa anh đào hồng nhẹ bay theo gió
+			_ambient_particles.color = Color("#fbcfe8")
+			_ambient_particles.gravity = Vector2(2.0, 4.0)
 
 
 func _spawn_floating_cash_text(world_pos: Vector2, amount: float) -> void:
@@ -904,33 +970,35 @@ func _setup_building_roofs_and_mask() -> void:
 			fallback_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			roof_root.add_child(fallback_rect)
 
-		# Biển tên lớn có khung nền tối đặt gọn ở phần mái (không che mặt tiền kính/mái hiên!)
+		# Biển hiệu gỗ nâu mộc mạc kiểu làng quê Stardew Valley (không dùng hộp xanh neon!)
 		var sign_box: PanelContainer = PanelContainer.new()
-		var sign_w: float = minf(210.0, rect.size.x - 24.0)
+		var sign_w: float = minf(196.0, rect.size.x - 28.0)
 		var sign_y_offset: float = rect.size.y * 0.44 if is_bottom_row else rect.size.y * 0.24
 		sign_box.position = Vector2(
 			rect.position.x + (rect.size.x - sign_w) * 0.5,
-			rect.position.y + sign_y_offset - 14.0
+			rect.position.y + sign_y_offset - 13.0
 		)
-		sign_box.size = Vector2(sign_w, 28.0)
+		sign_box.size = Vector2(sign_w, 26.0)
 		sign_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var sb: StyleBoxFlat = StyleBoxFlat.new()
-		sb.bg_color = Color("#0f172ae0")
-		sb.border_color = binfo["sign_color"] as Color
+		sb.bg_color = Color("#4a2e1bf0")
+		sb.border_color = Color("#c89d66")
 		sb.set_border_width_all(2)
-		sb.set_corner_radius_all(4)
+		sb.set_corner_radius_all(3)
 		sb.content_margin_left = 6
 		sb.content_margin_right = 6
-		sb.content_margin_top = 3
-		sb.content_margin_bottom = 3
+		sb.content_margin_top = 2
+		sb.content_margin_bottom = 2
 		sign_box.add_theme_stylebox_override("panel", sb)
 
 		var roof_lbl: Label = Label.new()
 		roof_lbl.text = str(binfo["sign_text"])
 		roof_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		roof_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		roof_lbl.add_theme_font_size_override("font_size", 11)
-		roof_lbl.add_theme_color_override("font_color", binfo["sign_color"] as Color)
+		roof_lbl.add_theme_font_size_override("font_size", 10)
+		roof_lbl.add_theme_color_override("font_color", Color("#fef3c7"))
+		roof_lbl.add_theme_color_override("font_outline_color", Color("#26150a"))
+		roof_lbl.add_theme_constant_override("outline_size", 2)
 		roof_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		sign_box.add_child(roof_lbl)
 		roof_root.add_child(sign_box)
