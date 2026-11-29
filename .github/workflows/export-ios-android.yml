@@ -100,11 +100,13 @@ jobs:
           python3 -c '
           import os
           p = open("export_presets.cfg", encoding="utf-8").read()
+          alias = os.environ["ANDROID_KEY_ALIAS"]
+          pwd = os.environ["ANDROID_KEY_PASSWORD"]
           p = p.replace("gradle_build/export_format=0", "gradle_build/export_format=1")
           p = p.replace("custom_template/use_gradle_build=false", "custom_template/use_gradle_build=true")
           p = p.replace("keystore/release=\"\"", "keystore/release=\"/tmp/release.keystore\"")
-          p = p.replace("keystore/release_user=\"\"", f"keystore/release_user=\"{os.environ[\"ANDROID_KEY_ALIAS\"]}\"")
-          p = p.replace("keystore/release_password=\"\"", f"keystore/release_password=\"{os.environ[\"ANDROID_KEY_PASSWORD\"]}\"")
+          p = p.replace("keystore/release_user=\"\"", "keystore/release_user=\"" + alias + "\"")
+          p = p.replace("keystore/release_password=\"\"", "keystore/release_password=\"" + pwd + "\"")
           open("export_presets.cfg", "w", encoding="utf-8").write(p)
           '
           godot --headless --verbose --export-release "Android" "build/android/${APP_NAME}-release.aab"
@@ -151,10 +153,13 @@ jobs:
           python3 -c '
           import os, re
           p = open("export_presets.cfg", encoding="utf-8").read()
-          p = re.sub(r"application/version=\"[^\"]*\"", f"application/version=\"{os.environ[\"BUILD_NUM\"]}\"", p)
-          p = re.sub(r"application/bundle_identifier=\"[^\"]*\"", f"application/bundle_identifier=\"{os.environ[\"APPLE_BUNDLE_ID\"]}\"", p)
-          if os.environ.get("APPLE_TEAM_ID"):
-              p = re.sub(r"application/app_store_team_id=\"[^\"]*\"", f"application/app_store_team_id=\"{os.environ[\"APPLE_TEAM_ID\"]}\"", p)
+          bnum = os.environ["BUILD_NUM"]
+          bid = os.environ["APPLE_BUNDLE_ID"]
+          tid = os.environ.get("APPLE_TEAM_ID", "")
+          p = re.sub(r"application/version=\"[^\"]*\"", "application/version=\"" + bnum + "\"", p)
+          p = re.sub(r"application/bundle_identifier=\"[^\"]*\"", "application/bundle_identifier=\"" + bid + "\"", p)
+          if tid:
+              p = re.sub(r"application/app_store_team_id=\"[^\"]*\"", "application/app_store_team_id=\"" + tid + "\"", p)
           open("export_presets.cfg", "w", encoding="utf-8").write(p)
           '
           mkdir -p build/ios
