@@ -27,10 +27,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -292.0
-offset_top = -164.0
-offset_right = 292.0
-offset_bottom = 164.0
+offset_left = -168.0
+offset_top = -275.0
+offset_right = 168.0
+offset_bottom = 275.0
 grow_horizontal = 2
 grow_vertical = 2
 
@@ -38,24 +38,26 @@ grow_vertical = 2
 layout_mode = 2
 theme_override_constants/separation = 7
 
-[node name="HeaderRow" type="HBoxContainer" parent="ReportPanel/MainVBox"]
+[node name="HeaderRow" type="VBoxContainer" parent="ReportPanel/MainVBox"]
 layout_mode = 2
+theme_override_constants/separation = 2
 
 [node name="TitleLabel" type="Label" parent="ReportPanel/MainVBox/HeaderRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.99, 0.84, 0.35, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 11
 text = "BÁO CÁO CUỐI NGÀY 1"
+horizontal_alignment = 1
 
 [node name="MarketTagLabel" type="Label" parent="ReportPanel/MainVBox/HeaderRow"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.58, 0.77, 0.99, 1)
 theme_override_font_sizes/font_size = 9
 text = "Sức mua: 100% | Đối thủ: Bình thường"
-horizontal_alignment = 2
+horizontal_alignment = 1
 
-[node name="ContentColumns" type="HBoxContainer" parent="ReportPanel/MainVBox"]
+[node name="ContentColumns" type="VBoxContainer" parent="ReportPanel/MainVBox"]
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 8

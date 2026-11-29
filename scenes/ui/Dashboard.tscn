@@ -27,10 +27,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -296.0
-offset_top = -164.0
-offset_right = 296.0
-offset_bottom = 164.0
+offset_left = -170.0
+offset_top = -282.0
+offset_right = 170.0
+offset_bottom = 282.0
 grow_horizontal = 2
 grow_vertical = 2
 
@@ -40,32 +40,32 @@ theme_override_constants/separation = 6
 
 [node name="HeaderBar" type="HBoxContainer" parent="WindowPanel/MainVBox"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 5
 
 [node name="TitleLabel" type="Label" parent="WindowPanel/MainVBox/HeaderBar"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.98, 0.85, 0.45, 1)
-theme_override_font_sizes/font_size = 11
-text = "BÀN ĐIỀU HÀNH DOANH NGHIỆP"
+theme_override_font_sizes/font_size = 10
+text = "ĐIỀU HÀNH"
 
 [node name="CashHeaderLabel" type="Label" parent="WindowPanel/MainVBox/HeaderBar"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.29, 0.87, 0.5, 1)
-theme_override_font_sizes/font_size = 10
-text = "Tiền mặt: 12.500.000đ | Thể lực: 100%"
+theme_override_font_sizes/font_size = 9
+text = "12,5tr | TL 100%"
 
 [node name="ReportButton" type="Button" parent="WindowPanel/MainVBox/HeaderBar"]
-custom_minimum_size = Vector2(68, 24)
+custom_minimum_size = Vector2(54, 24)
 layout_mode = 2
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 8
 text = "Báo Cáo"
 
 [node name="CloseButton" type="Button" parent="WindowPanel/MainVBox/HeaderBar"]
-custom_minimum_size = Vector2(66, 24)
+custom_minimum_size = Vector2(46, 24)
 layout_mode = 2
-theme_override_font_sizes/font_size = 9
-text = "Đóng [X]"
+theme_override_font_sizes/font_size = 8
+text = "Đóng"
 
 [node name="Tabs" type="TabContainer" parent="WindowPanel/MainVBox"]
 layout_mode = 2
@@ -347,7 +347,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 6
 
-[node name="HRTopRow" type="HBoxContainer" parent="WindowPanel/MainVBox/Tabs/Nhân sự/VBox"]
+[node name="HRTopRow" type="VBoxContainer" parent="WindowPanel/MainVBox/Tabs/Nhân sự/VBox"]
 layout_mode = 2
 theme_override_constants/separation = 5
 
@@ -359,13 +359,13 @@ theme_override_font_sizes/font_size = 9
 text = "Nhân sự: 0/2 | Quỹ lương: 0đ/ngày"
 
 [node name="AuditBtn" type="Button" parent="WindowPanel/MainVBox/Tabs/Nhân sự/VBox/HRTopRow"]
-custom_minimum_size = Vector2(142, 24)
+custom_minimum_size = Vector2(0, 26)
 layout_mode = 2
 theme_override_font_sizes/font_size = 9
 text = "Kiểm kê/Kiểm toán (1tr)"
 
 [node name="RefreshCandBtn" type="Button" parent="WindowPanel/MainVBox/Tabs/Nhân sự/VBox/HRTopRow"]
-custom_minimum_size = Vector2(122, 24)
+custom_minimum_size = Vector2(0, 26)
 layout_mode = 2
 theme_override_font_sizes/font_size = 9
 text = "Tìm ứng viên (350k)"

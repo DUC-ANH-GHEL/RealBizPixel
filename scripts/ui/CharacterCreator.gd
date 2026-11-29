@@ -59,10 +59,10 @@ func _apply_safe_area() -> void:
 		return
 	var insets: Dictionary = GameManager.get_safe_area_insets()
 	var vp_size: Vector2 = get_viewport_rect().size
-	var avail_w: float = maxf(460.0, vp_size.x - float(insets["left"]) - float(insets["right"]) - 20.0)
-	var avail_h: float = maxf(290.0, vp_size.y - float(insets["top"]) - float(insets["bottom"]) - 16.0)
-	var half_w: float = minf(284.0, avail_w * 0.5)
-	var half_h: float = minf(160.0, avail_h * 0.5)
+	var avail_w: float = maxf(300.0, vp_size.x - float(insets["left"]) - float(insets["right"]) - 18.0)
+	var avail_h: float = maxf(480.0, vp_size.y - float(insets["top"]) - float(insets["bottom"]) - 24.0)
+	var half_w: float = minf(168.0, avail_w * 0.5)
+	var half_h: float = minf(270.0, avail_h * 0.5)
 	card_panel.offset_left = -half_w
 	card_panel.offset_right = half_w
 	card_panel.offset_top = -half_h

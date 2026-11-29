@@ -89,10 +89,10 @@ func _apply_safe_area() -> void:
 		return
 	var insets: Dictionary = GameManager.get_safe_area_insets()
 	var vp_size: Vector2 = get_viewport_rect().size
-	var avail_w: float = maxf(460.0, vp_size.x - float(insets["left"]) - float(insets["right"]) - 20.0)
-	var avail_h: float = maxf(290.0, vp_size.y - float(insets["top"]) - float(insets["bottom"]) - 16.0)
-	var half_w: float = minf(296.0, avail_w * 0.5)
-	var half_h: float = minf(164.0, avail_h * 0.5)
+	var avail_w: float = maxf(300.0, vp_size.x - float(insets["left"]) - float(insets["right"]) - 16.0)
+	var avail_h: float = maxf(480.0, vp_size.y - float(insets["top"]) - float(insets["bottom"]) - 24.0)
+	var half_w: float = minf(170.0, avail_w * 0.5)
+	var half_h: float = minf(282.0, avail_h * 0.5)
 	window_panel.offset_left = -half_w
 	window_panel.offset_right = half_w
 	window_panel.offset_top = -half_h
@@ -166,8 +166,8 @@ func refresh_ui() -> void:
 	if header_cash_label == null:
 		return
 
-	header_cash_label.text = "Tiền mặt: %s  |  Thể lực: %d%%" % [
-		EconomyEngine.format_vnd(EconomyEngine.cash), int(roundf(EconomyEngine.player_energy))
+	header_cash_label.text = "%s | TL %d%%" % [
+		EconomyEngine.format_vnd(EconomyEngine.cash, true), int(roundf(EconomyEngine.player_energy))
 	]
 	header_cash_label.add_theme_color_override(
 		"font_color", Color("#f87171") if EconomyEngine.cash < 0.0 else Color("#4ade80")
