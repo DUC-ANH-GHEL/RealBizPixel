@@ -86,13 +86,16 @@ jobs:
           godot --headless --verbose --export-debug "Android" "build/android/${APP_NAME}-debug.apk"
 
       - name: Export Signed Android Release AAB (Google Play, when Keystore Secrets are set)
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -e
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "Android release keystore secret not set — skipping signed AAB."
+            exit 0
+          fi
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > /tmp/release.keystore
           python3 -c '
           import os
@@ -158,8 +161,7 @@ jobs:
           godot --headless --import --quit
           godot --headless --verbose --export-release "iOS" "build/ios/${APP_NAME}.xcodeproj"
 
-      - name: Auto-Sign & Upload Directly to TestFlight (App Store Connect API Key - No .p12 needed!)
-        if: ${{ secrets.ASC_KEY_ID != '' && secrets.ASC_ISSUER_ID != '' && secrets.ASC_KEY_P8 != '' && secrets.APPLE_TEAM_ID != '' }}
+      - name: Auto-Sign & Upload to TestFlight (or Build Unsigned .ipa fallback)
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -168,27 +170,28 @@ jobs:
           APPLE_BUNDLE_ID: ${{ secrets.APPLE_BUNDLE_ID || 'com.realbizpixel.app' }}
         run: |
           set -e
-          ASC_KEY_PATH="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
-          printf "%s\n" "$ASC_KEY_P8" > "$ASC_KEY_PATH"
-          chmod 600 "$ASC_KEY_PATH"
+          if [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ] && [ -n "$ASC_KEY_P8" ] && [ -n "$APPLE_TEAM_ID" ]; then
+            ASC_KEY_PATH="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
+            printf "%s\n" "$ASC_KEY_P8" > "$ASC_KEY_PATH"
+            chmod 600 "$ASC_KEY_PATH"
 
-          echo "Archiving ${APP_NAME} with Xcode Automatic Cloud Signing..."
-          xcodebuild \
-            -project "build/ios/${APP_NAME}.xcodeproj" \
-            -scheme "${APP_NAME}" \
-            -configuration Release \
-            -sdk iphoneos \
-            -archivePath "build/ios/${APP_NAME}.xcarchive" \
-            DEVELOPMENT_TEAM="${APPLE_TEAM_ID}" \
-            PRODUCT_BUNDLE_IDENTIFIER="${APPLE_BUNDLE_ID}" \
-            CODE_SIGN_STYLE=Automatic \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$ASC_KEY_PATH" \
-            -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            archive
+            echo "Archiving ${APP_NAME} with Xcode Automatic Cloud Signing..."
+            xcodebuild \
+              -project "build/ios/${APP_NAME}.xcodeproj" \
+              -scheme "${APP_NAME}" \
+              -configuration Release \
+              -sdk iphoneos \
+              -archivePath "build/ios/${APP_NAME}.xcarchive" \
+              DEVELOPMENT_TEAM="${APPLE_TEAM_ID}" \
+              PRODUCT_BUNDLE_IDENTIFIER="${APPLE_BUNDLE_ID}" \
+              CODE_SIGN_STYLE=Automatic \
+              -allowProvisioningUpdates \
+              -authenticationKeyPath "$ASC_KEY_PATH" \
+              -authenticationKeyID "$ASC_KEY_ID" \
+              -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+              archive
 
-          python3 -c '
+            python3 -c '
           import os, plistlib
           opts = {
               "method": "app-store-connect",
@@ -202,42 +205,39 @@ jobs:
               plistlib.dump(opts, f)
           '
 
-          echo "Uploading ${APP_NAME} straight to TestFlight..."
-          xcodebuild -exportArchive \
-            -archivePath "build/ios/${APP_NAME}.xcarchive" \
-            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
-            -exportPath "build/ios/ipa" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$ASC_KEY_PATH" \
-            -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+            echo "Uploading ${APP_NAME} straight to TestFlight..."
+            xcodebuild -exportArchive \
+              -archivePath "build/ios/${APP_NAME}.xcarchive" \
+              -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+              -exportPath "build/ios/ipa" \
+              -allowProvisioningUpdates \
+              -authenticationKeyPath "$ASC_KEY_PATH" \
+              -authenticationKeyID "$ASC_KEY_ID" \
+              -authenticationKeyIssuerID "$ASC_ISSUER_ID"
 
-          echo "Uploaded to TestFlight successfully!"
-
-      - name: Build Unsigned iOS .ipa (fallback when TestFlight Secrets are not set)
-        if: ${{ secrets.ASC_KEY_ID == '' || secrets.ASC_ISSUER_ID == '' || secrets.ASC_KEY_P8 == '' || secrets.APPLE_TEAM_ID == '' }}
-        run: |
-          set -e
-          echo "Apple signing secrets not set — building unsigned .ipa for Sideloadly / AltStore."
-          mkdir -p build/ios/out build/ios/ipa build/ios/Payload
-          xcodebuild \
-            -project "build/ios/${APP_NAME}.xcodeproj" \
-            -scheme "${APP_NAME}" \
-            -configuration Release \
-            -sdk iphoneos \
-            CONFIGURATION_BUILD_DIR="$(pwd)/build/ios/out" \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            build
-          APP_BUNDLE="$(find build/ios/out -maxdepth 2 -name '*.app' -type d | head -n 1)"
-          if [ -z "$APP_BUNDLE" ]; then
-            echo "ERROR: Built .app bundle not found in build/ios/out"
-            exit 1
+            echo "Uploaded to TestFlight successfully!"
+          else
+            echo "TestFlight secrets not complete — building unsigned .ipa for Sideloadly / AltStore."
+            mkdir -p build/ios/out build/ios/ipa build/ios/Payload
+            xcodebuild \
+              -project "build/ios/${APP_NAME}.xcodeproj" \
+              -scheme "${APP_NAME}" \
+              -configuration Release \
+              -sdk iphoneos \
+              CONFIGURATION_BUILD_DIR="$(pwd)/build/ios/out" \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGN_IDENTITY="" \
+              build
+            APP_BUNDLE="$(find build/ios/out -maxdepth 2 -name '*.app' -type d | head -n 1)"
+            if [ -z "$APP_BUNDLE" ]; then
+              echo "ERROR: Built .app bundle not found in build/ios/out"
+              exit 1
+            fi
+            cp -R "$APP_BUNDLE" "build/ios/Payload/${APP_NAME}.app"
+            (cd build/ios && zip -rq "ipa/${APP_NAME}-unsigned.ipa" Payload)
+            echo "Created build/ios/ipa/${APP_NAME}-unsigned.ipa successfully!"
           fi
-          cp -R "$APP_BUNDLE" "build/ios/Payload/${APP_NAME}.app"
-          (cd build/ios && zip -rq "ipa/${APP_NAME}-unsigned.ipa" Payload)
-          echo "Created build/ios/ipa/${APP_NAME}-unsigned.ipa successfully!"
 
       - name: Upload iOS Artifact (.ipa or XcodeProject.zip)
         uses: actions/upload-artifact@v4
