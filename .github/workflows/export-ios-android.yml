@@ -187,6 +187,7 @@ jobs:
               DEVELOPMENT_TEAM="${APPLE_TEAM_ID}" \
               PRODUCT_BUNDLE_IDENTIFIER="${APPLE_BUNDLE_ID}" \
               CODE_SIGN_STYLE=Automatic \
+              CODE_SIGN_IDENTITY="Apple Development" \
               -allowProvisioningUpdates \
               -authenticationKeyPath "$ASC_KEY_PATH" \
               -authenticationKeyID "$ASC_KEY_ID" \
