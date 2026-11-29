@@ -594,12 +594,20 @@ func get_delivery_bag_texture() -> ImageTexture:
 # CHARACTERS (16x16 TOP-DOWN PIXEL SPRITES)
 # ==============================================================================
 
-## 16x16 protagonist sprite customized by hair, shirt, and skin indices.
-func get_custom_player_texture(hair_idx: int = 0, shirt_idx: int = 0, skin_idx: int = 0) -> ImageTexture:
+## 16x16 protagonist sprite customized by hair, shirt, skin, facing ("down"/"up"/"side"), and walk frame (0=idle, 1=stepA, 2=stepB).
+func get_custom_player_frame(
+	hair_idx: int = 0,
+	shirt_idx: int = 0,
+	skin_idx: int = 0,
+	facing: String = "down",
+	step_frame: int = 0
+) -> ImageTexture:
 	var h_i: int = abs(hair_idx) % 4
 	var c_i: int = abs(shirt_idx) % 5
 	var s_i: int = abs(skin_idx) % 3
-	var cache_key: String = "player_%d_%d_%d" % [h_i, c_i, s_i]
+	var f_i: int = clampi(step_frame, 0, 2)
+	var dir_key: String = facing if (facing == "up" or facing == "side") else "down"
+	var cache_key: String = "player_%d_%d_%d_%s_%d" % [h_i, c_i, s_i, dir_key, f_i]
 	if _texture_cache.has(cache_key):
 		return _texture_cache[cache_key] as ImageTexture
 
@@ -627,7 +635,157 @@ func get_custom_player_texture(hair_idx: int = 0, shirt_idx: int = 0, skin_idx: 
 		"P": Color("#264653"),
 		"B": Color("#4a3222"),
 	}
-	return _build_character_sprite(cache_key, palette)
+
+	var grid: PackedStringArray
+	if dir_key == "up":
+		# Nhìn từ phía sau (thấy tóc gáy & lưng áo)
+		grid = PackedStringArray([
+			"....OOOOOOOO....",
+			"...OHHHHHHHHO...",
+			"..OHHhHHHHHhHO..",
+			"..OHHHHHHHHHHO..",
+			"..OHHHHHHHHHHO..",
+			"..OOHHHHHHHHOO..",
+			"...OOHHHHHHOO...",
+			"..OOCCCCCCCCOO..",
+			".OOCcCCCCCCcCOO.",
+			".OOSCCCCCCCCSOO.",
+			".OOSSCCCCCCSSOO.",
+			"...OOCPPPPCOO...",
+			"...OOPPPPPPOO...",
+			"...OOPPOOPPOO...",
+			"...OOBBOOBBOO...",
+			"....OO....OO....",
+		])
+	elif dir_key == "side":
+		# Nhìn nghiêng sang phải (Player.gd tự flip_h khi sang trái)
+		grid = PackedStringArray([
+			"....OOOOOOOO....",
+			"...OHHHHHHHHO...",
+			"..OHHhHHHHHHO...",
+			"..OHHHSSSSSHO...",
+			"..OOHHSSSESOO...",
+			"..OOHHSSSSSOO...",
+			"...OOSSSSSOO....",
+			"...OOCCCCCCOO...",
+			"..OOCcCCTCCcOO..",
+			"..OOCCCCCCCCSO..",
+			"..OOCCCCCCCSSO..",
+			"...OOPPPPPPOO...",
+			"...OOPPPPPPOO...",
+			"...OOPPOOPPOO...",
+			"...OOBBOOBBOO...",
+			"....OO....OO....",
+		])
+	else:
+		# Nhìn thẳng phía trước
+		grid = PackedStringArray([
+			"....OOOOOOOO....",
+			"...OHHHHHHHHO...",
+			"..OHHhHHHHHhHO..",
+			"..OHSSSSSSSSHO..",
+			"..OOSESSSSESOO..",
+			"..OOSSSSSSSSOO..",
+			"...OOSSSSSSOO...",
+			"..OOCCCCCCCCOO..",
+			".OOCcCTTTTCCcOO.",
+			".OOSCCCCCCCCSOO.",
+			".OOSSCCCCCCSSOO.",
+			"...OOCPPPPCOO...",
+			"...OOPPPPPPOO...",
+			"...OOPPOOPPOO...",
+			"...OOBBOOBBOO...",
+			"....OO....OO....",
+		])
+
+	# Đổi vị trí bước chân thật cho frame 1 và frame 2
+	if f_i == 1:
+		grid[13] = "..OOPPO..OPPOO.."
+		grid[14] = "..OOBBO...OOBBO."
+		grid[15] = "...OOO.....OOO.."
+	elif f_i == 2:
+		grid[13] = "..OOPPO..OPPOO.."
+		grid[14] = ".OOBBO...OOBBO.."
+		grid[15] = "..OOO.....OOO..."
+
+	return _create_texture_from_grid(cache_key, grid, palette)
+
+
+## 16x16 protagonist sprite customized by hair, shirt, and skin indices (idle front).
+func get_custom_player_texture(hair_idx: int = 0, shirt_idx: int = 0, skin_idx: int = 0) -> ImageTexture:
+	return get_custom_player_frame(hair_idx, shirt_idx, skin_idx, "down", 0)
+
+
+## 32x16 pixel vehicle sprite (0=Red Car, 1=Blue Car, 2=Yellow Taxi, 3=Green Delivery Scooter).
+func get_vehicle_texture(variant: int = 0) -> ImageTexture:
+	var idx: int = abs(variant) % 4
+	var cache_key: String = "vehicle_%d" % idx
+	if _texture_cache.has(cache_key):
+		return _texture_cache[cache_key] as ImageTexture
+
+	var img: Image = Image.create_empty(32, 16, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var outline: Color = Color("#181c24")
+	var body_cols: Array[Color] = [
+		Color("#ef4444"), Color("#3b82f6"), Color("#eab308"), Color("#22c55e")
+	]
+	var body: Color = body_cols[idx]
+	var body_hi: Color = body.lightened(0.22)
+	var body_sh: Color = body.darkened(0.22)
+
+	# Ground shadow
+	_fill_rect(img, 3, 13, 26, 3, Color(0, 0, 0, 0.28))
+
+	if idx == 3:
+		# Xe máy giao hàng Việt Nam gọn đẹp (facing right)
+		_fill_rect(img, 6, 8, 20, 5, outline)
+		_fill_rect(img, 7, 9, 18, 3, body)
+		_fill_rect(img, 8, 4, 8, 5, outline)
+		_fill_rect(img, 9, 5, 6, 3, Color("#f97316")) # Thùng giao hàng sau yên
+		_fill_rect(img, 18, 4, 5, 5, outline)
+		_fill_rect(img, 19, 5, 3, 3, Color("#38bdf8")) # Kính chắn gió
+		# Bánh xe
+		_fill_rect(img, 7, 11, 5, 4, Color("#111827"))
+		_fill_rect(img, 20, 11, 5, 4, Color("#111827"))
+		_fill_rect(img, 25, 8, 2, 2, Color("#fef08a")) # Đèn pha
+	else:
+		# Ô tô con / Taxi 4 chỗ (facing right)
+		_fill_rect(img, 2, 5, 28, 8, outline)
+		_fill_rect(img, 7, 2, 16, 4, outline)
+		_fill_rect(img, 3, 6, 26, 6, body)
+		_fill_rect(img, 3, 6, 26, 2, body_hi)
+		_fill_rect(img, 3, 10, 26, 2, body_sh)
+		_fill_rect(img, 8, 3, 14, 3, Color("#93c5fd")) # Kính lái
+		_fill_rect(img, 14, 3, 2, 3, body_sh) # Trụ cửa
+		# Đèn pha trước & đèn hậu sau
+		_fill_rect(img, 28, 7, 2, 3, Color("#fef08a"))
+		_fill_rect(img, 2, 7, 2, 3, Color("#f87171"))
+		# Bánh xe
+		_fill_rect(img, 6, 11, 5, 4, Color("#111827"))
+		_fill_rect(img, 21, 11, 5, 4, Color("#111827"))
+		_fill_rect(img, 8, 12, 1, 2, Color("#94a3b8"))
+		_fill_rect(img, 23, 12, 1, 2, Color("#94a3b8"))
+
+	return _finalize_texture(cache_key, img)
+
+
+## 64x64 soft radial glow texture for PointLight2D street lamps & cozy room lighting.
+func get_light_glow_texture() -> ImageTexture:
+	var cache_key: String = "light_glow_64"
+	if _texture_cache.has(cache_key):
+		return _texture_cache[cache_key] as ImageTexture
+
+	var size: int = 64
+	var img: Image = Image.create_empty(size, size, false, Image.FORMAT_RGBA8)
+	var center: Vector2 = Vector2(31.5, 31.5)
+	var max_r: float = 31.5
+	for y: int in range(size):
+		for x: int in range(size):
+			var dist: float = Vector2(float(x), float(y)).distance_to(center)
+			var t: float = clampf(1.0 - (dist / max_r), 0.0, 1.0)
+			var alpha: float = t * t
+			img.set_pixel(x, y, Color(1.0, 0.96, 0.85, alpha))
+	return _finalize_texture(cache_key, img)
 
 
 ## 16x16 default protagonist sprite.

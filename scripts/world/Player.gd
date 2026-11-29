@@ -14,6 +14,11 @@ var _has_tap_target: bool = false
 var _tap_target: Vector2 = Vector2.ZERO
 var _stuck_timer: float = 0.0
 var _walk_time: float = 0.0
+var _facing: String = "down"
+var _last_step_frame: int = -1
+var _hair_idx: int = 0
+var _shirt_idx: int = 0
+var _skin_idx: int = 0
 var _tutorial_walk_distance: float = 0.0
 var _world_bounds: Rect2 = Rect2(0.0, 0.0, 1024.0, 640.0)
 var _cam_zoom_tween: Tween = null
@@ -39,8 +44,22 @@ func _ready() -> void:
 
 
 func apply_appearance(hair_idx: int, shirt_idx: int, skin_idx: int) -> void:
-	if sprite != null:
-		sprite.texture = PlaceholderArt.get_custom_player_texture(hair_idx, shirt_idx, skin_idx)
+	_hair_idx = hair_idx
+	_shirt_idx = shirt_idx
+	_skin_idx = skin_idx
+	_last_step_frame = -1
+	_apply_current_frame(0)
+
+
+func _apply_current_frame(step_frame: int) -> void:
+	if sprite == null:
+		return
+	if step_frame == _last_step_frame and sprite.texture != null:
+		return
+	_last_step_frame = step_frame
+	sprite.texture = PlaceholderArt.get_custom_player_frame(
+		_hair_idx, _shirt_idx, _skin_idx, _facing, step_frame
+	)
 
 
 func _on_character_created(profile: Dictionary) -> void:
@@ -201,15 +220,32 @@ func _get_keyboard_direction() -> Vector2:
 
 func _update_visuals(delta: float, move_vel: Vector2) -> void:
 	if move_vel.length_squared() > 1.0:
+		var prev_facing: String = _facing
+		if absf(move_vel.x) >= absf(move_vel.y):
+			_facing = "side"
+			sprite.flip_h = move_vel.x < 0.0
+		elif move_vel.y < 0.0:
+			_facing = "up"
+			sprite.flip_h = false
+		else:
+			_facing = "down"
+			sprite.flip_h = false
+
+		if _facing != prev_facing:
+			_last_step_frame = -1
+
 		_walk_time += delta
-		var bob: float = -absf(sin(_walk_time * 12.0)) * 1.6
+		var step_cycle: int = int(floorf(_walk_time * 8.0)) % 4
+		var frame_idx: int = 1 if step_cycle == 1 else (2 if step_cycle == 3 else 0)
+		_apply_current_frame(frame_idx)
+
+		var bob: float = -absf(sin(_walk_time * 12.0)) * 1.2
 		sprite.position.y = bob
 		carry_bag.position.y = 2.0 + bob
-		if absf(move_vel.x) > 1.0:
-			sprite.flip_h = move_vel.x < 0.0
-			carry_bag.position.x = -7.0 if sprite.flip_h else 7.0
+		carry_bag.position.x = -7.0 if sprite.flip_h else 7.0
 	else:
 		_walk_time = 0.0
+		_apply_current_frame(0)
 		sprite.position.y = lerpf(sprite.position.y, 0.0, minf(1.0, delta * 14.0))
 		carry_bag.position.y = 2.0
 

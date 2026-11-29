@@ -101,6 +101,11 @@ var _interior_mask_layer: Node2D = null
 var _mask_rects: Array[ColorRect] = []
 var _view_tween: Tween = null
 
+# Hiệu ứng sống động: Ánh sáng Ngày/Chiều/Đêm, đèn đường & xe cộ qua lại
+var _day_modulate: CanvasModulate = null
+var _night_lights: Array[PointLight2D] = []
+var _vehicles: Array[Dictionary] = []
+
 @onready var ground_layer: TileMapLayer = $GroundLayer
 @onready var wall_layer: TileMapLayer = $WallLayer
 @onready var y_sort_entities: Node2D = $YSortEntities
@@ -123,18 +128,22 @@ func _ready() -> void:
 	_rng.randomize()
 	_build_neighborhood_tilemap()
 	_setup_furniture_and_zones()
+	_setup_atmosphere_and_traffic()
 	_setup_building_roofs_and_mask()
 	_setup_signboards()
 	_setup_player()
 	_connect_signals()
 	_sync_employees_to_desks()
 	_sync_stock_visuals()
+	_update_day_night_lighting()
 	_update_indoor_outdoor_view(true)
 	call_deferred("_check_initial_flow")
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	_update_indoor_outdoor_view(false)
+	_update_vehicles(delta)
+	_update_day_night_lighting()
 	if _tap_marker_active or GameManager.nav_active:
 		queue_redraw()
 
@@ -380,6 +389,140 @@ func _setup_furniture_and_zones() -> void:
 		lamp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		lamp.position = lpos
 		y_sort_entities.add_child(lamp)
+
+		# Ánh sáng vàng ấm tỏa ra từ đèn đường khi trời tối
+		var light: PointLight2D = PointLight2D.new()
+		light.texture = PlaceholderArt.get_light_glow_texture()
+		light.texture_scale = 2.6
+		light.color = Color("#ffd166")
+		light.energy = 0.0
+		light.position = Vector2(0.0, -10.0)
+		lamp.add_child(light)
+		_night_lights.append(light)
+
+
+func _setup_atmosphere_and_traffic() -> void:
+	# 1. Chu kỳ ánh sáng Ngày -> Hoàng hôn -> Tối
+	_day_modulate = CanvasModulate.new()
+	_day_modulate.color = Color(1.0, 1.0, 1.0, 1.0)
+	add_child(_day_modulate)
+
+	# Đèn trần ấm cúng bên trong Phòng Trọ, Cửa Hàng và Quán Ăn Cô Ba
+	var indoor_lamp_spots: Array[Vector2] = [
+		Vector2(168.0, 118.0),
+		Vector2(560.0, 118.0),
+		Vector2(760.0, 118.0),
+		Vector2(192.0, 448.0),
+	]
+	for spot: Vector2 in indoor_lamp_spots:
+		var room_light: PointLight2D = PointLight2D.new()
+		room_light.texture = PlaceholderArt.get_light_glow_texture()
+		room_light.texture_scale = 3.2
+		room_light.color = Color("#ffe4a0")
+		room_light.energy = 0.0
+		room_light.position = spot
+		add_child(room_light)
+		_night_lights.append(room_light)
+
+	# 2. Khói trắng bốc lên nghi ngút từ nồi phở Quán Ăn Cô Ba
+	var steam: CPUParticles2D = CPUParticles2D.new()
+	steam.position = Vector2(185.0, 446.0)
+	steam.z_index = 12
+	steam.amount = 10
+	steam.lifetime = 1.6
+	steam.direction = Vector2(0.0, -1.0)
+	steam.spread = 22.0
+	steam.gravity = Vector2(0.0, -8.0)
+	steam.initial_velocity_min = 8.0
+	steam.initial_velocity_max = 15.0
+	steam.scale_amount_min = 2.0
+	steam.scale_amount_max = 4.0
+	steam.color = Color(1.0, 1.0, 1.0, 0.55)
+	add_child(steam)
+
+	# 3. Vạch kẻ ngựa vằn sang đường nối Phòng Trọ <-> Quán Ăn Cô Ba & Cửa Hàng <-> Chung Cư
+	for cx: float in [184.0, 528.0, 840.0]:
+		for i: int in range(4):
+			var zebra: ColorRect = ColorRect.new()
+			zebra.position = Vector2(cx - 18.0, 275.0 + float(i) * 11.0)
+			zebra.size = Vector2(36.0, 5.0)
+			zebra.color = Color(0.95, 0.96, 0.98, 0.72)
+			zebra.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			add_child(zebra)
+
+	# 4. Xe máy giao hàng, taxi & ô tô chạy 2 chiều trên đại lộ trung tâm
+	var vehicle_configs: Array[Dictionary] = [
+		{"x": 120.0, "y": 280.0, "speed": -64.0, "variant": 0},
+		{"x": 620.0, "y": 280.0, "speed": -82.0, "variant": 3},
+		{"x": 240.0, "y": 310.0, "speed": 72.0, "variant": 2},
+		{"x": 760.0, "y": 310.0, "speed": 60.0, "variant": 1},
+		{"x": 960.0, "y": 310.0, "speed": 88.0, "variant": 3},
+	]
+	for cfg: Dictionary in vehicle_configs:
+		var spr: Sprite2D = Sprite2D.new()
+		spr.texture = PlaceholderArt.get_vehicle_texture(int(cfg["variant"]))
+		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		spr.position = Vector2(float(cfg["x"]), float(cfg["y"]))
+		var spd: float = float(cfg["speed"])
+		spr.flip_h = spd < 0.0
+		y_sort_entities.add_child(spr)
+		_vehicles.append({"node": spr, "speed": spd})
+
+
+func _update_vehicles(delta: float) -> void:
+	for v: Dictionary in _vehicles:
+		var spr: Sprite2D = v["node"] as Sprite2D
+		var spd: float = float(v["speed"])
+		spr.position.x += spd * delta
+		if spd > 0.0 and spr.position.x > float(MAP_PIXEL_SIZE.x) + 48.0:
+			spr.position.x = -48.0
+		elif spd < 0.0 and spr.position.x < -48.0:
+			spr.position.x = float(MAP_PIXEL_SIZE.x) + 48.0
+
+
+func _update_day_night_lighting() -> void:
+	if _day_modulate == null:
+		return
+	var hour_f: float = float(GameManager.current_hour) + float(GameManager.current_minute) / 60.0
+	var day_col: Color = Color(1.0, 1.0, 1.0, 1.0)
+	var sunset_col: Color = Color(1.0, 0.84, 0.68, 1.0)
+	var night_col: Color = Color(0.50, 0.56, 0.78, 1.0)
+
+	var target_col: Color = day_col
+	var lamp_energy: float = 0.0
+
+	if hour_f >= 15.5 and hour_f < 18.0:
+		var t: float = (hour_f - 15.5) / 2.5
+		target_col = day_col.lerp(sunset_col, t)
+		lamp_energy = t * 0.45
+	elif hour_f >= 18.0:
+		var t2: float = clampf((hour_f - 18.0) / 2.5, 0.0, 1.0)
+		target_col = sunset_col.lerp(night_col, t2)
+		lamp_energy = 0.45 + t2 * 0.55
+
+	_day_modulate.color = target_col
+	for lt: PointLight2D in _night_lights:
+		lt.energy = lamp_energy
+
+
+func _spawn_floating_cash_text(world_pos: Vector2, amount: float) -> void:
+	var lbl: Label = Label.new()
+	lbl.z_index = 25
+	lbl.position = world_pos + Vector2(-40.0, -24.0)
+	lbl.size = Vector2(80.0, 18.0)
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.text = EconomyEngine.format_vnd_signed(amount, true)
+	lbl.add_theme_font_size_override("font_size", 11)
+	lbl.add_theme_color_override("font_color", Color("#4ade80"))
+	lbl.add_theme_color_override("font_outline_color", Color("#052e16"))
+	lbl.add_theme_constant_override("outline_size", 3)
+	add_child(lbl)
+
+	var tw: Tween = create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(lbl, "position:y", lbl.position.y - 28.0, 1.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(lbl, "modulate:a", 0.0, 1.35).set_delay(0.35)
+	tw.chain().tween_callback(lbl.queue_free)
 
 
 func _create_interactive_station(
@@ -703,6 +846,9 @@ func _connect_signals() -> void:
 	EventBus.day_ended.connect(_on_day_ended)
 	EventBus.game_loaded.connect(_on_game_loaded)
 	EventBus.delivery_updated.connect(_refresh_active_zone_prompt)
+	EventBus.freelance_completed.connect(func(_t: String, earned: float, _e: float) -> void:
+		_spawn_floating_cash_text(player.global_position, earned)
+	)
 
 
 # ==============================================================================
