@@ -148,6 +148,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	# Mở Điện thoại / Bảng điều hành / Báo cáo thì thời gian trong game dừng lại
+	GameManager.is_paused = _is_any_modal_open()
 	_update_indoor_outdoor_view(false)
 	_update_animated_doors()
 	_update_vehicles(delta)

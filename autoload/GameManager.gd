@@ -7,7 +7,7 @@ const SAVE_VERSION: int = 3 # v3: Tạo nhân vật + Phòng trọ + Khu phố g
 
 const START_HOUR: int = 8
 const END_HOUR: int = 22
-const MINUTES_PER_REAL_SECOND: float = 3.5
+const MINUTES_PER_REAL_SECOND: float = 1.0
 
 ## Tọa độ chuẩn các địa điểm trong bản đồ Khu Phố 64x40 ô (1024x640 px)
 const LOCATIONS: Dictionary = {
@@ -171,6 +171,9 @@ func _initialize_session() -> void:
 
 func _process(delta: float) -> void:
 	if not has_created_character or not is_day_running or is_paused or is_waiting_for_next_day:
+		return
+	# Đồng hồ đứng yên trong lúc làm quen hướng dẫn (chỉ chạy khi tới bước đi ngủ hoặc đã xong)
+	if not tutorial_completed and tutorial_step < 5:
 		return
 	if EconomyEngine.is_bankrupt:
 		is_day_running = false
