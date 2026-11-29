@@ -19,6 +19,7 @@ const TILE_SIDEWALK: int = 2
 const TILE_GRASS: int = 3
 const TILE_ROAD: int = 4
 const TILE_DOORMAT: int = 5
+const TILE_ROAD_PLAIN: int = 6
 
 const NPC_SCENE: PackedScene = preload("res://scenes/world/NPC.tscn")
 
@@ -42,7 +43,7 @@ const COUNTER_SERVICE_POS: Vector2 = Vector2(544.0, 184.0)
 const ROOM_SPAWN_POS: Vector2 = Vector2(168.0, 144.0)
 
 const INDOOR_CAMERA_ZOOM: Vector2 = Vector2(1.32, 1.32)
-const OUTDOOR_CAMERA_ZOOM: Vector2 = Vector2(0.82, 0.82)
+const OUTDOOR_CAMERA_ZOOM: Vector2 = Vector2(1.08, 1.08)
 
 ## Danh sách 5 tòa nhà: tọa độ nội thất (Rect2), màu mái nhà khi nhìn từ ngoài đường, và tên biển hiệu
 const BUILDINGS: Dictionary = {
@@ -194,6 +195,7 @@ func _build_neighborhood_tilemap() -> void:
 		PlaceholderArt.get_grass_tile(),
 		PlaceholderArt.get_road_tile(),
 		PlaceholderArt.get_doormat_tile(),
+		PlaceholderArt.get_road_plain_tile(),
 	]
 
 	var atlas_img: Image = Image.create_empty(tile_textures.size() * TILE_SIZE, TILE_SIZE, false, Image.FORMAT_RGBA8)
@@ -222,12 +224,14 @@ func _build_neighborhood_tilemap() -> void:
 	ground_layer.clear()
 	wall_layer.clear()
 
-	# Nền cỏ & đường phố trung tâm
+	# Nền cỏ & đường phố trung tâm (vạch vàng chỉ kẻ ở làn giữa row 18 cho gọn mắt!)
 	for y: int in range(MAP_ROWS):
 		for x: int in range(MAP_COLS):
 			var cell: Vector2i = Vector2i(x, y)
-			if y >= 17 and y <= 19:
+			if y == 18:
 				ground_layer.set_cell(cell, source_id, Vector2i(TILE_ROAD, 0))
+			elif y == 17 or y == 19:
+				ground_layer.set_cell(cell, source_id, Vector2i(TILE_ROAD_PLAIN, 0))
 			elif (y >= 14 and y <= 16) or (y >= 20 and y <= 23):
 				ground_layer.set_cell(cell, source_id, Vector2i(TILE_SIDEWALK, 0))
 			else:
@@ -356,6 +360,27 @@ func _setup_furniture_and_zones() -> void:
 		y_sort_entities.add_child(box_spr)
 		_stock_box_sprites.append(box_spr)
 
+	# Cây xanh & đèn đường trang trí khu phố giúp dễ định hướng và sinh động hơn
+	var tree_positions: Array[Vector2] = [
+		Vector2(24.0, 96.0), Vector2(24.0, 180.0), Vector2(344.0, 88.0), Vector2(344.0, 176.0),
+		Vector2(984.0, 112.0), Vector2(24.0, 440.0), Vector2(24.0, 540.0),
+		Vector2(360.0, 440.0), Vector2(360.0, 540.0), Vector2(696.0, 440.0), Vector2(696.0, 540.0),
+		Vector2(1000.0, 460.0),
+	]
+	for tpos: Vector2 in tree_positions:
+		_create_static_prop(PlaceholderArt.get_tree_texture(), tpos, Vector2(12.0, 10.0), Vector2(0.0, 8.0))
+
+	var lamp_positions: Array[Vector2] = [
+		Vector2(128.0, 250.0), Vector2(344.0, 250.0), Vector2(560.0, 250.0), Vector2(780.0, 250.0),
+		Vector2(128.0, 336.0), Vector2(360.0, 336.0), Vector2(696.0, 336.0), Vector2(920.0, 336.0),
+	]
+	for lpos: Vector2 in lamp_positions:
+		var lamp: Sprite2D = Sprite2D.new()
+		lamp.texture = PlaceholderArt.get_street_lamp_texture()
+		lamp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		lamp.position = lpos
+		y_sort_entities.add_child(lamp)
+
 
 func _create_interactive_station(
 	zone_id: String,
@@ -420,41 +445,82 @@ func _create_floating_prompt(text_val: String, pos_offset: Vector2) -> Label:
 
 
 func _setup_building_roofs_and_mask() -> void:
-	# 1. Tạo mái nhà pixel cho 5 tòa nhà (chỉ hiện khi đứng ngoài đường nhìn từ trên xuống)
+	# 1. Tạo mái ngói pixel có viền, kẻ hàng ngói và khung cửa sáng dễ nhận biết
 	for bid_var: Variant in BUILDINGS.keys():
 		var bid: String = str(bid_var)
 		var binfo: Dictionary = BUILDINGS[bid] as Dictionary
 		var rect: Rect2 = binfo["rect"] as Rect2
 		var roof_col: Color = binfo["roof_color"] as Color
 		var trim_col: Color = binfo["trim_color"] as Color
+		var is_bottom_row: bool = rect.position.y > 300.0
 
 		var roof_root: Node2D = Node2D.new()
 		roof_root.z_index = 16
 
-		# Thân mái che nội thất (chừa lại viền 14px phía cửa ra vào hướng ra vỉa hè cho dễ thấy)
-		var is_bottom_row: bool = rect.position.y > 300.0
+		# Viền tối quanh mái nhà tạo độ sắc nét
+		var border_rect: ColorRect = ColorRect.new()
+		border_rect.position = rect.position + Vector2(0.0, 12.0 if is_bottom_row else 0.0)
+		border_rect.size = Vector2(rect.size.x, rect.size.y - 12.0)
+		border_rect.color = Color("#181c24")
+		border_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		roof_root.add_child(border_rect)
+
+		# Thân mái chính
 		var main_roof: ColorRect = ColorRect.new()
-		main_roof.position = rect.position + Vector2(2.0, 14.0 if is_bottom_row else 2.0)
-		main_roof.size = Vector2(rect.size.x - 4.0, rect.size.y - 16.0)
+		main_roof.position = border_rect.position + Vector2(3.0, 3.0)
+		main_roof.size = border_rect.size - Vector2(6.0, 6.0)
 		main_roof.color = roof_col
 		main_roof.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		roof_root.add_child(main_roof)
 
-		# Đường sống mái sáng ở giữa tạo chiều sâu 2D top-down
+		# Các hàng ngói ngang tạo chiều sâu pixel art
+		var shingle_y: float = main_roof.position.y + 18.0
+		while shingle_y < main_roof.position.y + main_roof.size.y - 10.0:
+			var line_r: ColorRect = ColorRect.new()
+			line_r.position = Vector2(main_roof.position.x + 4.0, shingle_y)
+			line_r.size = Vector2(main_roof.size.x - 8.0, 2.0)
+			line_r.color = roof_col.darkened(0.22)
+			line_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			roof_root.add_child(line_r)
+			shingle_y += 22.0
+
+		# Nóc mái sáng nổi bật ở giữa
 		var ridge: ColorRect = ColorRect.new()
-		ridge.position = Vector2(rect.position.x + 12.0, rect.position.y + rect.size.y * 0.42)
-		ridge.size = Vector2(rect.size.x - 24.0, 8.0)
+		ridge.position = Vector2(main_roof.position.x + 8.0, main_roof.position.y + main_roof.size.y * 0.48)
+		ridge.size = Vector2(main_roof.size.x - 16.0, 6.0)
 		ridge.color = trim_col
 		ridge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		roof_root.add_child(ridge)
 
-		# Viền mái phía trên
-		var top_trim: ColorRect = ColorRect.new()
-		top_trim.position = rect.position + Vector2(2.0, 2.0)
-		top_trim.size = Vector2(rect.size.x - 4.0, 6.0)
-		top_trim.color = trim_col
-		top_trim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		roof_root.add_child(top_trim)
+		# Biển tên lớn có khung nền tối đặt NGAY CHÍNH GIỮA MÁI (cực dễ đọc, không bị HUD che!)
+		var sign_box: PanelContainer = PanelContainer.new()
+		var sign_w: float = minf(210.0, rect.size.x - 24.0)
+		sign_box.position = Vector2(
+			rect.position.x + (rect.size.x - sign_w) * 0.5,
+			main_roof.position.y + main_roof.size.y * 0.5 - 15.0
+		)
+		sign_box.size = Vector2(sign_w, 30.0)
+		sign_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var sb: StyleBoxFlat = StyleBoxFlat.new()
+		sb.bg_color = Color("#0f172ae8")
+		sb.border_color = binfo["sign_color"] as Color
+		sb.set_border_width_all(2)
+		sb.set_corner_radius_all(4)
+		sb.content_margin_left = 6
+		sb.content_margin_right = 6
+		sb.content_margin_top = 3
+		sb.content_margin_bottom = 3
+		sign_box.add_theme_stylebox_override("panel", sb)
+
+		var roof_lbl: Label = Label.new()
+		roof_lbl.text = str(binfo["sign_text"])
+		roof_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		roof_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		roof_lbl.add_theme_font_size_override("font_size", 11)
+		roof_lbl.add_theme_color_override("font_color", binfo["sign_color"] as Color)
+		roof_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		sign_box.add_child(roof_lbl)
+		roof_root.add_child(sign_box)
 
 		add_child(roof_root)
 		_roof_nodes[bid] = roof_root
@@ -473,17 +539,19 @@ func _setup_building_roofs_and_mask() -> void:
 
 
 func _setup_signboards() -> void:
+	# Biển tên nhỏ hiện phía trên tường khi bạn bước VÀO TRONG NHÀ
 	for bid_var: Variant in BUILDINGS.keys():
 		var bid: String = str(bid_var)
 		var binfo: Dictionary = BUILDINGS[bid] as Dictionary
 		var rect: Rect2 = binfo["rect"] as Rect2
 		var lbl: Label = Label.new()
 		lbl.z_index = 20
-		lbl.position = Vector2(rect.position.x, rect.position.y - 14.0)
+		lbl.visible = false
+		lbl.position = Vector2(rect.position.x, rect.position.y - 16.0)
 		lbl.size = Vector2(rect.size.x, 16.0)
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lbl.text = str(binfo["sign_text"])
-		lbl.add_theme_font_size_override("font_size", 9)
+		lbl.add_theme_font_size_override("font_size", 10)
 		lbl.add_theme_color_override("font_color", binfo["sign_color"] as Color)
 		lbl.add_theme_color_override("font_outline_color", Color("#0f172a"))
 		lbl.add_theme_constant_override("outline_size", 3)
@@ -532,11 +600,11 @@ func _update_indoor_outdoor_view(instant: bool) -> void:
 		# Ra ngoài đường -> Zoom rộng bao quát cả khu phố từ trên xuống!
 		player.set_camera_view(OUTDOOR_CAMERA_ZOOM, Rect2i(Vector2i.ZERO, MAP_PIXEL_SIZE), instant)
 
-	# Ẩn biển hiệu các tòa nhà khác khi đang ở trong nhà cho gọn mắt
+	# Chỉ hiện biển nhỏ trên tường khi đang ở trong nhà (ngoài đường đã có biển lớn trên mái!)
 	for bid_var: Variant in _sign_labels.keys():
 		var bid: String = str(bid_var)
 		var sign_lbl: Label = _sign_labels[bid] as Label
-		sign_lbl.visible = (not is_indoor) or (bid == detected)
+		sign_lbl.visible = is_indoor and (bid == detected)
 
 	if instant:
 		_interior_mask_layer.modulate.a = 1.0 if is_indoor else 0.0

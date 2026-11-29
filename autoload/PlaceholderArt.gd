@@ -201,26 +201,84 @@ func get_sidewalk_tile() -> ImageTexture:
 	return _finalize_texture(cache_key, img)
 
 
-## 16x16 dark asphalt street tile with subtle road speckle and lane stripe.
+## 16x16 dark asphalt street tile with center yellow lane stripe.
 func get_road_tile() -> ImageTexture:
 	var cache_key: String = "road_tile"
 	if _texture_cache.has(cache_key):
 		return _texture_cache[cache_key] as ImageTexture
 
 	var img: Image = Image.create_empty(16, 16, false, Image.FORMAT_RGBA8)
-	var asphalt: Color = Color("#3d424a")
-	var dark: Color = Color("#2f343b")
-	var light: Color = Color("#4f5661")
-	var stripe: Color = Color("#e9c46a")
+	var asphalt: Color = Color("#3b414a")
+	var dark: Color = Color("#30353d")
+	var light: Color = Color("#4a515c")
+	var stripe: Color = Color("#facc15")
 
 	img.fill(asphalt)
-	_fill_rect(img, 0, 0, 16, 1, dark)
 	_fill_rect(img, 3, 7, 10, 2, stripe)
 	img.set_pixel(2, 3, light)
 	img.set_pixel(11, 4, dark)
 	img.set_pixel(6, 12, light)
 	img.set_pixel(13, 13, dark)
 
+	return _finalize_texture(cache_key, img)
+
+
+## 16x16 clean asphalt lane tile (no center stripe, for outer lanes).
+func get_road_plain_tile() -> ImageTexture:
+	var cache_key: String = "road_plain_tile"
+	if _texture_cache.has(cache_key):
+		return _texture_cache[cache_key] as ImageTexture
+
+	var img: Image = Image.create_empty(16, 16, false, Image.FORMAT_RGBA8)
+	img.fill(Color("#3b414a"))
+	img.set_pixel(3, 4, Color("#4a515c"))
+	img.set_pixel(12, 11, Color("#30353d"))
+	img.set_pixel(8, 2, Color("#30353d"))
+	return _finalize_texture(cache_key, img)
+
+
+## 32x32 lush Stardew-style pixel tree for neighborhood decoration.
+func get_tree_texture() -> ImageTexture:
+	var cache_key: String = "tree"
+	if _texture_cache.has(cache_key):
+		return _texture_cache[cache_key] as ImageTexture
+
+	var img: Image = Image.create_empty(32, 32, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	# Ground shadow
+	_fill_rect(img, 7, 26, 18, 4, Color(0, 0, 0, 0.25))
+	# Trunk
+	_fill_rect(img, 13, 19, 6, 9, Color("#241914"))
+	_fill_rect(img, 14, 20, 4, 7, Color("#7c4a2a"))
+	_fill_rect(img, 15, 20, 2, 7, Color("#9a6338"))
+	# Leafy canopy (layered shaded pixel ovals)
+	_fill_rect(img, 6, 6, 20, 15, Color("#1b4332"))
+	_fill_rect(img, 4, 9, 24, 10, Color("#1b4332"))
+	_fill_rect(img, 7, 7, 18, 13, Color("#2d6a4f"))
+	_fill_rect(img, 5, 10, 22, 8, Color("#2d6a4f"))
+	_fill_rect(img, 8, 5, 16, 9, Color("#40916c"))
+	_fill_rect(img, 10, 6, 12, 5, Color("#52b788"))
+	_fill_rect(img, 11, 7, 5, 2, Color("#74c69d"))
+	return _finalize_texture(cache_key, img)
+
+
+## 16x32 pixel street lamp with glowing warm lantern.
+func get_street_lamp_texture() -> ImageTexture:
+	var cache_key: String = "street_lamp"
+	if _texture_cache.has(cache_key):
+		return _texture_cache[cache_key] as ImageTexture
+
+	var img: Image = Image.create_empty(16, 32, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	_fill_rect(img, 4, 28, 8, 3, Color(0, 0, 0, 0.25))
+	# Pole & base
+	_fill_rect(img, 5, 26, 6, 3, Color("#334155"))
+	_fill_rect(img, 7, 10, 2, 17, Color("#475569"))
+	# Lantern housing + warm yellow glow
+	_fill_rect(img, 4, 3, 8, 8, Color("#1e293b"))
+	_fill_rect(img, 5, 4, 6, 6, Color("#fde047"))
+	_fill_rect(img, 6, 5, 4, 4, Color("#fef9c3"))
+	_fill_rect(img, 3, 2, 10, 2, Color("#334155"))
 	return _finalize_texture(cache_key, img)
 
 
