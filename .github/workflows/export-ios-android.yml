@@ -116,11 +116,11 @@ jobs:
           path: build/android/*
 
   # ============================================================================
-  # JOB 2: iOS BUILD (.ipa trên macOS-14 Apple Silicon Runner - Không cần máy Mac!)
+  # JOB 2: iOS BUILD (.ipa trên macOS Runner - Không cần máy Mac!)
   # ============================================================================
   build-ios:
     if: ${{ github.event_name != 'workflow_dispatch' || inputs.export_ios }}
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
