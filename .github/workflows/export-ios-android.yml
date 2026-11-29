@@ -139,45 +139,40 @@ jobs:
           mv /tmp/godot/tpl/templates/* "$HOME/Library/Application Support/Godot/export_templates/${VER_NUM}.${VER_TAG}/"
 
       - name: Import Godot project & Export iOS Xcode Project
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_BUNDLE_ID: ${{ secrets.APPLE_BUNDLE_ID || 'com.realbizpixel.app' }}
+          BUILD_NUM: ${{ github.run_number }}
         run: |
           set -e
+          python3 -c '
+          import os, re
+          p = open("export_presets.cfg", encoding="utf-8").read()
+          p = re.sub(r"application/version=\"[^\"]*\"", f"application/version=\"{os.environ[\"BUILD_NUM\"]}\"", p)
+          p = re.sub(r"application/bundle_identifier=\"[^\"]*\"", f"application/bundle_identifier=\"{os.environ[\"APPLE_BUNDLE_ID\"]}\"", p)
+          if os.environ.get("APPLE_TEAM_ID"):
+              p = re.sub(r"application/app_store_team_id=\"[^\"]*\"", f"application/app_store_team_id=\"{os.environ[\"APPLE_TEAM_ID\"]}\"", p)
+          open("export_presets.cfg", "w", encoding="utf-8").write(p)
+          '
           mkdir -p build/ios
           godot --headless --import --quit
           godot --headless --verbose --export-release "iOS" "build/ios/${APP_NAME}.xcodeproj"
 
-      - name: Build Signed iOS .ipa (when Apple Secrets are configured)
-        if: ${{ secrets.APPLE_CERT_P12_BASE64 != '' && secrets.APPLE_PROVISIONING_PROFILE_BASE64 != '' }}
+      - name: Auto-Sign & Upload Directly to TestFlight (App Store Connect API Key - No .p12 needed!)
+        if: ${{ secrets.ASC_KEY_ID != '' && secrets.ASC_ISSUER_ID != '' && secrets.ASC_KEY_P8 != '' && secrets.APPLE_TEAM_ID != '' }}
         env:
-          APPLE_CERT_P12_BASE64: ${{ secrets.APPLE_CERT_P12_BASE64 }}
-          APPLE_CERT_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
-          APPLE_PROVISIONING_PROFILE_BASE64: ${{ secrets.APPLE_PROVISIONING_PROFILE_BASE64 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          APPLE_EXPORT_METHOD: ${{ secrets.APPLE_EXPORT_METHOD || 'app-store-connect' }}
+          APPLE_BUNDLE_ID: ${{ secrets.APPLE_BUNDLE_ID || 'com.realbizpixel.app' }}
         run: |
           set -e
-          KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"
-          KEYCHAIN_PASS="$(uuidgen)"
-          CERT_PATH="$RUNNER_TEMP/cert.p12"
-          PROFILE_PATH="$RUNNER_TEMP/profile.mobileprovision"
+          ASC_KEY_PATH="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
+          printf "%s\n" "$ASC_KEY_P8" > "$ASC_KEY_PATH"
+          chmod 600 "$ASC_KEY_PATH"
 
-          echo "$APPLE_CERT_P12_BASE64" | base64 --decode > "$CERT_PATH"
-          echo "$APPLE_PROVISIONING_PROFILE_BASE64" | base64 --decode > "$PROFILE_PATH"
-
-          # Create temporary keychain and import Apple signing certificate
-          security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
-          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
-          security unlock-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
-          security import "$CERT_PATH" -P "$APPLE_CERT_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
-          security list-keychain -d user -s "$KEYCHAIN_PATH"
-          security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
-
-          # Install provisioning profile & extract its UUID
-          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
-          PROFILE_UUID="$(/usr/libexec/PlistBuddy -c 'Print UUID' /dev/stdin <<< "$(security cms -D -i "$PROFILE_PATH")")"
-          export PROFILE_NAME="$(/usr/libexec/PlistBuddy -c 'Print Name' /dev/stdin <<< "$(security cms -D -i "$PROFILE_PATH")")"
-          cp "$PROFILE_PATH" "$HOME/Library/MobileDevice/Provisioning Profiles/${PROFILE_UUID}.mobileprovision"
-
-          # Archive Xcode project
+          echo "Archiving ${APP_NAME} with Xcode Automatic Cloud Signing..."
           xcodebuild \
             -project "build/ios/${APP_NAME}.xcodeproj" \
             -scheme "${APP_NAME}" \
@@ -185,30 +180,42 @@ jobs:
             -sdk iphoneos \
             -archivePath "build/ios/${APP_NAME}.xcarchive" \
             DEVELOPMENT_TEAM="${APPLE_TEAM_ID}" \
-            CODE_SIGN_STYLE=Manual \
-            PROVISIONING_PROFILE_SPECIFIER="${PROFILE_NAME}" \
+            PRODUCT_BUNDLE_IDENTIFIER="${APPLE_BUNDLE_ID}" \
+            CODE_SIGN_STYLE=Automatic \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             archive
 
-          # Generate ExportOptions.plist and export .ipa
           python3 -c '
           import os, plistlib
           opts = {
-              "method": os.environ["APPLE_EXPORT_METHOD"],
+              "method": "app-store-connect",
+              "destination": "upload",
+              "signingStyle": "automatic",
               "teamID": os.environ["APPLE_TEAM_ID"],
-              "signingStyle": "manual",
-              "provisioningProfiles": {os.environ["BUNDLE_ID"]: os.environ["PROFILE_NAME"]},
+              "uploadSymbols": True,
+              "manageAppVersionAndBuildNumber": False,
           }
           with open(os.path.join(os.environ["RUNNER_TEMP"], "ExportOptions.plist"), "wb") as f:
               plistlib.dump(opts, f)
           '
 
+          echo "Uploading ${APP_NAME} straight to TestFlight..."
           xcodebuild -exportArchive \
             -archivePath "build/ios/${APP_NAME}.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
-            -exportPath "build/ios/ipa"
+            -exportPath "build/ios/ipa" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
 
-      - name: Build Unsigned iOS .ipa (for Sideloadly / AltStore when Apple Secrets are not set)
-        if: ${{ secrets.APPLE_CERT_P12_BASE64 == '' || secrets.APPLE_PROVISIONING_PROFILE_BASE64 == '' }}
+          echo "Uploaded to TestFlight successfully!"
+
+      - name: Build Unsigned iOS .ipa (fallback when TestFlight Secrets are not set)
+        if: ${{ secrets.ASC_KEY_ID == '' || secrets.ASC_ISSUER_ID == '' || secrets.ASC_KEY_P8 == '' || secrets.APPLE_TEAM_ID == '' }}
         run: |
           set -e
           echo "Apple signing secrets not set — building unsigned .ipa for Sideloadly / AltStore."
