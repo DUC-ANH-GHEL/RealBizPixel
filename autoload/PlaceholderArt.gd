@@ -661,13 +661,25 @@ func get_limezu_room_tile(tile_id: String) -> ImageTexture:
 ## Extra LimeZu interior & doorway props (doors, windows, rugs, furniture, kitchen, market, lobby).
 func get_limezu_decor(prop_id: String) -> ImageTexture:
 	match prop_id:
-		# Cửa nẻo & Cửa sổ
+		# Cửa nẻo & Cửa sổ (tách riêng từng cánh để làm hiệu ứng đóng/mở mượt)
+		"door_wood_leaf":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(176, 384, 16, 32), "lz_door_wood_leaf")
+		"door_wood_glass_leaf":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(192, 384, 16, 32), "lz_door_wood_glass_leaf")
+		"door_glass_left":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(32, 448, 16, 32), "lz_door_glass_left")
+		"door_glass_right":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(48, 448, 16, 32), "lz_door_glass_right")
+		"door_lobby_left":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(80, 448, 16, 32), "lz_door_lobby_left")
+		"door_lobby_right":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(96, 448, 16, 32), "lz_door_lobby_right")
 		"door_wood_double":
 			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(176, 384, 32, 32), "lz_door_wood_double")
 		"door_glass_double":
-			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(80, 448, 32, 32), "lz_door_glass_double")
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(32, 448, 32, 32), "lz_door_glass_double")
 		"door_shutter":
-			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(16, 416, 48, 32), "lz_door_shutter")
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(16, 416, 32, 32), "lz_door_shutter")
 		"window_curtain":
 			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(64, 384, 48, 32), "lz_window_curtain")
 		"window_wood":

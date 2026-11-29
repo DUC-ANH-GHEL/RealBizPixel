@@ -106,10 +106,11 @@ var _interior_mask_layer: Node2D = null
 var _mask_rects: Array[ColorRect] = []
 var _view_tween: Tween = null
 
-# Hiệu ứng sống động: Ánh sáng Ngày/Chiều/Đêm, đèn đường & xe cộ qua lại
+# Hiệu ứng sống động: Ánh sáng Ngày/Chiều/Đêm, đèn đường, xe cộ & cửa tự động đóng/mở
 var _day_modulate: CanvasModulate = null
 var _night_lights: Array[PointLight2D] = []
 var _vehicles: Array[Dictionary] = []
+var _animated_doors: Array[Dictionary] = []
 
 @onready var ground_layer: TileMapLayer = $GroundLayer
 @onready var wall_layer: TileMapLayer = $WallLayer
@@ -147,6 +148,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_update_indoor_outdoor_view(false)
+	_update_animated_doors()
 	_update_vehicles(delta)
 	_update_day_night_lighting()
 	if _tap_marker_active or GameManager.nav_active:
@@ -297,7 +299,7 @@ func _build_room_footprint(
 			if is_border and not is_door:
 				wall_layer.set_cell(cell, source_id, Vector2i(wall_tile, 0))
 			elif is_door:
-				ground_layer.set_cell(cell, source_id, Vector2i(TILE_DOORMAT, 0))
+				ground_layer.set_cell(cell, source_id, Vector2i(floor_tile, 0))
 
 
 # ==============================================================================
@@ -371,12 +373,12 @@ func _setup_furniture_and_zones() -> void:
 		var stex: Texture2D = shelf_textures[si] if shelf_textures[si] != null else PlaceholderArt.get_product_shelf()
 		_create_static_prop(stex, SHELF_POSITIONS[si], Vector2(26.0, 14.0), Vector2(0.0, 6.0))
 
-	# === 1. CỬA RA VÀO THẬT CỦA LIMEZU CHO CẢ 5 TÒA NHÀ (hiện rõ cả trong & ngoài) ===
-	_place_floor_decor("door_wood_double", Vector2(184.0, 212.0), 17)  # Cửa gỗ đôi Phòng Trọ
-	_place_floor_decor("door_glass_double", Vector2(656.0, 212.0), 17) # Cửa kính trượt Cửa Hàng
-	_place_floor_decor("door_wood_double", Vector2(192.0, 392.0), 17)  # Cửa gỗ đôi Quán Ăn Cô Ba
-	_place_floor_decor("door_glass_double", Vector2(528.0, 392.0), 17) # Cửa kính sảnh Chung Cư
-	_place_floor_decor("door_shutter", Vector2(848.0, 392.0), 17)      # Cửa cuốn kim loại Chợ Đầu Mối
+	# === 1. CỬA RA VÀO LIMEZU CÓ HIỆU ỨNG ĐÓNG/MỞ TỰ ĐỘNG CHO CẢ 5 TÒA NHÀ ===
+	_create_animated_door("phong_tro", "swing_wood", Vector2(184.0, 212.0))         # Cửa gỗ đôi mở bản lề (Phòng Trọ)
+	_create_animated_door("cua_hang", "slide_glass", Vector2(656.0, 212.0))         # Cửa kính trượt tự động (Cửa Hàng)
+	_create_animated_door("quan_co_ba", "swing_wood_glass", Vector2(192.0, 392.0))  # Cửa gỗ kính mở bản lề (Quán Cô Ba)
+	_create_animated_door("chung_cu", "slide_lobby", Vector2(528.0, 392.0))         # Cửa kính trượt sảnh (Chung Cư)
+	_create_animated_door("cho_dau_moi", "shutter", Vector2(848.0, 392.0))          # Cửa cuốn kim loại kéo lên (Chợ Đầu Mối)
 
 	# === 2. FULL NỘI THẤT PHÒNG TRỌ CỦA BẠN ===
 	_place_floor_decor("rug_red", Vector2(168.0, 148.0), 1)
@@ -609,6 +611,160 @@ func _spawn_floating_cash_text(world_pos: Vector2, amount: float) -> void:
 	tw.tween_property(lbl, "position:y", lbl.position.y - 28.0, 1.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(lbl, "modulate:a", 0.0, 1.35).set_delay(0.35)
 	tw.chain().tween_callback(lbl.queue_free)
+
+
+func _create_animated_door(building_id: String, style: String, pos: Vector2) -> void:
+	var root: Node2D = Node2D.new()
+	root.position = pos
+	root.z_index = 17
+	add_child(root)
+
+	# Khung cửa tối màu gọn gàng lấp kín khoảng hở tường
+	var frame_col: Color = Color("#2b1e16") if style.begins_with("swing") else Color("#1e293b")
+	var lintel: ColorRect = ColorRect.new()
+	lintel.position = Vector2(-20.0, -18.0)
+	lintel.size = Vector2(40.0, 3.0)
+	lintel.color = frame_col
+	lintel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(lintel)
+
+	var left_jamb: ColorRect = ColorRect.new()
+	left_jamb.position = Vector2(-20.0, -16.0)
+	left_jamb.size = Vector2(4.0, 32.0)
+	left_jamb.color = frame_col
+	left_jamb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(left_jamb)
+
+	var right_jamb: ColorRect = ColorRect.new()
+	right_jamb.position = Vector2(16.0, -16.0)
+	right_jamb.size = Vector2(4.0, 32.0)
+	right_jamb.color = frame_col
+	right_jamb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(right_jamb)
+
+	var entry: Dictionary = {
+		"building_id": building_id,
+		"style": style,
+		"pos": pos,
+		"root": root,
+		"is_open": false,
+		"tween": null,
+	}
+
+	if style == "swing_wood" or style == "swing_wood_glass":
+		var tex_id: String = "door_wood_leaf" if style == "swing_wood" else "door_wood_glass_leaf"
+		var leaf_tex: ImageTexture = PlaceholderArt.get_limezu_decor(tex_id)
+		# Cánh trái: bản lề ở mép trái (-16, -16)
+		var left_spr: Sprite2D = Sprite2D.new()
+		left_spr.texture = leaf_tex
+		left_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		left_spr.centered = false
+		left_spr.position = Vector2(-16.0, -16.0)
+		root.add_child(left_spr)
+
+		# Cánh phải: lật ngang đối xứng, bản lề ở mép phải (+16, -16)
+		var right_spr: Sprite2D = Sprite2D.new()
+		right_spr.texture = leaf_tex
+		right_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		right_spr.centered = false
+		right_spr.flip_h = true
+		right_spr.offset = Vector2(-16.0, 0.0)
+		right_spr.position = Vector2(16.0, -16.0)
+		root.add_child(right_spr)
+
+		entry["left"] = left_spr
+		entry["right"] = right_spr
+
+	elif style == "slide_glass" or style == "slide_lobby":
+		var left_id: String = "door_glass_left" if style == "slide_glass" else "door_lobby_left"
+		var right_id: String = "door_glass_right" if style == "slide_glass" else "door_lobby_right"
+
+		var left_spr: Sprite2D = Sprite2D.new()
+		left_spr.texture = PlaceholderArt.get_limezu_decor(left_id)
+		left_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		left_spr.position = Vector2(-8.0, 0.0)
+		root.add_child(left_spr)
+
+		var right_spr: Sprite2D = Sprite2D.new()
+		right_spr.texture = PlaceholderArt.get_limezu_decor(right_id)
+		right_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		right_spr.position = Vector2(8.0, 0.0)
+		root.add_child(right_spr)
+
+		entry["left"] = left_spr
+		entry["right"] = right_spr
+
+	elif style == "shutter":
+		var shutter_spr: Sprite2D = Sprite2D.new()
+		shutter_spr.texture = PlaceholderArt.get_limezu_decor("door_shutter")
+		shutter_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		shutter_spr.centered = false
+		shutter_spr.position = Vector2(-16.0, -16.0)
+		root.add_child(shutter_spr)
+		entry["shutter"] = shutter_spr
+
+	_animated_doors.append(entry)
+
+
+func _update_animated_doors() -> void:
+	if player == null or _animated_doors.is_empty():
+		return
+	var p_pos: Vector2 = player.global_position
+	var open_dist: float = 48.0
+
+	for door: Dictionary in _animated_doors:
+		var d_pos: Vector2 = door["pos"] as Vector2
+		var should_open: bool = p_pos.distance_to(d_pos) <= open_dist
+
+		# Khách hàng / nhân viên đi ngang cửa hàng cũng tự động mở cửa kính
+		if not should_open and npc_container != null:
+			for child: Node in npc_container.get_children():
+				if child is Node2D and (child as Node2D).global_position.distance_to(d_pos) <= 40.0:
+					should_open = true
+					break
+
+		# Điều chỉnh z_index để không bao giờ che nhân vật khi ở trong nhà
+		var root_node: Node2D = door["root"] as Node2D
+		var b_id: String = str(door["building_id"])
+		root_node.z_index = 4 if _current_interior_id == b_id else 17
+
+		if should_open == bool(door["is_open"]):
+			continue
+
+		door["is_open"] = should_open
+		var old_tw: Tween = door["tween"] as Tween
+		if old_tw != null and old_tw.is_valid():
+			old_tw.kill()
+
+		var tw: Tween = create_tween()
+		tw.set_parallel(true)
+		tw.set_trans(Tween.TRANS_CUBIC)
+		tw.set_ease(Tween.EASE_OUT if should_open else Tween.EASE_IN_OUT)
+		var dur: float = 0.22 if should_open else 0.28
+		var style: String = str(door["style"])
+
+		if style == "swing_wood" or style == "swing_wood_glass":
+			var left_spr: Sprite2D = door["left"] as Sprite2D
+			var right_spr: Sprite2D = door["right"] as Sprite2D
+			var target_sx: float = 0.14 if should_open else 1.0
+			tw.tween_property(left_spr, "scale:x", target_sx, dur)
+			tw.tween_property(right_spr, "scale:x", target_sx, dur)
+		elif style == "slide_glass" or style == "slide_lobby":
+			var left_spr: Sprite2D = door["left"] as Sprite2D
+			var right_spr: Sprite2D = door["right"] as Sprite2D
+			var lx: float = -21.0 if should_open else -8.0
+			var rx: float = 21.0 if should_open else 8.0
+			var alpha: float = 0.55 if should_open else 1.0
+			tw.tween_property(left_spr, "position:x", lx, dur)
+			tw.tween_property(right_spr, "position:x", rx, dur)
+			tw.tween_property(left_spr, "modulate:a", alpha, dur)
+			tw.tween_property(right_spr, "modulate:a", alpha, dur)
+		elif style == "shutter":
+			var shutter_spr: Sprite2D = door["shutter"] as Sprite2D
+			var target_sy: float = 0.18 if should_open else 1.0
+			tw.tween_property(shutter_spr, "scale:y", target_sy, dur)
+
+		door["tween"] = tw
 
 
 func _place_floor_decor(prop_id: String, pos: Vector2, z_val: int = 1) -> void:
