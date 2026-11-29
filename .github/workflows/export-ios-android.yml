@@ -1,0 +1,232 @@
+name: Build Android (.aab/.apk) & iOS (.ipa)
+
+# ==============================================================================
+# HƯỚNG DẪN BUILD iOS (.ipa) & ANDROID (.aab/.apk) TỪ MÁY WINDOWS KHÔNG CẦN MAC
+# 1. Push dự án lên GitHub.
+# 2. Vào Repo -> Actions -> "Build Android (.aab/.apk) & iOS (.ipa)" -> Run workflow.
+# 3. Để ký (Sign) file .ipa thật cài lên iPhone / nộp App Store Connect, thêm các
+#    Repository Secrets sau (Settings -> Secrets and variables -> Actions):
+#      - APPLE_CERT_P12_BASE64          : File chứng chỉ Apple Distribution (.p12) mã hóa base64
+#      - APPLE_CERT_PASSWORD            : Mật khẩu file .p12
+#      - APPLE_PROVISIONING_PROFILE_BASE64 : File .mobileprovision mã hóa base64
+#      - APPLE_TEAM_ID                  : Team ID (10 ký tự từ Apple Developer)
+#      - APPLE_EXPORT_METHOD            : "app-store-connect" (TestFlight/Store) hoặc "ad-hoc"
+#    (Nếu chưa thêm Secrets, workflow vẫn tự xuất Xcode project & kiểm tra build iOS thành công!)
+# 4. Để ký release Android .aab, thêm tùy chọn:
+#      - ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+# ==============================================================================
+
+on:
+  workflow_dispatch:
+    inputs:
+      godot_version:
+        description: "Phiên bản Godot 4.3+ (VD: 4.3-stable)"
+        required: false
+        default: "4.3-stable"
+      export_ios:
+        description: "Chạy job build iOS (.ipa trên macOS runner)"
+        type: boolean
+        default: true
+      export_android:
+        description: "Chạy job build Android (.apk)"
+        type: boolean
+        default: true
+  push:
+    tags:
+      - "v*.*.*"
+
+env:
+  GODOT_VERSION: ${{ inputs.godot_version || '4.3-stable' }}
+  APP_NAME: RealBizPixel
+  BUNDLE_ID: com.realbizpixel.app
+
+jobs:
+  # ============================================================================
+  # JOB 1: ANDROID BUILD (Ubuntu Runner - Miễn phí & Nhanh)
+  # ============================================================================
+  build-android:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.export_android }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 17 (required by Godot Android export)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Download Godot ${{ env.GODOT_VERSION }} & Export Templates
+        run: |
+          set -e
+          VER_NUM="${GODOT_VERSION%-*}"
+          VER_TAG="${GODOT_VERSION#*-}"
+          URL_BASE="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}"
+
+          mkdir -p /tmp/godot "$HOME/.local/share/godot/export_templates/${VER_NUM}.${VER_TAG}"
+          curl -fsSL -o /tmp/godot/godot.zip "${URL_BASE}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q /tmp/godot/godot.zip -d /tmp/godot
+          chmod +x "/tmp/godot/Godot_v${GODOT_VERSION}_linux.x86_64"
+          sudo mv "/tmp/godot/Godot_v${GODOT_VERSION}_linux.x86_64" /usr/local/bin/godot
+
+          curl -fsSL -o /tmp/godot/templates.tpz "${URL_BASE}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          unzip -q /tmp/godot/templates.tpz -d /tmp/godot/tpl
+          mv /tmp/godot/tpl/templates/* "$HOME/.local/share/godot/export_templates/${VER_NUM}.${VER_TAG}/"
+
+      - name: Import Godot project assets
+        run: |
+          mkdir -p build/android
+          godot --headless --import --quit
+
+      - name: Export Android Debug APK
+        run: |
+          # Export Debug APK for quick sideloading/testing on Android phones
+          sed -i 's/gradle_build\/export_format=1/gradle_build\/export_format=0/' export_presets.cfg
+          godot --headless --verbose --export-debug "Android" "build/android/${APP_NAME}-debug.apk"
+
+      - name: Export Signed Android Release AAB (Google Play, when Keystore Secrets are set)
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -e
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > /tmp/release.keystore
+          python3 -c '
+          import os
+          p = open("export_presets.cfg", encoding="utf-8").read()
+          p = p.replace("gradle_build/export_format=0", "gradle_build/export_format=1")
+          p = p.replace("custom_template/use_gradle_build=false", "custom_template/use_gradle_build=true")
+          p = p.replace("keystore/release=\"\"", "keystore/release=\"/tmp/release.keystore\"")
+          p = p.replace("keystore/release_user=\"\"", f"keystore/release_user=\"{os.environ[\"ANDROID_KEY_ALIAS\"]}\"")
+          p = p.replace("keystore/release_password=\"\"", f"keystore/release_password=\"{os.environ[\"ANDROID_KEY_PASSWORD\"]}\"")
+          open("export_presets.cfg", "w", encoding="utf-8").write(p)
+          '
+          godot --headless --verbose --export-release "Android" "build/android/${APP_NAME}-release.aab"
+
+      - name: Upload Android Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RealBizPixel-Android
+          path: build/android/*
+
+  # ============================================================================
+  # JOB 2: iOS BUILD (.ipa trên macOS-14 Apple Silicon Runner - Không cần máy Mac!)
+  # ============================================================================
+  build-ios:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.export_ios }}
+    runs-on: macos-14
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download Godot ${{ env.GODOT_VERSION }} (macOS) & Export Templates
+        run: |
+          set -e
+          VER_NUM="${GODOT_VERSION%-*}"
+          VER_TAG="${GODOT_VERSION#*-}"
+          URL_BASE="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}"
+
+          mkdir -p /tmp/godot "$HOME/Library/Application Support/Godot/export_templates/${VER_NUM}.${VER_TAG}"
+          curl -fsSL -o /tmp/godot/godot.zip "${URL_BASE}/Godot_v${GODOT_VERSION}_macos.universal.zip"
+          unzip -q /tmp/godot/godot.zip -d /tmp/godot
+          ln -s /tmp/godot/Godot.app/Contents/MacOS/Godot /usr/local/bin/godot
+
+          curl -fsSL -o /tmp/godot/templates.tpz "${URL_BASE}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          unzip -q /tmp/godot/templates.tpz -d /tmp/godot/tpl
+          mv /tmp/godot/tpl/templates/* "$HOME/Library/Application Support/Godot/export_templates/${VER_NUM}.${VER_TAG}/"
+
+      - name: Import Godot project & Export iOS Xcode Project
+        run: |
+          set -e
+          mkdir -p build/ios
+          godot --headless --import --quit
+          godot --headless --verbose --export-release "iOS" "build/ios/${APP_NAME}.xcodeproj"
+
+      - name: Build Signed iOS .ipa (when Apple Secrets are configured)
+        if: ${{ secrets.APPLE_CERT_P12_BASE64 != '' && secrets.APPLE_PROVISIONING_PROFILE_BASE64 != '' }}
+        env:
+          APPLE_CERT_P12_BASE64: ${{ secrets.APPLE_CERT_P12_BASE64 }}
+          APPLE_CERT_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
+          APPLE_PROVISIONING_PROFILE_BASE64: ${{ secrets.APPLE_PROVISIONING_PROFILE_BASE64 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_EXPORT_METHOD: ${{ secrets.APPLE_EXPORT_METHOD || 'app-store-connect' }}
+        run: |
+          set -e
+          KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"
+          KEYCHAIN_PASS="$(uuidgen)"
+          CERT_PATH="$RUNNER_TEMP/cert.p12"
+          PROFILE_PATH="$RUNNER_TEMP/profile.mobileprovision"
+
+          echo "$APPLE_CERT_P12_BASE64" | base64 --decode > "$CERT_PATH"
+          echo "$APPLE_PROVISIONING_PROFILE_BASE64" | base64 --decode > "$PROFILE_PATH"
+
+          # Create temporary keychain and import Apple signing certificate
+          security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security import "$CERT_PATH" -P "$APPLE_CERT_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security list-keychain -d user -s "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+
+          # Install provisioning profile & extract its UUID
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          PROFILE_UUID="$(/usr/libexec/PlistBuddy -c 'Print UUID' /dev/stdin <<< "$(security cms -D -i "$PROFILE_PATH")")"
+          export PROFILE_NAME="$(/usr/libexec/PlistBuddy -c 'Print Name' /dev/stdin <<< "$(security cms -D -i "$PROFILE_PATH")")"
+          cp "$PROFILE_PATH" "$HOME/Library/MobileDevice/Provisioning Profiles/${PROFILE_UUID}.mobileprovision"
+
+          # Archive Xcode project
+          xcodebuild \
+            -project "build/ios/${APP_NAME}.xcodeproj" \
+            -scheme "${APP_NAME}" \
+            -configuration Release \
+            -sdk iphoneos \
+            -archivePath "build/ios/${APP_NAME}.xcarchive" \
+            DEVELOPMENT_TEAM="${APPLE_TEAM_ID}" \
+            CODE_SIGN_STYLE=Manual \
+            PROVISIONING_PROFILE_SPECIFIER="${PROFILE_NAME}" \
+            archive
+
+          # Generate ExportOptions.plist and export .ipa
+          python3 -c '
+          import os, plistlib
+          opts = {
+              "method": os.environ["APPLE_EXPORT_METHOD"],
+              "teamID": os.environ["APPLE_TEAM_ID"],
+              "signingStyle": "manual",
+              "provisioningProfiles": {os.environ["BUNDLE_ID"]: os.environ["PROFILE_NAME"]},
+          }
+          with open(os.path.join(os.environ["RUNNER_TEMP"], "ExportOptions.plist"), "wb") as f:
+              plistlib.dump(opts, f)
+          '
+
+          xcodebuild -exportArchive \
+            -archivePath "build/ios/${APP_NAME}.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "build/ios/ipa"
+
+      - name: Verify Unsigned iOS Build (fallback when Apple Secrets are not set yet)
+        if: ${{ secrets.APPLE_CERT_P12_BASE64 == '' || secrets.APPLE_PROVISIONING_PROFILE_BASE64 == '' }}
+        run: |
+          set -e
+          echo "Apple signing secrets not set — verifying unsigned iOS compilation and packaging Xcode project."
+          xcodebuild \
+            -project "build/ios/${APP_NAME}.xcodeproj" \
+            -scheme "${APP_NAME}" \
+            -configuration Release \
+            -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+          zip -rq "build/ios/${APP_NAME}-XcodeProject.zip" build/ios
+
+      - name: Upload iOS Artifact (.ipa or XcodeProject.zip)
+        uses: actions/upload-artifact@v4
+        with:
+          name: RealBizPixel-iOS
+          path: |
+            build/ios/ipa/*.ipa
+            build/ios/*-XcodeProject.zip
+          if-no-files-found: warn

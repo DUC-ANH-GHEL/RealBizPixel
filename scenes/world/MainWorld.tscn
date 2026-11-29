@@ -1,0 +1,87 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/MainWorld.gd" id="1_world_script"]
+[ext_resource type="PackedScene" path="res://scenes/world/Player.tscn" id="2_player_scene"]
+[ext_resource type="PackedScene" path="res://scenes/ui/HUD.tscn" id="3_hud_scene"]
+[ext_resource type="PackedScene" path="res://scenes/ui/Dashboard.tscn" id="4_dashboard_scene"]
+[ext_resource type="PackedScene" path="res://scenes/ui/DailyReport.tscn" id="5_report_scene"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_desk_col"]
+size = Vector2(28, 12)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_desk_interact"]
+radius = 30.0
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_counter_col"]
+size = Vector2(28, 14)
+
+[node name="MainWorld" type="Node2D"]
+script = ExtResource("1_world_script")
+
+[node name="GroundLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+
+[node name="WallLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+
+[node name="YSortEntities" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Player" parent="YSortEntities" instance=ExtResource("2_player_scene")]
+position = Vector2(240, 128)
+
+[node name="BossDesk" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(144, 84)
+
+[node name="Sprite2D" type="Sprite2D" parent="YSortEntities/BossDesk"]
+texture_filter = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/BossDesk"]
+position = Vector2(0, 2)
+shape = SubResource("RectangleShape2D_desk_col")
+
+[node name="DeskInteractArea" type="Area2D" parent="YSortEntities/BossDesk"]
+input_pickable = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/BossDesk/DeskInteractArea"]
+position = Vector2(0, 6)
+shape = SubResource("CircleShape2D_desk_interact")
+
+[node name="InteractPrompt" type="Label" parent="YSortEntities/BossDesk"]
+visible = false
+z_index = 12
+offset_left = -46.0
+offset_top = -28.0
+offset_right = 46.0
+offset_bottom = -12.0
+theme_override_colors/font_color = Color(1, 0.94, 0.45, 1)
+theme_override_colors/font_outline_color = Color(0.1, 0.08, 0.12, 1)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 8
+text = "[E] / Chạm: Điều Hành"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CashCounter" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(208, 168)
+
+[node name="Sprite2D" type="Sprite2D" parent="YSortEntities/CashCounter"]
+texture_filter = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/CashCounter"]
+position = Vector2(0, 4)
+shape = SubResource("RectangleShape2D_counter_col")
+
+[node name="NPCs" type="Node2D" parent="YSortEntities"]
+y_sort_enabled = true
+
+[node name="HUD" parent="." instance=ExtResource("3_hud_scene")]
+
+[node name="ModalLayer" type="CanvasLayer" parent="."]
+layer = 20
+
+[node name="Dashboard" parent="ModalLayer" instance=ExtResource("4_dashboard_scene")]
+visible = false
+
+[node name="DailyReport" parent="ModalLayer" instance=ExtResource("5_report_scene")]
+visible = false

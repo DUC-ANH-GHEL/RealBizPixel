@@ -1,0 +1,24 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+
+# Build outputs
+build/
+*.apk
+*.aab
+*.ipa
+*.xcarchive/
+*.keystore
+*.p12
+*.mobileprovision
+
+# Godot-specific Mono / C# (if added later)
+.mono/
+data_*/
+mono_crash.*.json
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+*.tmp
+*.bak

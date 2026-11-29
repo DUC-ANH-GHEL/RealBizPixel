@@ -1,0 +1,776 @@
+extends Node
+## Procedural Pixel Art generator (16x16 & 32x32 ImageTextures) for MVP.
+## Decoupled via key-based lookup so real SpriteSheets from itch.io can replace
+## placeholder textures in 1 minute without modifying scene scripts.
+
+## Toggle to true and populate EXTERNAL_ASSET_PATHS when real PNGs are added.
+var use_external_assets: bool = false
+
+## Optional mapping from art key -> external resource path (e.g. "res://assets/sprites/player.png").
+const EXTERNAL_ASSET_PATHS: Dictionary = {}
+
+var _texture_cache: Dictionary = {}
+
+
+func _ready() -> void:
+	# Pre-warm commonly used textures so first frame has zero hitching.
+	get_wood_floor()
+	get_brick_wall()
+	get_computer_desk()
+	get_product_shelf()
+	get_player_texture()
+
+
+## Unified asset resolver. Supports 1-minute swap to real PNG assets later.
+func get_art(key: String) -> Texture2D:
+	if use_external_assets and EXTERNAL_ASSET_PATHS.has(key):
+		var ext_path: String = str(EXTERNAL_ASSET_PATHS[key])
+		if ResourceLoader.exists(ext_path):
+			var loaded: Resource = load(ext_path)
+			if loaded is Texture2D:
+				return loaded as Texture2D
+
+	match key:
+		"wood_floor":
+			return get_wood_floor()
+		"brick_wall":
+			return get_brick_wall()
+		"sidewalk_tile":
+			return get_sidewalk_tile()
+		"road_tile":
+			return get_road_tile()
+		"doormat_tile":
+			return get_doormat_tile()
+		"grass_tile":
+			return get_grass_tile()
+		"computer_desk":
+			return get_computer_desk()
+		"product_shelf":
+			return get_product_shelf()
+		"cash_counter":
+			return get_cash_counter()
+		"shipping_box":
+			return get_shipping_box()
+		"player":
+			return get_player_texture()
+		"employee_marketing":
+			return get_employee_texture("marketing")
+		"employee_sales_warehouse":
+			return get_employee_texture("sales_warehouse")
+		"customer_0":
+			return get_customer_texture(0)
+		"customer_1":
+			return get_customer_texture(1)
+		"customer_2":
+			return get_customer_texture(2)
+		"customer_3":
+			return get_customer_texture(3)
+		"emotion_happy":
+			return get_emotion_icon("happy")
+		"emotion_angry":
+			return get_emotion_icon("angry")
+		"emotion_sleepy":
+			return get_emotion_icon("sleepy")
+		"emotion_phone":
+			return get_emotion_icon("phone")
+		"emotion_money":
+			return get_emotion_icon("money")
+		"emotion_warning":
+			return get_emotion_icon("warning")
+		_:
+			push_warning("PlaceholderArt: Unknown art key '%s', returning fallback." % key)
+			return _get_fallback_texture()
+
+
+func clear_cache() -> void:
+	_texture_cache.clear()
+
+
+# ==============================================================================
+# ENVIRONMENT TILES (16x16)
+# ==============================================================================
+
+## 16x16 Stardew-style warm wooden floor planks.
+func get_wood_floor() -> ImageTexture:
+	var cache_key: String = "wood_floor"
+	if _texture_cache.has(cache_key):
+		return _texture_cache[cache_key] as ImageTexture
+
+	var img: Image = Image.create_empty(16, 16, false, Image.FORMAT_RGBA8)
+	var base_a: Color = Color("#b87c4b")
+	var base_b: Color = Color("#a86e40")
+	var highlight: Color = Color("#ca8f5c")
+	var grain: Color = Color("#965f36")
+	var seam: Color = Color("#6e4324")
+
+	img.fill(base_a)
+
+	# Alternate horizontal planks (4px tall each)
+	for plank_idx: int in range(4):
+		var y0: int = plank_idx * 4
+		var plank_col: Color = base_a if (plank_idx % 2 == 0) else base_b
+		_fill_rect(img, 0, y0, 16, 4, plank_col)
+		# Top subtle highlight & bottom plank seam
+		_fill_rect(img, 0, y0, 16, 1, highlight if plank_idx % 2 == 0 else base_a)
+		_fill_rect(img, 0, y0 + 3, 16, 1, seam)
+
+	# Vertical plank joints (staggered)
+	_fill_rect(img, 7, 0, 1, 4, seam)
+	_fill_rect(img, 13, 4, 1, 4, seam)
+	_fill_rect(img, 3, 8, 1, 4, seam)
+	_fill_rect(img, 10, 12, 1, 4, seam)
+
+	# Subtle wood grain pixels
+	var grain_coords: Array[Vector2i] = [
+		Vector2i(2, 1), Vector2i(3, 1), Vector2i(11, 2), Vector2i(12, 2),
+		Vector2i(4, 5), Vector2i(5, 5), Vector2i(9, 6),
+		Vector2i(6, 9), Vector2i(7, 9), Vector2i(13, 10),
+		Vector2i(1, 13), Vector2i(2, 13), Vector2i(13, 14)
+	]
+	for p: Vector2i in grain_coords:
+		img.set_pixel(p.x, p.y, grain)
+
+	return _finalize_texture(cache_key, img)
+
+
+## 16x16 red-brown brick wall with mortar lines and shading.
+func get_brick_wall() -> ImageTexture:
+	var cache_key: String = "brick_wall"
+	if _texture_cache.has(cache_key):
+		return _texture_cache[cache_key] as ImageTexture
+
+	var img: Image = Image.create_empty(16, 16, false, Image.FORMAT_RGBA8)
+	var mortar: Color = Color("#594943")
+	var brick_a: Color = Color("#9e4738")
+	var brick_b: Color = Color("#8a3b2e")
+	var brick_hi: Color = Color("#b85a48")
+	var brick_sh: Color = Color("#6e2c22")
+
+	img.fill(mortar)
+
+	# 4 rows of bricks, 3px high + 1px mortar
+	var row_offsets: Array[int] = [0, 4, 0, 4]
+	for row: int in range(4):
+		var y: int = row * 4
+		var offset: int = row_offsets[row]
+		var brick_idx: int = 0
+		for bx: int in range(-4, 16, 8):
+			var x: int = bx + offset
+			var col: Color = brick_a if ((row + brick_idx) % 2 == 0) else brick_b
+			brick_idx += 1
+			_fill_rect_clipped(img, x, y, 7, 3, col)
+			_fill_rect_clipped(img, x, y, 7, 1, brick_hi)
+			_fill_rect_clipped(img, x, y + 2, 7, 1, brick_sh)
+
+	return _finalize_texture(cache_key, img)
+
+
+## 16x16 sidewalk stone tile for the street outside the office/shop.
+func get_sidewalk_tile() -> ImageTexture:
+	var cache_key: String = "sidewalk_tile"
+	if _texture_cache.has(cache_key):
+		return _texture_cache[cache_key] as ImageTexture
+
+	var img: Image = Image.create_empty(16, 16, false, Image.FORMAT_RGBA8)
+	var stone: Color = Color("#9ea4ab")
+	var light: Color = Color("#b5bcc4")
+	var dark: Color = Color("#7c828a")
+	var crack: Color = Color("#636870")
+
+	img.fill(stone)
+	_fill_rect(img, 0, 0, 16, 1, light)
+	_fill_rect(img, 0, 0, 1, 16, light)
+	_fill_rect(img, 0, 15, 16, 1, dark)
+	_fill_rect(img, 15, 0, 1, 16, dark)
+	_fill_rect(img, 0, 8, 16, 1, crack)
+	_fill_rect(img, 8, 0, 1, 8, crack)
+	img.set_pixel(3, 4, dark)
+	img.set_pixel(12, 11, light)
+	img.set_pixel(5, 13, dark)
+
+	return _finalize_texture(cache_key, img)
+
+
+## 16x16 dark asphalt street tile with subtle road speckle and lane stripe.
+func get_road_tile() -> ImageTexture:
+	var cache_key: String = "road_tile"
+	if _texture_cache.has(cache_key):
+		return _texture_cache[cache_key] as ImageTexture
+
+	var img: Image = Image.create_empty(16, 16, false, Image.FORMAT_RGBA8)
+	var asphalt: Color = Color("#3d424a")
+	var dark: Color = Color("#2f343b")
+	var light: Color = Color("#4f5661")
+	var stripe: Color = Color("#e9c46a")
+
+	img.fill(asphalt)
+	_fill_rect(img, 0, 0, 16, 1, dark)
+	_fill_rect(img, 3, 7, 10, 2, stripe)
+	img.set_pixel(2, 3, light)
+	img.set_pixel(11, 4, dark)
+	img.set_pixel(6, 12, light)
+	img.set_pixel(13, 13, dark)
+
+	return _finalize_texture(cache_key, img)
+
+
+## 16x16 welcoming shop entrance mat tile.
+func get_doormat_tile() -> ImageTexture:
+	var cache_key: String = "doormat_tile"
+	if _texture_cache.has(cache_key):
+		return _texture_cache[cache_key] as ImageTexture
+
+	var img: Image = Image.create_empty(16, 16, false, Image.FORMAT_RGBA8)
+	img.fill(Color("#b87c4b"))
+	_fill_rect(img, 1, 2, 14, 12, Color("#5c2b29"))
+	_fill_rect(img, 2, 3, 12, 10, Color("#9e3d38"))
+	_fill_rect(img, 3, 4, 10, 8, Color("#c9534b"))
+	_fill_rect(img, 5, 7, 6, 2, Color("#f4d35e"))
+
+	return _finalize_texture(cache_key, img)
+
+
+## 16x16 lush pixel grass tile.
+func get_grass_tile() -> ImageTexture:
+	var cache_key: String = "grass_tile"
+	if _texture_cache.has(cache_key):
+		return _texture_cache[cache_key] as ImageTexture
+
+	var img: Image = Image.create_empty(16, 16, false, Image.FORMAT_RGBA8)
+	img.fill(Color("#5c9e47"))
+	var light: Color = Color("#74b859")
+	var dark: Color = Color("#468036")
+	var blades_light: Array[Vector2i] = [
+		Vector2i(2, 3), Vector2i(3, 2), Vector2i(11, 5), Vector2i(12, 4),
+		Vector2i(6, 11), Vector2i(7, 10), Vector2i(13, 13)
+	]
+	var blades_dark: Array[Vector2i] = [
+		Vector2i(2, 4), Vector2i(11, 6), Vector2i(6, 12), Vector2i(13, 14),
+		Vector2i(1, 10), Vector2i(9, 2)
+	]
+	for p: Vector2i in blades_light:
+		img.set_pixel(p.x, p.y, light)
+	for p: Vector2i in blades_dark:
+		img.set_pixel(p.x, p.y, dark)
+
+	return _finalize_texture(cache_key, img)
+
+
+# ==============================================================================
+# FURNITURE & PROPS (32x32 & 16x16)
+# ==============================================================================
+
+## 32x32 workspace computer desk with monitor, keyboard, coffee mug, and chair.
+func get_computer_desk() -> ImageTexture:
+	var cache_key: String = "computer_desk"
+	if _texture_cache.has(cache_key):
+		return _texture_cache[cache_key] as ImageTexture
+
+	var img: Image = Image.create_empty(32, 32, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+
+	var outline: Color = Color("#241914")
+	var wood_top: Color = Color("#c78d56")
+	var wood_hi: Color = Color("#dea770")
+	var wood_front: Color = Color("#8f5c34")
+	var wood_dark: Color = Color("#633d20")
+	var shadow: Color = Color(0.0, 0.0, 0.0, 0.25)
+
+	# Ground shadow
+	_fill_rect(img, 3, 22, 26, 4, shadow)
+
+	# Desk legs
+	_fill_rect(img, 4, 20, 3, 5, wood_dark)
+	_fill_rect(img, 25, 20, 3, 5, wood_dark)
+
+	# Desk tabletop & front apron
+	_fill_rect(img, 2, 7, 28, 15, outline)
+	_fill_rect(img, 3, 8, 26, 10, wood_top)
+	_fill_rect(img, 3, 8, 26, 2, wood_hi)
+	_fill_rect(img, 3, 18, 26, 3, wood_front)
+
+	# Monitor stand & screen (glowing dashboard chart)
+	_fill_rect(img, 10, 2, 12, 9, outline)
+	_fill_rect(img, 11, 3, 10, 7, Color("#3a4352"))
+	_fill_rect(img, 12, 4, 8, 5, Color("#29b6f6"))
+	# Tiny chart bars on monitor
+	_fill_rect(img, 13, 7, 1, 2, Color("#a5f3fc"))
+	_fill_rect(img, 15, 6, 1, 3, Color("#fde047"))
+	_fill_rect(img, 17, 5, 1, 4, Color("#4ade80"))
+	# Stand neck + base
+	_fill_rect(img, 15, 11, 2, 2, Color("#2c3340"))
+	_fill_rect(img, 13, 12, 6, 1, Color("#4c576b"))
+
+	# Keyboard & mouse
+	_fill_rect(img, 11, 14, 9, 3, Color("#3d4554"))
+	_fill_rect(img, 12, 15, 7, 1, Color("#cfd8e3"))
+	_fill_rect(img, 22, 14, 2, 3, Color("#cfd8e3"))
+
+	# Coffee mug on left
+	_fill_rect(img, 5, 12, 4, 4, outline)
+	_fill_rect(img, 6, 13, 2, 2, Color("#f5f5f5"))
+	img.set_pixel(6, 13, Color("#5c3a21"))
+
+	# Office chair tucked in front
+	_fill_rect(img, 12, 22, 8, 8, outline)
+	_fill_rect(img, 13, 23, 6, 4, Color("#3b5bdb"))
+	_fill_rect(img, 13, 27, 6, 2, Color("#2b44a8"))
+
+	return _finalize_texture(cache_key, img)
+
+
+## 32x32 stocked retail/warehouse product shelf with colorful goods.
+func get_product_shelf() -> ImageTexture:
+	var cache_key: String = "product_shelf"
+	if _texture_cache.has(cache_key):
+		return _texture_cache[cache_key] as ImageTexture
+
+	var img: Image = Image.create_empty(32, 32, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+
+	var outline: Color = Color("#241914")
+	var frame: Color = Color("#7d4f2a")
+	var plank: Color = Color("#b37846")
+	var back: Color = Color("#4a2d18")
+	var shadow: Color = Color(0.0, 0.0, 0.0, 0.25)
+
+	# Ground shadow
+	_fill_rect(img, 4, 28, 24, 3, shadow)
+
+	# Outer cabinet outline & wood frame
+	_fill_rect(img, 3, 2, 26, 27, outline)
+	_fill_rect(img, 4, 3, 24, 25, frame)
+	_fill_rect(img, 6, 5, 20, 21, back)
+
+	# 3 Shelf ledges
+	_fill_rect(img, 5, 11, 22, 2, plank)
+	_fill_rect(img, 5, 18, 22, 2, plank)
+	_fill_rect(img, 5, 25, 22, 2, plank)
+
+	# Top row products (colorful boxes & bottles)
+	_fill_rect(img, 7, 6, 5, 5, Color("#e05a47"))
+	_fill_rect(img, 8, 7, 3, 1, Color("#ff8c7a"))
+	_fill_rect(img, 13, 7, 4, 4, Color("#4ea8de"))
+	_fill_rect(img, 18, 6, 6, 5, Color("#f4c430"))
+	_fill_rect(img, 19, 7, 4, 1, Color("#ffe680"))
+
+	# Middle row products (cardboard parcels & green packs)
+	_fill_rect(img, 7, 13, 6, 5, Color("#d49b63"))
+	_fill_rect(img, 9, 13, 2, 5, Color("#f0cfa0"))
+	_fill_rect(img, 14, 14, 5, 4, Color("#52b788"))
+	_fill_rect(img, 20, 13, 5, 5, Color("#9b5de5"))
+
+	# Bottom row products (bulk inventory boxes)
+	_fill_rect(img, 7, 20, 8, 5, Color("#c98a50"))
+	_fill_rect(img, 10, 20, 2, 5, Color("#e8c391"))
+	_fill_rect(img, 16, 20, 8, 5, Color("#c98a50"))
+	_fill_rect(img, 19, 20, 2, 5, Color("#e8c391"))
+
+	return _finalize_texture(cache_key, img)
+
+
+## 32x32 checkout counter with pixel cash register.
+func get_cash_counter() -> ImageTexture:
+	var cache_key: String = "cash_counter"
+	if _texture_cache.has(cache_key):
+		return _texture_cache[cache_key] as ImageTexture
+
+	var img: Image = Image.create_empty(32, 32, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+
+	var outline: Color = Color("#241914")
+	_fill_rect(img, 2, 10, 28, 18, outline)
+	_fill_rect(img, 3, 11, 26, 7, Color("#d9b382"))
+	_fill_rect(img, 3, 18, 26, 9, Color("#8c5e35"))
+	_fill_rect(img, 5, 20, 22, 5, Color("#734b28"))
+
+	# Cash register
+	_fill_rect(img, 10, 5, 10, 9, outline)
+	_fill_rect(img, 11, 6, 8, 7, Color("#495057"))
+	_fill_rect(img, 12, 7, 6, 2, Color("#51cf66"))
+	_fill_rect(img, 12, 10, 6, 2, Color("#adb5bd"))
+
+	return _finalize_texture(cache_key, img)
+
+
+## 16x16 cardboard shipping box.
+func get_shipping_box() -> ImageTexture:
+	var cache_key: String = "shipping_box"
+	if _texture_cache.has(cache_key):
+		return _texture_cache[cache_key] as ImageTexture
+
+	var img: Image = Image.create_empty(16, 16, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	_fill_rect(img, 2, 3, 12, 11, Color("#241914"))
+	_fill_rect(img, 3, 4, 10, 4, Color("#d9a066"))
+	_fill_rect(img, 3, 8, 10, 5, Color("#b57d47"))
+	_fill_rect(img, 7, 4, 2, 9, Color("#f2d4a7"))
+
+	return _finalize_texture(cache_key, img)
+
+
+# ==============================================================================
+# CHARACTERS (16x16 TOP-DOWN PIXEL SPRITES)
+# ==============================================================================
+
+## 16x16 protagonist sprite (founder wearing teal jacket & dark hair).
+func get_player_texture() -> ImageTexture:
+	var cache_key: String = "player"
+	if _texture_cache.has(cache_key):
+		return _texture_cache[cache_key] as ImageTexture
+
+	var palette: Dictionary = {
+		"O": Color("#1d1a24"), # Outline
+		"H": Color("#3b261d"), # Hair
+		"h": Color("#5c3d2e"), # Hair highlight
+		"S": Color("#f5c6a5"), # Skin
+		"E": Color("#1d1a24"), # Eyes
+		"C": Color("#2a9d8f"), # Jacket main
+		"c": Color("#48bfa9"), # Jacket highlight
+		"T": Color("#f1faee"), # Inner shirt
+		"P": Color("#264653"), # Pants
+		"B": Color("#4a3222"), # Boots
+	}
+	return _build_character_sprite(cache_key, palette)
+
+
+## 16x16 employee sprite distinguished by role ("marketing" or "sales_warehouse").
+func get_employee_texture(role: String = "marketing") -> ImageTexture:
+	var norm_role: String = role.to_lower()
+	var cache_key: String = "employee_%s" % norm_role
+	if _texture_cache.has(cache_key):
+		return _texture_cache[cache_key] as ImageTexture
+
+	var palette: Dictionary
+	if norm_role == "marketing":
+		# Purple/indigo creative hoodie + blonde/brown hair
+		palette = {
+			"O": Color("#1d1a24"),
+			"H": Color("#c98b32"),
+			"h": Color("#e8b056"),
+			"S": Color("#f7cfb2"),
+			"E": Color("#1d1a24"),
+			"C": Color("#7b2cbf"),
+			"c": Color("#9d4edd"),
+			"T": Color("#e0aaff"),
+			"P": Color("#2b2d42"),
+			"B": Color("#3a3a4a"),
+		}
+	else:
+		# Sales / Warehouse staff: warm orange vest over white shirt
+		palette = {
+			"O": Color("#1d1a24"),
+			"H": Color("#2b2118"),
+			"h": Color("#4a3829"),
+			"S": Color("#e8b490"),
+			"E": Color("#1d1a24"),
+			"C": Color("#e76f51"),
+			"c": Color("#f4a261"),
+			"T": Color("#ffffff"),
+			"P": Color("#3d5a80"),
+			"B": Color("#3d2817"),
+		}
+
+	return _build_character_sprite(cache_key, palette)
+
+
+## 16x16 customer sprite with 4 distinct color variants (0..3).
+func get_customer_texture(variant: int = 0) -> ImageTexture:
+	var idx: int = abs(variant) % 4
+	var cache_key: String = "customer_%d" % idx
+	if _texture_cache.has(cache_key):
+		return _texture_cache[cache_key] as ImageTexture
+
+	var hair_colors: Array[Color] = [
+		Color("#4a2511"), Color("#d4a359"), Color("#242424"), Color("#8d3b2f")
+	]
+	var shirt_colors: Array[Color] = [
+		Color("#3a86ff"), Color("#ef476f"), Color("#52b788"), Color("#f4a261")
+	]
+	var shirt_hi: Array[Color] = [
+		Color("#6ba4ff"), Color("#ff7597"), Color("#74c69d"), Color("#f7bd8b")
+	]
+	var skin_colors: Array[Color] = [
+		Color("#f5c6a5"), Color("#e8b08a"), Color("#f7d5bc"), Color("#c98d68")
+	]
+
+	var palette: Dictionary = {
+		"O": Color("#1d1a24"),
+		"H": hair_colors[idx],
+		"h": hair_colors[idx].lightened(0.18),
+		"S": skin_colors[idx],
+		"E": Color("#1d1a24"),
+		"C": shirt_colors[idx],
+		"c": shirt_hi[idx],
+		"T": Color("#f8f9fa"),
+		"P": Color("#354f52"),
+		"B": Color("#2f241f"),
+	}
+	return _build_character_sprite(cache_key, palette)
+
+
+func _build_character_sprite(cache_key: String, palette: Dictionary) -> ImageTexture:
+	# Exact 16x16 top-down RPG character sprite
+	var grid: PackedStringArray = PackedStringArray([
+		"....OOOOOOOO....",
+		"...OHHHHHHHHO...",
+		"..OHHhHHHHHhHO..",
+		"..OHSSSSSSSSHO..",
+		"..OOSESSSSESOO..",
+		"..OOSSSSSSSSOO..",
+		"...OOSCSSSSOO...",
+		"..OOCCCCCCCCOO..",
+		".OOCcCTTTTCCcOO.",
+		".OOSCCCCCCCCSOO.",
+		".OOSSCCCCCCSSOO.",
+		"...OOCPPPPCOO...",
+		"...OOPPPPPPOO...",
+		"...OOPPOOPPOO...",
+		"...OOBBOOBBOO...",
+		"....OO....OO....",
+	])
+	# Fix chin pixel on row 6 ("C" -> "S") so face stays clean
+	grid[6] = "...OOSSSSSSOO..."
+	return _create_texture_from_grid(cache_key, grid, palette)
+
+
+# ==============================================================================
+# EMOTION ICONS (16x16 SPEECH BUBBLES FOR NPC HEADS)
+# ==============================================================================
+
+## 16x16 emotion icon bubble: "happy", "angry", "sleepy", "money", "warning".
+func get_emotion_icon(emotion: String) -> ImageTexture:
+	var key_name: String = emotion.to_lower()
+	var cache_key: String = "emotion_%s" % key_name
+	if _texture_cache.has(cache_key):
+		return _texture_cache[cache_key] as ImageTexture
+
+	var grid: PackedStringArray
+	var palette: Dictionary
+
+	match key_name:
+		"happy", "vui":
+			# Bright white speech bubble with cheerful green-gold smiley face
+			palette = {
+				"O": Color("#1f2421"),
+				"W": Color("#ffffff"),
+				"Y": Color("#52b788"),
+				"D": Color("#1b4332"),
+				"R": Color("#ff758f"),
+			}
+			grid = PackedStringArray([
+				"..OOOOOOOOOOOO..",
+				".OWWWWWWWWWWWWO.",
+				"OWWYYYYYYYYYYWWO",
+				"OWYYYYYYYYYYYYWO",
+				"OWYYDYYYYYYDYYWO",
+				"OWYYDYYYYYYDYYWO",
+				"OWYRYDYYYYDYRYWO",
+				"OWYYYYYYYYYYYYWO",
+				"OWYYDYYYYYYDYYWO",
+				"OWYYYDDDDDDYYYWO",
+				"OWWYYYYYYYYYYWWO",
+				".OWWWWWWWWWWWWO.",
+				"..OOOOOOWWOOOO..",
+				"......OWWO......",
+				".......OO.......",
+				"................",
+			])
+			# Keep eyes clean on row 6 (only rosy cheeks, no extra eye pixel)
+			grid[6] = "OWYRYYYYYYYYRYWO"
+
+		"angry", "tuc_gian":
+			# Red angry face bubble with furrowed brows
+			palette = {
+				"O": Color("#1f1619"),
+				"W": Color("#fff0f3"),
+				"R": Color("#e63946"),
+				"D": Color("#370617"),
+				"Y": Color("#ffb703"),
+			}
+			grid = PackedStringArray([
+				"..OOOOOOOOOOOO..",
+				".OWWWWWWWWWWWWO.",
+				"OWWRRRRRRRRRRWWO",
+				"OWRRRRRRRRRRRRWO",
+				"OWRDRRRRRRRRDRWO",
+				"OWRRDRRRRRRDRRWO",
+				"OWRRRDRRRRDRRRWO",
+				"OWRRRRRRRRRRRRWO",
+				"OWRRRDDDDDDRRRWO",
+				"OWRRDRRRRRRDRRWO",
+				"OWWRRRRRRRRRRWWO",
+				".OWWWWWWWWWWWWO.",
+				"..OOOOOOWWOOOO..",
+				"......OWWO......",
+				".......OO.......",
+				"................",
+			])
+
+		"sleepy", "ngap_ngu":
+			# Cool blue-slate bubble with yawning mouth & Zzz mark
+			palette = {
+				"O": Color("#1d263b"),
+				"W": Color("#eef4ff"),
+				"B": Color("#5c7cfa"),
+				"D": Color("#1c2541"),
+				"Z": Color("#ffd43b"),
+			}
+			grid = PackedStringArray([
+				"..OOOOOOOOOOOO..",
+				".OWWWWWWWWWWWWO.",
+				"OWWBBBBBBBZZZWWO",
+				"OWBBBBBBBBBZBBWO",
+				"OWBDDDDBBBZZZBWO",
+				"OWBBBBBBBBBBBBWO",
+				"OWBBBDDDDDBBBBWO",
+				"OWBBDBBBBBDBBBWO",
+				"OWBBDBBBBBDBBBWO",
+				"OWBBBDDDDDBBBBWO",
+				"OWWBBBBBBBBBBWWO",
+				".OWWWWWWWWWWWWO.",
+				"..OOOOOOWWOOOO..",
+				"......OWWO......",
+				".......OO.......",
+				"................",
+			])
+
+		"phone", "dien_thoai":
+			# Slacking employee scrolling smartphone bubble
+			palette = {
+				"O": Color("#1d263b"),
+				"W": Color("#f1f5f9"),
+				"P": Color("#334155"),
+				"S": Color("#38bdf8"),
+				"H": Color("#facc15"),
+			}
+			grid = PackedStringArray([
+				"..OOOOOOOOOOOO..",
+				".OWWWWWWWWWWWWO.",
+				"OWWWPPPPPPPPWWWO",
+				"OWWWPSSSSSSPWWWO",
+				"OWWWPSHSSSHPWWWO",
+				"OWWWPSSSSSSPWWWO",
+				"OWWWPSSHHSSPWWWO",
+				"OWWWPSSSSSSPWWWO",
+				"OWWWPPPPPPPPWWWO",
+				"OWWWPPPWPPPPWWWO",
+				"OWWWPPPPPPPPWWWO",
+				".OWWWWWWWWWWWWO.",
+				"..OOOOOOWWOOOO..",
+				"......OWWO......",
+				".......OO.......",
+				"................",
+			])
+
+		"money":
+			# Golden dollar coin bubble
+			palette = {
+				"O": Color("#261c0c"),
+				"W": Color("#fffbeb"),
+				"G": Color("#f59e0b"),
+				"H": Color("#fde047"),
+				"D": Color("#78350f"),
+			}
+			grid = PackedStringArray([
+				"..OOOOOOOOOOOO..",
+				".OWWWWWWWWWWWWO.",
+				"OWWGGGGGGGGGGWWO",
+				"OWGGGHDDDHGGGGWO",
+				"OWGGDDDDDDGGGGWO",
+				"OWGGDDHGGGGGGGWO",
+				"OWGGGDDDDDGGGGWO",
+				"OWGGGGGGDDGGGGWO",
+				"OWGGDDDDDDGGGGWO",
+				"OWGGGGDDGGGGGGWO",
+				"OWWGGGGGGGGGGWWO",
+				".OWWWWWWWWWWWWO.",
+				"..OOOOOOWWOOOO..",
+				"......OWWO......",
+				".......OO.......",
+				"................",
+			])
+
+		_:
+			# Default / "warning": Amber exclamation alert bubble
+			palette = {
+				"O": Color("#1f1a17"),
+				"W": Color("#fff8e1"),
+				"A": Color("#f77f00"),
+				"D": Color("#ffffff"),
+			}
+			grid = PackedStringArray([
+				"..OOOOOOOOOOOO..",
+				".OWWWWWWWWWWWWO.",
+				"OWWAAAAAAAAAAWWO",
+				"OWAAAAADDAAAAAWO",
+				"OWAAAAADDAAAAAWO",
+				"OWAAAAADDAAAAAWO",
+				"OWAAAAADDAAAAAWO",
+				"OWAAAAAAAAAAAAWO",
+				"OWAAAAADDAAAAAWO",
+				"OWAAAAADDAAAAAWO",
+				"OWWAAAAAAAAAAWWO",
+				".OWWWWWWWWWWWWO.",
+				"..OOOOOOWWOOOO..",
+				"......OWWO......",
+				".......OO.......",
+				"................",
+			])
+
+	return _create_texture_from_grid(cache_key, grid, palette)
+
+
+# ==============================================================================
+# INTERNAL PIXEL DRAWING HELPERS
+# ==============================================================================
+
+func _create_texture_from_grid(cache_key: String, rows: PackedStringArray, palette: Dictionary) -> ImageTexture:
+	var height: int = rows.size()
+	var width: int = rows[0].length() if height > 0 else 16
+	var img: Image = Image.create_empty(width, height, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.0, 0.0, 0.0, 0.0))
+
+	for y: int in range(height):
+		var row_str: String = rows[y]
+		var max_x: int = mini(row_str.length(), width)
+		for x: int in range(max_x):
+			var ch: String = row_str.substr(x, 1)
+			if ch == "." or ch == " ":
+				continue
+			if palette.has(ch):
+				img.set_pixel(x, y, palette[ch] as Color)
+
+	return _finalize_texture(cache_key, img)
+
+
+func _fill_rect(img: Image, x0: int, y0: int, w: int, h: int, col: Color) -> void:
+	for y: int in range(y0, y0 + h):
+		for x: int in range(x0, x0 + w):
+			img.set_pixel(x, y, col)
+
+
+func _fill_rect_clipped(img: Image, x0: int, y0: int, w: int, h: int, col: Color) -> void:
+	var img_w: int = img.get_width()
+	var img_h: int = img.get_height()
+	for y: int in range(maxi(0, y0), mini(img_h, y0 + h)):
+		for x: int in range(maxi(0, x0), mini(img_w, x0 + w)):
+			img.set_pixel(x, y, col)
+
+
+func _finalize_texture(cache_key: String, img: Image) -> ImageTexture:
+	var tex: ImageTexture = ImageTexture.create_from_image(img)
+	_texture_cache[cache_key] = tex
+	return tex
+
+
+func _get_fallback_texture() -> ImageTexture:
+	var cache_key: String = "_fallback"
+	if _texture_cache.has(cache_key):
+		return _texture_cache[cache_key] as ImageTexture
+	var img: Image = Image.create_empty(16, 16, false, Image.FORMAT_RGBA8)
+	for y: int in range(16):
+		for x: int in range(16):
+			var is_a: bool = (((x >> 2) + (y >> 2)) % 2) == 0
+			img.set_pixel(x, y, Color("#ff00ff") if is_a else Color("#222222"))
+	return _finalize_texture(cache_key, img)

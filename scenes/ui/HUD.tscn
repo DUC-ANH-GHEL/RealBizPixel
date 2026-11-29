@@ -1,0 +1,176 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/HUD.gd" id="1_hud_script"]
+
+[node name="HUD" type="CanvasLayer"]
+layer = 10
+script = ExtResource("1_hud_script")
+
+[node name="Root" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TopLeftPanel" type="PanelContainer" parent="Root"]
+layout_mode = 0
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 236.0
+offset_bottom = 52.0
+
+[node name="StatsVBox" type="VBoxContainer" parent="Root/TopLeftPanel"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="Row1" type="HBoxContainer" parent="Root/TopLeftPanel/StatsVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="DayLabel" type="Label" parent="Root/TopLeftPanel/StatsVBox/Row1"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.95, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 10
+text = "Ngày 1 - 08:00"
+
+[node name="CashLabel" type="Label" parent="Root/TopLeftPanel/StatsVBox/Row1"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.29, 0.87, 0.5, 1)
+theme_override_font_sizes/font_size = 11
+text = "$500"
+horizontal_alignment = 2
+
+[node name="Row2" type="HBoxContainer" parent="Root/TopLeftPanel/StatsVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="RepLabel" type="Label" parent="Root/TopLeftPanel/StatsVBox/Row2"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.75, 0.14, 1)
+theme_override_font_sizes/font_size = 9
+text = "Uy tín: 50"
+
+[node name="StockLabel" type="Label" parent="Root/TopLeftPanel/StatsVBox/Row2"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.84, 0.88, 1)
+theme_override_font_sizes/font_size = 9
+text = "Kho: 15/100"
+
+[node name="EnergyLabel" type="Label" parent="Root/TopLeftPanel/StatsVBox/Row2"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.22, 0.74, 0.97, 1)
+theme_override_font_sizes/font_size = 9
+text = "EN: 100%"
+
+[node name="ToastPanel" type="PanelContainer" parent="Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -74.0
+offset_top = 8.0
+offset_right = 310.0
+offset_bottom = 44.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="ToastLabel" type="Label" parent="Root/ToastPanel"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+text = "Thông báo thị trường"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="FreelancePopup" type="PanelContainer" parent="Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -268.0
+offset_top = -152.0
+offset_right = -8.0
+offset_bottom = -46.0
+grow_horizontal = 0
+grow_vertical = 0
+
+[node name="PopupVBox" type="VBoxContainer" parent="Root/FreelancePopup"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="HeaderRow" type="HBoxContainer" parent="Root/FreelancePopup/PopupVBox"]
+layout_mode = 2
+
+[node name="EnergyInfo" type="Label" parent="Root/FreelancePopup/PopupVBox/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.99, 0.83, 0.3, 1)
+theme_override_font_sizes/font_size = 9
+text = "Làm thuê (EN: 100%)"
+
+[node name="CloseFreelanceBtn" type="Button" parent="Root/FreelancePopup/PopupVBox/HeaderRow"]
+custom_minimum_size = Vector2(22, 18)
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+text = "X"
+
+[node name="JobShiftBtn" type="Button" parent="Root/FreelancePopup/PopupVBox"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+text = "Chạy bàn / Ship (+$28-40 | -35 EN)"
+
+[node name="JobDesignBtn" type="Button" parent="Root/FreelancePopup/PopupVBox"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+text = "Thiết kế / Content (+$48-72 | -50 EN)"
+
+[node name="JobAdsBtn" type="Button" parent="Root/FreelancePopup/PopupVBox"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+text = "Chạy Ads thuê (+$70-105 | -65 EN)"
+
+[node name="BottomRightBar" type="HBoxContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -346.0
+offset_top = -38.0
+offset_right = -8.0
+offset_bottom = -8.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 6
+alignment = 2
+
+[node name="FreelanceButton" type="Button" parent="Root/BottomRightBar"]
+custom_minimum_size = Vector2(106, 30)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "Làm thuê (+$$)"
+
+[node name="DashboardButton" type="Button" parent="Root/BottomRightBar"]
+custom_minimum_size = Vector2(120, 30)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "Điều hành (Laptop)"
+
+[node name="NextDayButton" type="Button" parent="Root/BottomRightBar"]
+custom_minimum_size = Vector2(100, 30)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "Kết thúc ngày"

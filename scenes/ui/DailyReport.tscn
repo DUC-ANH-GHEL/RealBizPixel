@@ -1,0 +1,191 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/DailyReport.gd" id="1_report_script"]
+
+[node name="DailyReport" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_report_script")
+
+[node name="DimOverlay" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.04, 0.08, 0.72)
+
+[node name="ReportPanel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -292.0
+offset_top = -164.0
+offset_right = 292.0
+offset_bottom = 164.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MainVBox" type="VBoxContainer" parent="ReportPanel"]
+layout_mode = 2
+theme_override_constants/separation = 7
+
+[node name="HeaderRow" type="HBoxContainer" parent="ReportPanel/MainVBox"]
+layout_mode = 2
+
+[node name="TitleLabel" type="Label" parent="ReportPanel/MainVBox/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.99, 0.84, 0.35, 1)
+theme_override_font_sizes/font_size = 12
+text = "BÁO CÁO CUỐI NGÀY 1"
+
+[node name="MarketTagLabel" type="Label" parent="ReportPanel/MainVBox/HeaderRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.58, 0.77, 0.99, 1)
+theme_override_font_sizes/font_size = 9
+text = "Sức mua: 100% | Đối thủ: Bình thường"
+horizontal_alignment = 2
+
+[node name="ContentColumns" type="HBoxContainer" parent="ReportPanel/MainVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="FunnelPanel" type="PanelContainer" parent="ReportPanel/MainVBox/ContentColumns"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="FunnelVBox" type="VBoxContainer" parent="ReportPanel/MainVBox/ContentColumns/FunnelPanel"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="FunnelTitle" type="Label" parent="ReportPanel/MainVBox/ContentColumns/FunnelPanel/FunnelVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.38, 0.85, 0.98, 1)
+theme_override_font_sizes/font_size = 10
+text = "PHỄU QUẢNG CÁO & BÁN HÀNG"
+
+[node name="Stage1Label" type="Label" parent="ReportPanel/MainVBox/ContentColumns/FunnelPanel/FunnelVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+text = "1. Tiền Ads đã đốt: $30"
+autowrap_mode = 3
+
+[node name="Stage2Label" type="Label" parent="ReportPanel/MainVBox/ContentColumns/FunnelPanel/FunnelVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+text = "2. Tiếp cận (CPM): 3500 lượt"
+autowrap_mode = 3
+
+[node name="Stage3Label" type="Label" parent="ReportPanel/MainVBox/ContentColumns/FunnelPanel/FunnelVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+text = "3. Vào xem (CTR): 98 lượt"
+autowrap_mode = 3
+
+[node name="Stage4Label" type="Label" parent="ReportPanel/MainVBox/ContentColumns/FunnelPanel/FunnelVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+text = "4. Đơn chốt (CR): 5 đơn"
+autowrap_mode = 3
+
+[node name="Stage5Label" type="Label" parent="ReportPanel/MainVBox/ContentColumns/FunnelPanel/FunnelVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+text = "5. Hoàn / Bom: 0 đơn"
+autowrap_mode = 3
+
+[node name="OrdersFinalLabel" type="Label" parent="ReportPanel/MainVBox/ContentColumns/FunnelPanel/FunnelVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.29, 0.87, 0.5, 1)
+theme_override_font_sizes/font_size = 10
+text = "=> ĐƠN GIAO THÀNH CÔNG: 5 đơn"
+
+[node name="PnLPanel" type="PanelContainer" parent="ReportPanel/MainVBox/ContentColumns"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="PnLVBox" type="VBoxContainer" parent="ReportPanel/MainVBox/ContentColumns/PnLPanel"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="PnLTitle" type="Label" parent="ReportPanel/MainVBox/ContentColumns/PnLPanel/PnLVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.75, 0.14, 1)
+theme_override_font_sizes/font_size = 10
+text = "DÒNG TIỀN & LÃI / LỖ (P&L)"
+
+[node name="RevenueLabel" type="Label" parent="ReportPanel/MainVBox/ContentColumns/PnLPanel/PnLVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.53, 0.94, 0.67, 1)
+theme_override_font_sizes/font_size = 9
+text = "Doanh thu bán hàng: +$140"
+autowrap_mode = 3
+
+[node name="CogsLabel" type="Label" parent="ReportPanel/MainVBox/ContentColumns/PnLPanel/PnLVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+text = "Giá vốn hàng bán: -$60"
+
+[node name="AdsExpenseLabel" type="Label" parent="ReportPanel/MainVBox/ContentColumns/PnLPanel/PnLVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+text = "Chi phí Ads & Hoàn hàng: -$30"
+
+[node name="FixedExpenseLabel" type="Label" parent="ReportPanel/MainVBox/ContentColumns/PnLPanel/PnLVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+text = "Cố định + Lương + Lãi vay: -$25"
+
+[node name="TheftLabel" type="Label" parent="ReportPanel/MainVBox/ContentColumns/PnLPanel/PnLVBox"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.97, 0.44, 0.44, 1)
+theme_override_font_sizes/font_size = 9
+text = "Thất thoát nội bộ: -$0"
+autowrap_mode = 3
+
+[node name="Divider" type="HSeparator" parent="ReportPanel/MainVBox/ContentColumns/PnLPanel/PnLVBox"]
+layout_mode = 2
+
+[node name="NetProfitLabel" type="Label" parent="ReportPanel/MainVBox/ContentColumns/PnLPanel/PnLVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.29, 0.87, 0.5, 1)
+theme_override_font_sizes/font_size = 11
+text = "LÃI / LỖ THỰC TẾ: +$25.0"
+
+[node name="BalanceLabel" type="Label" parent="ReportPanel/MainVBox/ContentColumns/PnLPanel/PnLVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.86, 0.94, 1)
+theme_override_font_sizes/font_size = 8
+text = "Tiền mặt: $525 | Kho: 10 SP ($120) | Uy tín: 50"
+autowrap_mode = 3
+
+[node name="AnalysisPanel" type="PanelContainer" parent="ReportPanel/MainVBox"]
+layout_mode = 2
+
+[node name="AnalysisLabel" type="Label" parent="ReportPanel/MainVBox/AnalysisPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.99, 0.91, 0.65, 1)
+theme_override_font_sizes/font_size = 9
+text = "Phân tích tình hình: Các chỉ số vận hành ổn định."
+autowrap_mode = 3
+
+[node name="FooterRow" type="HBoxContainer" parent="ReportPanel/MainVBox"]
+layout_mode = 2
+alignment = 1
+
+[node name="NextDayBtn" type="Button" parent="ReportPanel/MainVBox/FooterRow"]
+custom_minimum_size = Vector2(220, 30)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "Sang Ngày Tiếp Theo >>"
