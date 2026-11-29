@@ -660,7 +660,15 @@ func _update_day_night_lighting() -> void:
 	var target_col: Color = day_col
 	var lamp_energy: float = 0.0
 
-	if hour_f >= 15.5 and hour_f < 18.0:
+	# Chu kỳ 24 giờ: khuya 20:30→05:30, bình minh 05:30→07:00, ban ngày, hoàng hôn 15:30→20:30
+	if hour_f >= 20.5 or hour_f < 5.5:
+		target_col = night_col
+		lamp_energy = 1.05
+	elif hour_f < 7.0:
+		var td: float = (hour_f - 5.5) / 1.5
+		target_col = night_col.lerp(day_col, td)
+		lamp_energy = 1.05 * (1.0 - td)
+	elif hour_f >= 15.5 and hour_f < 18.0:
 		var t: float = (hour_f - 15.5) / 2.5
 		target_col = day_col.lerp(sunset_col, t)
 		lamp_energy = t * 0.50
@@ -674,7 +682,7 @@ func _update_day_night_lighting() -> void:
 		lt.energy = lamp_energy
 
 	if _ambient_particles != null:
-		if hour_f >= 18.0:
+		if hour_f >= 18.0 or hour_f < 6.0:
 			# Ban đêm -> Đom đóm vàng lấp lánh bay chậm
 			_ambient_particles.color = Color("#fde047")
 			_ambient_particles.gravity = Vector2(0.0, -3.0)

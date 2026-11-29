@@ -5,9 +5,12 @@ extends Node
 const SAVE_PATH: String = "user://save.json"
 const SAVE_VERSION: int = 3 # v3: Tạo nhân vật + Phòng trọ + Khu phố giao hàng thực tế + Hướng dẫn
 
-const START_HOUR: int = 8
-const END_HOUR: int = 22
-const MINUTES_PER_REAL_SECOND: float = 1.0
+# Một ngày đủ 24 giờ như đời thực: thức dậy 06:00, ngày kết thúc lúc 06:00 sáng hôm sau (hoặc khi đi ngủ).
+const START_HOUR: int = 6
+const END_HOUR: int = 6
+const SHOP_OPEN_HOUR: int = 7
+const SHOP_CLOSE_HOUR: int = 22
+const MINUTES_PER_REAL_SECOND: float = 1.5 # 1 ngày game = 16 phút thật
 
 ## Tọa độ chuẩn các địa điểm trong bản đồ Khu Phố 64x40 ô (1024x640 px)
 const LOCATIONS: Dictionary = {
@@ -197,19 +200,29 @@ func _process(delta: float) -> void:
 		_schedule_next_customer_spawn()
 		if expected_visits > 0:
 			var happy_prob: float = float(preview["happy_purchase_prob"])
-			EventBus.customer_spawned.emit(_rng.randf() < happy_prob)
+			if is_shop_open():
+				EventBus.customer_spawned.emit(_rng.randf() < happy_prob)
+
+
+func is_shop_open() -> bool:
+	return current_hour >= SHOP_OPEN_HOUR and current_hour < SHOP_CLOSE_HOUR
+
+
+func get_day_elapsed_minutes() -> int:
+	return ((current_hour - START_HOUR + 24) % 24) * 60 + current_minute
 
 
 func _advance_clock_minutes(minutes_to_add: int) -> void:
 	var prev_ten_min_bucket: int = int(floorf(float(current_minute) / 10.0))
+	var elapsed_before: int = get_day_elapsed_minutes()
 	current_minute += minutes_to_add
 	while current_minute >= 60:
 		current_minute -= 60
-		current_hour += 1
+		current_hour = (current_hour + 1) % 24
 
 	var new_ten_min_bucket: int = int(floorf(float(current_minute) / 10.0))
-	if current_hour >= END_HOUR:
-		current_hour = END_HOUR
+	if elapsed_before + minutes_to_add >= 24 * 60:
+		current_hour = START_HOUR
 		current_minute = 0
 		EventBus.time_updated.emit(current_day, current_hour, current_minute)
 		end_day_now()
@@ -227,7 +240,7 @@ func _schedule_next_customer_spawn() -> void:
 		return
 
 	var visual_customers_per_day: float = clampf(float(expected_visits) / 6.0, 2.0, 28.0)
-	var workday_seconds: float = float((END_HOUR - START_HOUR) * 60) / MINUTES_PER_REAL_SECOND
+	var workday_seconds: float = float((SHOP_CLOSE_HOUR - SHOP_OPEN_HOUR) * 60) / MINUTES_PER_REAL_SECOND
 	var base_interval: float = clampf(workday_seconds / visual_customers_per_day, 2.2, 16.0)
 	_next_customer_interval = _rng.randf_range(base_interval * 0.75, base_interval * 1.25)
 
@@ -747,7 +760,7 @@ func load_game() -> bool:
 	if gm_raw is Dictionary:
 		var gm: Dictionary = gm_raw as Dictionary
 		current_day = maxi(1, int(gm.get("current_day", 1)))
-		current_hour = clampi(int(gm.get("current_hour", START_HOUR)), START_HOUR, END_HOUR)
+		current_hour = clampi(int(gm.get("current_hour", START_HOUR)), 0, 23)
 		current_minute = clampi(int(gm.get("current_minute", 0)), 0, 59)
 		is_waiting_for_next_day = bool(gm.get("is_waiting_for_next_day", false))
 		time_scale = clampf(float(gm.get("time_scale", 1.0)), 0.0, 4.0)
