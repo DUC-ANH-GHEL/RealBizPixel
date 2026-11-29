@@ -47,13 +47,13 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.98, 0.85, 0.45, 1)
 theme_override_font_sizes/font_size = 11
-text = "LAPTOP ĐIỀU HÀNH DOANH NGHIỆP"
+text = "BÀN ĐIỀU HÀNH DOANH NGHIỆP"
 
 [node name="CashHeaderLabel" type="Label" parent="WindowPanel/MainVBox/HeaderBar"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.29, 0.87, 0.5, 1)
 theme_override_font_sizes/font_size = 10
-text = "Tiền mặt: $500 | EN: 100%"
+text = "Tiền mặt: 12.500.000đ | Thể lực: 100%"
 
 [node name="CloseButton" type="Button" parent="WindowPanel/MainVBox/HeaderBar"]
 custom_minimum_size = Vector2(66, 24)
@@ -93,14 +93,14 @@ custom_minimum_size = Vector2(0, 24)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 9
-text = "Agency / PM ($350)"
+text = "Mở Dịch Vụ (8,5tr)"
 
 [node name="ModelFnbBtn" type="Button" parent="WindowPanel/MainVBox/Tabs/Kinh doanh & Giá/VBox/ModelRow"]
 custom_minimum_size = Vector2(0, 24)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 9
-text = "F&B Vật Lý ($550)"
+text = "Mở Ăn Uống (13,5tr)"
 
 [node name="ModelDescLabel" type="Label" parent="WindowPanel/MainVBox/Tabs/Kinh doanh & Giá/VBox"]
 layout_mode = 2
@@ -113,7 +113,7 @@ autowrap_mode = 3
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.96, 1, 1)
 theme_override_font_sizes/font_size = 10
-text = "Giá bán: $28.0 | TB Thị trường: $28.0 | Lãi gộp/SP: $16.0"
+text = "Giá bán: 700.000đ | TB Thị trường: 700.000đ | Lãi gộp: 400.000đ"
 autowrap_mode = 3
 
 [node name="PriceRow" type="HBoxContainer" parent="WindowPanel/MainVBox/Tabs/Kinh doanh & Giá/VBox"]
@@ -121,31 +121,31 @@ layout_mode = 2
 theme_override_constants/separation = 6
 
 [node name="PriceMinusBtn" type="Button" parent="WindowPanel/MainVBox/Tabs/Kinh doanh & Giá/VBox/PriceRow"]
-custom_minimum_size = Vector2(44, 24)
+custom_minimum_size = Vector2(48, 24)
 layout_mode = 2
 theme_override_font_sizes/font_size = 9
-text = "-$2"
+text = "-50k"
 
 [node name="PriceSlider" type="HSlider" parent="WindowPanel/MainVBox/Tabs/Kinh doanh & Giá/VBox/PriceRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
-min_value = 8.0
-max_value = 80.0
-step = 0.5
-value = 28.0
+min_value = 200000.0
+max_value = 2000000.0
+step = 10000.0
+value = 700000.0
 
 [node name="PricePlusBtn" type="Button" parent="WindowPanel/MainVBox/Tabs/Kinh doanh & Giá/VBox/PriceRow"]
-custom_minimum_size = Vector2(44, 24)
+custom_minimum_size = Vector2(48, 24)
 layout_mode = 2
 theme_override_font_sizes/font_size = 9
-text = "+$2"
+text = "+50k"
 
 [node name="StockInfoLabel" type="Label" parent="WindowPanel/MainVBox/Tabs/Kinh doanh & Giá/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.8, 0.86, 0.94, 1)
 theme_override_font_sizes/font_size = 9
-text = "Tồn kho: 15/100 SP | Giá vốn BQ: $12.0 | Chất lượng: 70/100"
+text = "Tồn kho: 15/100 SP | Giá vốn BQ: 300k | Chất lượng: 70/100"
 autowrap_mode = 3
 
 [node name="SupplierRow" type="HBoxContainer" parent="WindowPanel/MainVBox/Tabs/Kinh doanh & Giá/VBox"]
@@ -157,21 +157,21 @@ custom_minimum_size = Vector2(0, 26)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 9
-text = "Giá rẻ ($8 | CL 40)"
+text = "Giá rẻ (200k | CL 40)"
 
 [node name="SupStandardBtn" type="Button" parent="WindowPanel/MainVBox/Tabs/Kinh doanh & Giá/VBox/SupplierRow"]
 custom_minimum_size = Vector2(0, 26)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 9
-text = "Tiêu chuẩn ($12 | CL 70)"
+text = "Tiêu chuẩn (300k | CL 70)"
 
 [node name="SupPremiumBtn" type="Button" parent="WindowPanel/MainVBox/Tabs/Kinh doanh & Giá/VBox/SupplierRow"]
 custom_minimum_size = Vector2(0, 26)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 9
-text = "Cao cấp ($20 | CL 92)"
+text = "Cao cấp (500k | CL 92)"
 
 [node name="BuyRow" type="HBoxContainer" parent="WindowPanel/MainVBox/Tabs/Kinh doanh & Giá/VBox"]
 layout_mode = 2
@@ -200,7 +200,7 @@ custom_minimum_size = Vector2(0, 26)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 10
-text = "Nhập 10 SP ($120)"
+text = "Nhập 10 SP (3tr)"
 
 [node name="UpgradeRow" type="HBoxContainer" parent="WindowPanel/MainVBox/Tabs/Kinh doanh & Giá/VBox"]
 layout_mode = 2
@@ -211,176 +211,176 @@ custom_minimum_size = Vector2(0, 28)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 9
-text = "Nâng Chất lượng +8 ($90)"
+text = "Nâng Chất lượng +8 (2,3tr)"
 
 [node name="UpgradeTierBtn" type="Button" parent="WindowPanel/MainVBox/Tabs/Kinh doanh & Giá/VBox/UpgradeRow"]
 custom_minimum_size = Vector2(0, 28)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 9
-text = "Mở rộng Mặt bằng ($650)"
+text = "Mở rộng Mặt bằng (16tr)"
 
-[node name="Marketing & Ads" type="ScrollContainer" parent="WindowPanel/MainVBox/Tabs"]
+[node name="Quảng cáo" type="ScrollContainer" parent="WindowPanel/MainVBox/Tabs"]
 visible = false
 layout_mode = 2
 horizontal_scroll_mode = 0
 metadata/_tab_index = 1
 
-[node name="VBox" type="VBoxContainer" parent="WindowPanel/MainVBox/Tabs/Marketing & Ads"]
+[node name="VBox" type="VBoxContainer" parent="WindowPanel/MainVBox/Tabs/Quảng cáo"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 7
 
-[node name="ChannelRow" type="HBoxContainer" parent="WindowPanel/MainVBox/Tabs/Marketing & Ads/VBox"]
+[node name="ChannelRow" type="HBoxContainer" parent="WindowPanel/MainVBox/Tabs/Quảng cáo/VBox"]
 layout_mode = 2
 theme_override_constants/separation = 5
 
-[node name="ChSocialBtn" type="Button" parent="WindowPanel/MainVBox/Tabs/Marketing & Ads/VBox/ChannelRow"]
+[node name="ChSocialBtn" type="Button" parent="WindowPanel/MainVBox/Tabs/Quảng cáo/VBox/ChannelRow"]
 custom_minimum_size = Vector2(0, 26)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 9
-text = "Mạng Xã Hội (Feed)"
+text = "Mạng Xã Hội"
 
-[node name="ChVideoBtn" type="Button" parent="WindowPanel/MainVBox/Tabs/Marketing & Ads/VBox/ChannelRow"]
+[node name="ChVideoBtn" type="Button" parent="WindowPanel/MainVBox/Tabs/Quảng cáo/VBox/ChannelRow"]
 custom_minimum_size = Vector2(0, 26)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 9
-text = "Video Ngắn (Viral)"
+text = "Video Ngắn"
 
-[node name="ChSearchBtn" type="Button" parent="WindowPanel/MainVBox/Tabs/Marketing & Ads/VBox/ChannelRow"]
+[node name="ChSearchBtn" type="Button" parent="WindowPanel/MainVBox/Tabs/Quảng cáo/VBox/ChannelRow"]
 custom_minimum_size = Vector2(0, 26)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 9
-text = "Tìm Kiếm (Search)"
+text = "Công Cụ Tìm Kiếm"
 
-[node name="ChannelDescLabel" type="Label" parent="WindowPanel/MainVBox/Tabs/Marketing & Ads/VBox"]
+[node name="ChannelDescLabel" type="Label" parent="WindowPanel/MainVBox/Tabs/Quảng cáo/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.58, 0.77, 0.99, 1)
 theme_override_font_sizes/font_size = 9
 text = "Thông tin kênh quảng cáo"
 autowrap_mode = 3
 
-[node name="AdBudgetLabel" type="Label" parent="WindowPanel/MainVBox/Tabs/Marketing & Ads/VBox"]
+[node name="AdBudgetLabel" type="Label" parent="WindowPanel/MainVBox/Tabs/Quảng cáo/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.96, 1, 1)
 theme_override_font_sizes/font_size = 10
-text = "Ngân sách Ads/ngày: $30"
+text = "Ngân sách quảng cáo/ngày: 750.000đ"
 autowrap_mode = 3
 
-[node name="AdSliderRow" type="HBoxContainer" parent="WindowPanel/MainVBox/Tabs/Marketing & Ads/VBox"]
+[node name="AdSliderRow" type="HBoxContainer" parent="WindowPanel/MainVBox/Tabs/Quảng cáo/VBox"]
 layout_mode = 2
 theme_override_constants/separation = 5
 
-[node name="AdOffBtn" type="Button" parent="WindowPanel/MainVBox/Tabs/Marketing & Ads/VBox/AdSliderRow"]
-custom_minimum_size = Vector2(46, 24)
+[node name="AdOffBtn" type="Button" parent="WindowPanel/MainVBox/Tabs/Quảng cáo/VBox/AdSliderRow"]
+custom_minimum_size = Vector2(48, 24)
 layout_mode = 2
 theme_override_font_sizes/font_size = 9
-text = "Tắt $0"
+text = "Tắt 0đ"
 
-[node name="AdMinusBtn" type="Button" parent="WindowPanel/MainVBox/Tabs/Marketing & Ads/VBox/AdSliderRow"]
-custom_minimum_size = Vector2(42, 24)
+[node name="AdMinusBtn" type="Button" parent="WindowPanel/MainVBox/Tabs/Quảng cáo/VBox/AdSliderRow"]
+custom_minimum_size = Vector2(48, 24)
 layout_mode = 2
 theme_override_font_sizes/font_size = 9
-text = "-$10"
+text = "-250k"
 
-[node name="AdBudgetSlider" type="HSlider" parent="WindowPanel/MainVBox/Tabs/Marketing & Ads/VBox/AdSliderRow"]
+[node name="AdBudgetSlider" type="HSlider" parent="WindowPanel/MainVBox/Tabs/Quảng cáo/VBox/AdSliderRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
-max_value = 300.0
-step = 5.0
-value = 30.0
+max_value = 7500000.0
+step = 100000.0
+value = 750000.0
 
-[node name="AdPlusBtn" type="Button" parent="WindowPanel/MainVBox/Tabs/Marketing & Ads/VBox/AdSliderRow"]
-custom_minimum_size = Vector2(42, 24)
+[node name="AdPlusBtn" type="Button" parent="WindowPanel/MainVBox/Tabs/Quảng cáo/VBox/AdSliderRow"]
+custom_minimum_size = Vector2(48, 24)
 layout_mode = 2
 theme_override_font_sizes/font_size = 9
-text = "+$10"
+text = "+250k"
 
-[node name="FatigueStatusLabel" type="Label" parent="WindowPanel/MainVBox/Tabs/Marketing & Ads/VBox"]
+[node name="FatigueStatusLabel" type="Label" parent="WindowPanel/MainVBox/Tabs/Quảng cáo/VBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 9
-text = "Tình trạng bão hòa Creative"
+text = "Tình trạng bão hòa nội dung quảng cáo"
 autowrap_mode = 3
 
-[node name="MktStaffLabel" type="Label" parent="WindowPanel/MainVBox/Tabs/Marketing & Ads/VBox"]
+[node name="MktStaffLabel" type="Label" parent="WindowPanel/MainVBox/Tabs/Quảng cáo/VBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 9
-text = "Hiệu suất nhân sự Marketing"
+text = "Hiệu suất nhân sự tiếp thị"
 autowrap_mode = 3
 
-[node name="CreativeRow" type="HBoxContainer" parent="WindowPanel/MainVBox/Tabs/Marketing & Ads/VBox"]
+[node name="CreativeRow" type="HBoxContainer" parent="WindowPanel/MainVBox/Tabs/Quảng cáo/VBox"]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="RefreshDiyBtn" type="Button" parent="WindowPanel/MainVBox/Tabs/Marketing & Ads/VBox/CreativeRow"]
+[node name="RefreshDiyBtn" type="Button" parent="WindowPanel/MainVBox/Tabs/Quảng cáo/VBox/CreativeRow"]
 custom_minimum_size = Vector2(0, 28)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 9
-text = "Đổi Ads Tự làm ($10 | -25 EN)"
+text = "Đổi mẫu Tự quay (250k | -25 TL)"
 
-[node name="RefreshProBtn" type="Button" parent="WindowPanel/MainVBox/Tabs/Marketing & Ads/VBox/CreativeRow"]
+[node name="RefreshProBtn" type="Button" parent="WindowPanel/MainVBox/Tabs/Quảng cáo/VBox/CreativeRow"]
 custom_minimum_size = Vector2(0, 28)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 9
-text = "Đổi Ads Pro ($65 | -10 EN)"
+text = "Đổi mẫu Chuyên nghiệp (1,6tr | -10 TL)"
 
-[node name="Nhân sự (HR)" type="ScrollContainer" parent="WindowPanel/MainVBox/Tabs"]
+[node name="Nhân sự" type="ScrollContainer" parent="WindowPanel/MainVBox/Tabs"]
 visible = false
 layout_mode = 2
 horizontal_scroll_mode = 0
 metadata/_tab_index = 2
 
-[node name="VBox" type="VBoxContainer" parent="WindowPanel/MainVBox/Tabs/Nhân sự (HR)"]
+[node name="VBox" type="VBoxContainer" parent="WindowPanel/MainVBox/Tabs/Nhân sự"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 6
 
-[node name="HRTopRow" type="HBoxContainer" parent="WindowPanel/MainVBox/Tabs/Nhân sự (HR)/VBox"]
+[node name="HRTopRow" type="HBoxContainer" parent="WindowPanel/MainVBox/Tabs/Nhân sự/VBox"]
 layout_mode = 2
 theme_override_constants/separation = 5
 
-[node name="HRSummaryLabel" type="Label" parent="WindowPanel/MainVBox/Tabs/Nhân sự (HR)/VBox/HRTopRow"]
+[node name="HRSummaryLabel" type="Label" parent="WindowPanel/MainVBox/Tabs/Nhân sự/VBox/HRTopRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.95, 0.96, 1, 1)
 theme_override_font_sizes/font_size = 9
-text = "Nhân sự: 0/2 | Quỹ lương: $0/ngày"
+text = "Nhân sự: 0/2 | Quỹ lương: 0đ/ngày"
 
-[node name="AuditBtn" type="Button" parent="WindowPanel/MainVBox/Tabs/Nhân sự (HR)/VBox/HRTopRow"]
-custom_minimum_size = Vector2(138, 24)
+[node name="AuditBtn" type="Button" parent="WindowPanel/MainVBox/Tabs/Nhân sự/VBox/HRTopRow"]
+custom_minimum_size = Vector2(142, 24)
 layout_mode = 2
 theme_override_font_sizes/font_size = 9
-text = "Kiểm kê/Kiểm toán ($40)"
+text = "Kiểm kê/Kiểm toán (1tr)"
 
-[node name="RefreshCandBtn" type="Button" parent="WindowPanel/MainVBox/Tabs/Nhân sự (HR)/VBox/HRTopRow"]
-custom_minimum_size = Vector2(114, 24)
+[node name="RefreshCandBtn" type="Button" parent="WindowPanel/MainVBox/Tabs/Nhân sự/VBox/HRTopRow"]
+custom_minimum_size = Vector2(122, 24)
 layout_mode = 2
 theme_override_font_sizes/font_size = 9
-text = "Tìm ứng viên ($15)"
+text = "Tìm ứng viên (350k)"
 
-[node name="StaffSectionTitle" type="Label" parent="WindowPanel/MainVBox/Tabs/Nhân sự (HR)/VBox"]
+[node name="StaffSectionTitle" type="Label" parent="WindowPanel/MainVBox/Tabs/Nhân sự/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.75, 0.14, 1)
 theme_override_font_sizes/font_size = 9
 text = "NHÂN VIÊN HIỆN TẠI"
 
-[node name="StaffListVBox" type="VBoxContainer" parent="WindowPanel/MainVBox/Tabs/Nhân sự (HR)/VBox"]
+[node name="StaffListVBox" type="VBoxContainer" parent="WindowPanel/MainVBox/Tabs/Nhân sự/VBox"]
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="CandSectionTitle" type="Label" parent="WindowPanel/MainVBox/Tabs/Nhân sự (HR)/VBox"]
+[node name="CandSectionTitle" type="Label" parent="WindowPanel/MainVBox/Tabs/Nhân sự/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.38, 0.85, 0.98, 1)
 theme_override_font_sizes/font_size = 9
 text = "ỨNG VIÊN TUYỂN DỤNG"
 
-[node name="CandidateListVBox" type="VBoxContainer" parent="WindowPanel/MainVBox/Tabs/Nhân sự (HR)/VBox"]
+[node name="CandidateListVBox" type="VBoxContainer" parent="WindowPanel/MainVBox/Tabs/Nhân sự/VBox"]
 layout_mode = 2
 theme_override_constants/separation = 4
 
@@ -399,20 +399,20 @@ theme_override_constants/separation = 7
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.96, 1, 1)
 theme_override_font_sizes/font_size = 10
-text = "Tiền mặt: $500 | Tồn kho: $180 | Tài sản ròng: $680"
+text = "Tiền mặt: 12.500.000đ | Tồn kho: 4.500.000đ | Tài sản ròng: 17.000.000đ"
 autowrap_mode = 3
 
 [node name="BurnRateLabel" type="Label" parent="WindowPanel/MainVBox/Tabs/Tài chính & Vay/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.75, 0.14, 1)
 theme_override_font_sizes/font_size = 9
-text = "CHI PHÍ CỐ ĐỊNH MỖI NGÀY (BURN RATE)"
+text = "CHI PHÍ CỐ ĐỊNH MỖI NGÀY"
 autowrap_mode = 3
 
 [node name="LoanStatusLabel" type="Label" parent="WindowPanel/MainVBox/Tabs/Tài chính & Vay/VBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 10
-text = "Dư nợ vay hiện tại: $0 / $2,000 | Lãi suất: 6%/ngày"
+text = "Dư nợ vay hiện tại: 0đ / 50.000.000đ | Lãi suất: 6%/ngày"
 autowrap_mode = 3
 
 [node name="BorrowRow" type="HBoxContainer" parent="WindowPanel/MainVBox/Tabs/Tài chính & Vay/VBox"]
@@ -424,21 +424,21 @@ custom_minimum_size = Vector2(0, 26)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 9
-text = "Vay vốn +$100"
+text = "Vay vốn +2,5tr"
 
 [node name="Borrow250Btn" type="Button" parent="WindowPanel/MainVBox/Tabs/Tài chính & Vay/VBox/BorrowRow"]
 custom_minimum_size = Vector2(0, 26)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 9
-text = "Vay vốn +$250"
+text = "Vay vốn +6tr"
 
 [node name="Borrow500Btn" type="Button" parent="WindowPanel/MainVBox/Tabs/Tài chính & Vay/VBox/BorrowRow"]
 custom_minimum_size = Vector2(0, 26)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 9
-text = "Vay vốn +$500"
+text = "Vay vốn +12,5tr"
 
 [node name="RepayRow" type="HBoxContainer" parent="WindowPanel/MainVBox/Tabs/Tài chính & Vay/VBox"]
 layout_mode = 2
@@ -449,14 +449,14 @@ custom_minimum_size = Vector2(0, 26)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 9
-text = "Trả nợ $100"
+text = "Trả nợ 2,5tr"
 
 [node name="Repay250Btn" type="Button" parent="WindowPanel/MainVBox/Tabs/Tài chính & Vay/VBox/RepayRow"]
 custom_minimum_size = Vector2(0, 26)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 9
-text = "Trả nợ $250"
+text = "Trả nợ 6tr"
 
 [node name="RepayAllBtn" type="Button" parent="WindowPanel/MainVBox/Tabs/Tài chính & Vay/VBox/RepayRow"]
 custom_minimum_size = Vector2(0, 26)

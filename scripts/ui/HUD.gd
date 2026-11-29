@@ -97,7 +97,7 @@ func refresh_stats() -> void:
 		return
 
 	day_label.text = GameManager.get_formatted_day_clock()
-	cash_label.text = "$%.0f" % EconomyEngine.cash
+	cash_label.text = EconomyEngine.format_vnd(EconomyEngine.cash)
 	if EconomyEngine.cash < 0.0:
 		cash_label.add_theme_color_override("font_color", Color("#f87171"))
 	elif EconomyEngine.cash < EconomyEngine.get_fixed_daily_burn_rate():
@@ -113,10 +113,10 @@ func refresh_stats() -> void:
 		else:
 			stock_label.add_theme_color_override("font_color", Color("#cbd5e1"))
 	else:
-		stock_label.text = "Agency (0 Kho)"
+		stock_label.text = "Dịch vụ (0 Kho)"
 		stock_label.add_theme_color_override("font_color", Color("#a5f3fc"))
 
-	energy_label.text = "EN: %d%%" % int(roundf(EconomyEngine.player_energy))
+	energy_label.text = "Thể lực: %d%%" % int(roundf(EconomyEngine.player_energy))
 	next_day_button.disabled = GameManager.is_waiting_for_next_day
 
 	if freelance_popup.visible:
@@ -124,17 +124,17 @@ func refresh_stats() -> void:
 
 
 func _refresh_freelance_popup() -> void:
-	freelance_energy_label.text = "Làm thuê (Năng lượng: %d%%)" % int(roundf(EconomyEngine.player_energy))
+	freelance_energy_label.text = "Làm thuê (Thể lực: %d%%)" % int(roundf(EconomyEngine.player_energy))
 	var en: float = EconomyEngine.player_energy
 	var rep: float = EconomyEngine.brand_reputation
 
-	btn_job_shift.text = "Chạy bàn / Ship (+$28-40 | -35 EN)"
+	btn_job_shift.text = "Chạy xe / Phục vụ (+700k-1tr | -35 TL)"
 	btn_job_shift.disabled = (en < 35.0)
 
-	btn_job_design.text = "Thiết kế / Content (+$48-72 | -50 EN | UT>=25)"
+	btn_job_design.text = "Thiết kế / Viết bài (+1,2-1,8tr | -50 TL | UT>=25)"
 	btn_job_design.disabled = (en < 50.0 or rep < 25.0)
 
-	btn_job_ads.text = "Chạy Ads thuê (+$70-105 | -65 EN | UT>=55)"
+	btn_job_ads.text = "Chạy quảng cáo thuê (+1,8-2,6tr | -65 TL | UT>=55)"
 	btn_job_ads.disabled = (en < 65.0 or rep < 55.0)
 
 
@@ -225,10 +225,9 @@ func _on_time_updated(_day: int, _hour: int, _minute: int) -> void:
 
 func _on_day_started(day_number: int) -> void:
 	refresh_stats()
-	# Alert player early if their Ad Creative is fatigued
 	var fatigue: Dictionary = EconomyEngine.get_ad_fatigue_status()
 	if EconomyEngine.daily_ad_budget > 0.0 and bool(fatigue["is_fatigued"]):
-		push_toast("Mẫu Ads đang bị bão hòa (%d ngày)! Hãy đổi Creative." % int(fatigue["age_days"]), "warn")
+		push_toast("Mẫu quảng cáo đang bị bão hòa (%d ngày)! Hãy đổi mẫu mới." % int(fatigue["age_days"]), "warn")
 	elif day_number > 1:
 		push_toast("Ngày %d: %s" % [day_number, EconomyEngine.today_market_headline], "info")
 
@@ -242,13 +241,13 @@ func _on_employee_incident(message: String) -> void:
 
 
 func _on_bankruptcy_warning(deficit: float, consecutive_days: int) -> void:
-	push_toast("CẢNH BÁO VỠ NỢ! Âm $%.0f (Ngày %d/3). Hãy làm thuê, thanh lý kho hoặc vay vốn!" % [
-		deficit, consecutive_days
+	push_toast("CẢNH BÁO VỠ NỢ! Âm %s (Ngày %d/3). Hãy làm thuê, thanh lý kho hoặc vay vốn!" % [
+		EconomyEngine.format_vnd(deficit), consecutive_days
 	], "danger")
 
 
 func _on_freelance_completed(job_title: String, earned: float, _energy_spent: float) -> void:
-	push_toast("Làm thêm '%s': +$%.0f tiền mặt!" % [job_title, earned], "success")
+	push_toast("Làm thêm '%s': +%s tiền mặt!" % [job_title, EconomyEngine.format_vnd(earned)], "success")
 	refresh_stats()
 
 

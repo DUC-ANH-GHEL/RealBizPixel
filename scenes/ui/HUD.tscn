@@ -19,7 +19,7 @@ mouse_filter = 2
 layout_mode = 0
 offset_left = 8.0
 offset_top = 8.0
-offset_right = 236.0
+offset_right = 252.0
 offset_bottom = 52.0
 
 [node name="StatsVBox" type="VBoxContainer" parent="Root/TopLeftPanel"]
@@ -41,7 +41,7 @@ text = "Ngày 1 - 08:00"
 layout_mode = 2
 theme_override_colors/font_color = Color(0.29, 0.87, 0.5, 1)
 theme_override_font_sizes/font_size = 11
-text = "$500"
+text = "12.500.000đ"
 horizontal_alignment = 2
 
 [node name="Row2" type="HBoxContainer" parent="Root/TopLeftPanel/StatsVBox"]
@@ -64,7 +64,7 @@ text = "Kho: 15/100"
 layout_mode = 2
 theme_override_colors/font_color = Color(0.22, 0.74, 0.97, 1)
 theme_override_font_sizes/font_size = 9
-text = "EN: 100%"
+text = "Thể lực: 100%"
 
 [node name="ToastPanel" type="PanelContainer" parent="Root"]
 visible = false
@@ -72,9 +72,9 @@ layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -74.0
+offset_left = -60.0
 offset_top = 8.0
-offset_right = 310.0
+offset_right = 312.0
 offset_bottom = 44.0
 grow_horizontal = 2
 mouse_filter = 2
@@ -95,7 +95,7 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -268.0
+offset_left = -296.0
 offset_top = -152.0
 offset_right = -8.0
 offset_bottom = -46.0
@@ -114,7 +114,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.99, 0.83, 0.3, 1)
 theme_override_font_sizes/font_size = 9
-text = "Làm thuê (EN: 100%)"
+text = "Làm thuê (Thể lực: 100%)"
 
 [node name="CloseFreelanceBtn" type="Button" parent="Root/FreelancePopup/PopupVBox/HeaderRow"]
 custom_minimum_size = Vector2(22, 18)
@@ -126,19 +126,19 @@ text = "X"
 custom_minimum_size = Vector2(0, 22)
 layout_mode = 2
 theme_override_font_sizes/font_size = 9
-text = "Chạy bàn / Ship (+$28-40 | -35 EN)"
+text = "Chạy xe / Phục vụ (+700k-1tr | -35 TL)"
 
 [node name="JobDesignBtn" type="Button" parent="Root/FreelancePopup/PopupVBox"]
 custom_minimum_size = Vector2(0, 22)
 layout_mode = 2
 theme_override_font_sizes/font_size = 9
-text = "Thiết kế / Content (+$48-72 | -50 EN)"
+text = "Thiết kế / Viết bài (+1,2-1,8tr | -50 TL)"
 
 [node name="JobAdsBtn" type="Button" parent="Root/FreelancePopup/PopupVBox"]
 custom_minimum_size = Vector2(0, 22)
 layout_mode = 2
 theme_override_font_sizes/font_size = 9
-text = "Chạy Ads thuê (+$70-105 | -65 EN)"
+text = "Chạy quảng cáo thuê (+1,8-2,6tr | -65 TL)"
 
 [node name="BottomRightBar" type="HBoxContainer" parent="Root"]
 layout_mode = 1
@@ -147,7 +147,7 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -346.0
+offset_left = -352.0
 offset_top = -38.0
 offset_right = -8.0
 offset_bottom = -8.0
@@ -158,19 +158,19 @@ theme_override_constants/separation = 6
 alignment = 2
 
 [node name="FreelanceButton" type="Button" parent="Root/BottomRightBar"]
-custom_minimum_size = Vector2(106, 30)
+custom_minimum_size = Vector2(110, 30)
 layout_mode = 2
 theme_override_font_sizes/font_size = 10
-text = "Làm thuê (+$$)"
+text = "Làm thuê (+Tiền)"
 
 [node name="DashboardButton" type="Button" parent="Root/BottomRightBar"]
-custom_minimum_size = Vector2(120, 30)
+custom_minimum_size = Vector2(116, 30)
 layout_mode = 2
 theme_override_font_sizes/font_size = 10
-text = "Điều hành (Laptop)"
+text = "Bàn điều hành"
 
 [node name="NextDayButton" type="Button" parent="Root/BottomRightBar"]
-custom_minimum_size = Vector2(100, 30)
+custom_minimum_size = Vector2(104, 30)
 layout_mode = 2
 theme_override_font_sizes/font_size = 10
 text = "Kết thúc ngày"

@@ -70,14 +70,14 @@ func show_report(data: Dictionary) -> void:
 	var comp_mode: String = str(data.get("competitor_mode", "normal"))
 	var comp_str: String = "Bình thường"
 	if comp_mode == "price_war":
-		comp_str = "PHÁ GIÁ ($%.1f)" % float(data.get("competitor_price", 28.0))
+		comp_str = "PHÁ GIÁ (%s)" % EconomyEngine.format_vnd(float(data.get("competitor_price", 700000.0)), true)
 	elif comp_mode == "ad_bidding_war":
-		comp_str = "ĐẤU THẦU ADS"
+		comp_str = "ĐẤU THẦU ĐÈ KÊNH"
 	market_tag_label.text = "Sức mua: %.0f%% | Đối thủ: %s" % [
 		float(data.get("market_demand", 1.0)) * 100.0, comp_str
 	]
 
-	# --- Left Column: 4-Stage Ad Funnel + Returns ---
+	# --- Cột trái: Phễu quảng cáo & bán hàng ---
 	var ad_spend: float = float(data.get("ad_spend", 0.0))
 	var wasted_ad: float = float(data.get("wasted_ad_spend", 0.0))
 	var eff_cpm: float = float(data.get("effective_cpm", 0.0))
@@ -93,18 +93,19 @@ func show_report(data: Dictionary) -> void:
 	var return_loss: float = float(data.get("return_operating_loss", 0.0))
 	var completed: int = int(data.get("completed_orders", 0))
 
-	var waste_note: String = (" (Đốt phí: $%.0f)" % wasted_ad) if wasted_ad >= 1.0 else ""
-	stage1_label.text = "1. Tiền Ads đã đốt: $%.0f%s" % [ad_spend, waste_note]
-	stage2_label.text = "2. Tiếp cận (CPM $%.2f): %d lượt" % [eff_cpm, impressions]
-	stage3_label.text = "3. Vào xem (CTR %.2f%%): %d lượt (Tươi: %.0f%%)" % [eff_ctr, total_visits, fatigue_pct]
+	var waste_note: String = (" (Lãng phí: %s)" % EconomyEngine.format_vnd(wasted_ad, true)) if wasted_ad >= 50000.0 else ""
+	stage1_label.text = "1. Tiền quảng cáo: %s%s" % [EconomyEngine.format_vnd(ad_spend, true), waste_note]
+	stage2_label.text = "2. Tiếp cận (%s/1.000 lượt): %d lượt" % [EconomyEngine.format_vnd(eff_cpm, true), impressions]
+	stage3_label.text = "3. Ghé xem (Tỷ lệ bấm %.2f%%): %d lượt (Tươi: %.0f%%)" % [eff_ctr, total_visits, fatigue_pct]
 
 	var stockout_note: String = (" | Cháy kho: -%d" % stockout) if (uses_inv and stockout > 0) else ""
 	var unit_word: String = "đơn" if uses_inv else "HĐ"
-	stage4_label.text = "4. Chốt %s (CR %.1f%%): %d %s%s" % [unit_word, eff_cvr, fulfilled, unit_word, stockout_note]
-	stage5_label.text = "5. Hoàn / Hủy (%.1f%%): %d %s (-$%.1f phí)" % [return_rate, returned, unit_word, return_loss]
+	stage4_label.text = "4. Chốt %s (Tỷ lệ mua %.1f%%): %d %s%s" % [unit_word, eff_cvr, fulfilled, unit_word, stockout_note]
+	stage5_label.text = "5. Hoàn / Hủy (%.1f%%): %d %s (-%s phí)" % [
+		return_rate, returned, unit_word, EconomyEngine.format_vnd(return_loss, true)
+	]
 	orders_final_label.text = "=> HOÀN THÀNH: %d %s" % [completed, unit_word]
 
-	# Color-code severe funnel issues for rapid diagnosis
 	stage3_label.add_theme_color_override(
 		"font_color", Color("#f87171") if (ad_spend > 0.0 and fatigue_pct < 70.0) else Color("#e2e8f0")
 	)
@@ -112,7 +113,7 @@ func show_report(data: Dictionary) -> void:
 		"font_color", Color("#f87171") if return_rate >= 16.0 else Color("#cbd5e1")
 	)
 
-	# --- Right Column: P&L & Cashflow ---
+	# --- Cột phải: Dòng tiền & Lời/Lỗ ---
 	var revenue: float = float(data.get("gross_revenue", 0.0))
 	var freelance: float = float(data.get("freelance_income", 0.0))
 	var cogs: float = float(data.get("cogs", 0.0))
@@ -126,22 +127,21 @@ func show_report(data: Dictionary) -> void:
 	var stock_theft_val: float = float(data.get("stock_theft_value", 0.0))
 	var net_profit: float = float(data.get("net_profit", 0.0))
 
-	var freelance_note: String = (" (+$%.0f làm thuê)" % freelance) if freelance > 0.0 else ""
-	revenue_label.text = "Doanh thu bán hàng: +$%.1f%s" % [revenue, freelance_note]
-	cogs_label.text = "Giá vốn hàng bán: -$%.1f" % cogs
-	ads_expense_label.text = "Chi phí Ads & Hoàn hàng: -$%.1f" % (ad_spend + return_loss)
-	fixed_expense_label.text = "Cố định + Lương + Lãi vay: -$%.1f" % fixed_total
+	var freelance_note: String = (" (+%s làm thuê)" % EconomyEngine.format_vnd(freelance, true)) if freelance > 0.0 else ""
+	revenue_label.text = "Doanh thu bán hàng: +%s%s" % [EconomyEngine.format_vnd(revenue, true), freelance_note]
+	cogs_label.text = "Giá vốn hàng bán: -%s" % EconomyEngine.format_vnd(cogs, true)
+	ads_expense_label.text = "Quảng cáo & Hoàn đơn: -%s" % EconomyEngine.format_vnd(ad_spend + return_loss, true)
+	fixed_expense_label.text = "Cố định + Lương + Lãi vay: -%s" % EconomyEngine.format_vnd(fixed_total, true)
 
 	if cash_stolen > 0.0 or units_stolen > 0:
 		theft_label.visible = true
-		theft_label.text = "Thất thoát nội bộ: -$%.1f tiền & -%d SP ($%.0f)!" % [
-			cash_stolen, units_stolen, stock_theft_val
+		theft_label.text = "Thất thoát nội bộ: -%s tiền & -%d SP (%s)!" % [
+			EconomyEngine.format_vnd(cash_stolen, true), units_stolen, EconomyEngine.format_vnd(stock_theft_val, true)
 		]
 	else:
 		theft_label.visible = false
 
-	var profit_prefix: String = "+" if net_profit >= 0.0 else "-"
-	net_profit_label.text = "LÃI / LỖ THỰC TẾ: %s$%.1f" % [profit_prefix, absf(net_profit)]
+	net_profit_label.text = "LỜI / LỖ THỰC TẾ: %s" % EconomyEngine.format_vnd_signed(net_profit)
 	net_profit_label.add_theme_color_override(
 		"font_color", Color("#4ade80") if net_profit >= 0.0 else Color("#f87171")
 	)
@@ -149,19 +149,21 @@ func show_report(data: Dictionary) -> void:
 	var rep_delta: float = float(data.get("reputation_change", 0.0))
 	var rep_sign: String = "+" if rep_delta >= 0.0 else ""
 	var stock_txt: String = (
-		"Kho: %d SP ($%.0f)" % [int(data.get("inventory_units", 0)), float(data.get("inventory_value", 0.0))]
+		"Kho: %d SP (%s)" % [
+			int(data.get("inventory_units", 0)),
+			EconomyEngine.format_vnd(float(data.get("inventory_value", 0.0)), true)
+		]
 		if uses_inv
 		else "Dịch vụ (0 tồn kho)"
 	)
-	balance_label.text = "Tiền mặt: $%.0f | %s | Uy tín: %.0f (%s%.1f)" % [
-		float(data.get("ending_cash", 0.0)),
+	balance_label.text = "Tiền mặt: %s | %s | Uy tín: %.0f (%s%.1f)" % [
+		EconomyEngine.format_vnd(float(data.get("ending_cash", 0.0)), true),
 		stock_txt,
 		float(data.get("brand_reputation", 50.0)),
 		rep_sign,
 		rep_delta,
 	]
 
-	# --- Concise Diagnostic Analysis ("Phân tích tình hình") ---
 	analysis_label.text = "Phân tích tình hình: %s" % _pick_primary_analysis(data)
 
 	if _is_bankrupt_report:
@@ -176,13 +178,12 @@ func show_report(data: Dictionary) -> void:
 
 func _pick_primary_analysis(data: Dictionary) -> String:
 	if bool(data.get("is_bankrupt", false)):
-		return "Doanh nghiệp đã vỡ nợ dòng tiền! Lần sau hãy kiểm soát Burn Rate, cắt Ads khi cháy và kiểm kê kho sớm."
+		return "Doanh nghiệp đã vỡ nợ dòng tiền! Lần sau hãy kiểm soát chi phí cố định, cắt quảng cáo khi cháy và kiểm kê kho sớm."
 
 	var hints_raw: Variant = data.get("diagnostic_hints", [])
 	if hints_raw is Array:
 		var hints: Array = hints_raw as Array
 		if not hints.is_empty():
-			# Show the top 1-2 highest-priority diagnostic lines concisely
 			var first: String = str(hints[0])
 			if hints.size() >= 2:
 				return "%s | %s" % [first, str(hints[1])]
@@ -190,7 +191,7 @@ func _pick_primary_analysis(data: Dictionary) -> String:
 
 	var eff_ctr: float = float(data.get("effective_ctr", 0.0))
 	if float(data.get("ad_spend", 0.0)) > 0.0 and eff_ctr < 1.5:
-		return "CTR quá thấp (%.2f%%), hãy kiểm tra lại mẫu Ads hoặc nhân sự Marketing." % eff_ctr
+		return "Tỷ lệ bấm quảng cáo quá thấp (%.2f%%), hãy kiểm tra lại mẫu quảng cáo hoặc nhân sự Tiếp thị." % eff_ctr
 	return "Hoạt động trong ngày khá ổn định. Hãy chú ý tồn kho và biến động đối thủ ngày mai."
 
 

@@ -1,7 +1,7 @@
 class_name BusinessDashboard
 extends Control
-## 4-Tab Mobile Business Management Dashboard (640x360 with Safe Area support).
-## Tab 1: Kinh doanh & Giá (incl. 3 Business Models) | Tab 2: Marketing & Ads | Tab 3: Nhân sự (HR) | Tab 4: Tài chính & Vay.
+## Bảng điều hành doanh nghiệp 4 Tab chuẩn Mobile (640x360, hỗ trợ Safe Area tai thỏ).
+## Tab 1: Kinh doanh & Giá | Tab 2: Quảng cáo | Tab 3: Nhân sự | Tab 4: Tài chính & Vay.
 
 signal closed()
 
@@ -14,7 +14,7 @@ var _updating_sliders: bool = false
 @onready var close_btn: Button = $WindowPanel/MainVBox/HeaderBar/CloseButton
 @onready var tabs: TabContainer = $WindowPanel/MainVBox/Tabs
 
-# --- Tab 1: Business Models, Pricing & Inventory ---
+# --- Tab 1: Kinh doanh & Giá ---
 @onready var model_ecom_btn: Button = $"WindowPanel/MainVBox/Tabs/Kinh doanh & Giá/VBox/ModelRow/ModelEcomBtn"
 @onready var model_agency_btn: Button = $"WindowPanel/MainVBox/Tabs/Kinh doanh & Giá/VBox/ModelRow/ModelAgencyBtn"
 @onready var model_fnb_btn: Button = $"WindowPanel/MainVBox/Tabs/Kinh doanh & Giá/VBox/ModelRow/ModelFnbBtn"
@@ -34,29 +34,29 @@ var _updating_sliders: bool = false
 @onready var upgrade_quality_btn: Button = $"WindowPanel/MainVBox/Tabs/Kinh doanh & Giá/VBox/UpgradeRow/UpgradeQualityBtn"
 @onready var upgrade_tier_btn: Button = $"WindowPanel/MainVBox/Tabs/Kinh doanh & Giá/VBox/UpgradeRow/UpgradeTierBtn"
 
-# --- Tab 2: Marketing & Ads ---
-@onready var ch_social_btn: Button = $"WindowPanel/MainVBox/Tabs/Marketing & Ads/VBox/ChannelRow/ChSocialBtn"
-@onready var ch_video_btn: Button = $"WindowPanel/MainVBox/Tabs/Marketing & Ads/VBox/ChannelRow/ChVideoBtn"
-@onready var ch_search_btn: Button = $"WindowPanel/MainVBox/Tabs/Marketing & Ads/VBox/ChannelRow/ChSearchBtn"
-@onready var channel_desc_label: Label = $"WindowPanel/MainVBox/Tabs/Marketing & Ads/VBox/ChannelDescLabel"
-@onready var ad_budget_label: Label = $"WindowPanel/MainVBox/Tabs/Marketing & Ads/VBox/AdBudgetLabel"
-@onready var ad_budget_slider: HSlider = $"WindowPanel/MainVBox/Tabs/Marketing & Ads/VBox/AdSliderRow/AdBudgetSlider"
-@onready var ad_off_btn: Button = $"WindowPanel/MainVBox/Tabs/Marketing & Ads/VBox/AdSliderRow/AdOffBtn"
-@onready var ad_minus_btn: Button = $"WindowPanel/MainVBox/Tabs/Marketing & Ads/VBox/AdSliderRow/AdMinusBtn"
-@onready var ad_plus_btn: Button = $"WindowPanel/MainVBox/Tabs/Marketing & Ads/VBox/AdSliderRow/AdPlusBtn"
-@onready var fatigue_status_label: Label = $"WindowPanel/MainVBox/Tabs/Marketing & Ads/VBox/FatigueStatusLabel"
-@onready var mkt_staff_label: Label = $"WindowPanel/MainVBox/Tabs/Marketing & Ads/VBox/MktStaffLabel"
-@onready var refresh_diy_btn: Button = $"WindowPanel/MainVBox/Tabs/Marketing & Ads/VBox/CreativeRow/RefreshDiyBtn"
-@onready var refresh_pro_btn: Button = $"WindowPanel/MainVBox/Tabs/Marketing & Ads/VBox/CreativeRow/RefreshProBtn"
+# --- Tab 2: Quảng cáo ---
+@onready var ch_social_btn: Button = $"WindowPanel/MainVBox/Tabs/Quảng cáo/VBox/ChannelRow/ChSocialBtn"
+@onready var ch_video_btn: Button = $"WindowPanel/MainVBox/Tabs/Quảng cáo/VBox/ChannelRow/ChVideoBtn"
+@onready var ch_search_btn: Button = $"WindowPanel/MainVBox/Tabs/Quảng cáo/VBox/ChannelRow/ChSearchBtn"
+@onready var channel_desc_label: Label = $"WindowPanel/MainVBox/Tabs/Quảng cáo/VBox/ChannelDescLabel"
+@onready var ad_budget_label: Label = $"WindowPanel/MainVBox/Tabs/Quảng cáo/VBox/AdBudgetLabel"
+@onready var ad_budget_slider: HSlider = $"WindowPanel/MainVBox/Tabs/Quảng cáo/VBox/AdSliderRow/AdBudgetSlider"
+@onready var ad_off_btn: Button = $"WindowPanel/MainVBox/Tabs/Quảng cáo/VBox/AdSliderRow/AdOffBtn"
+@onready var ad_minus_btn: Button = $"WindowPanel/MainVBox/Tabs/Quảng cáo/VBox/AdSliderRow/AdMinusBtn"
+@onready var ad_plus_btn: Button = $"WindowPanel/MainVBox/Tabs/Quảng cáo/VBox/AdSliderRow/AdPlusBtn"
+@onready var fatigue_status_label: Label = $"WindowPanel/MainVBox/Tabs/Quảng cáo/VBox/FatigueStatusLabel"
+@onready var mkt_staff_label: Label = $"WindowPanel/MainVBox/Tabs/Quảng cáo/VBox/MktStaffLabel"
+@onready var refresh_diy_btn: Button = $"WindowPanel/MainVBox/Tabs/Quảng cáo/VBox/CreativeRow/RefreshDiyBtn"
+@onready var refresh_pro_btn: Button = $"WindowPanel/MainVBox/Tabs/Quảng cáo/VBox/CreativeRow/RefreshProBtn"
 
-# --- Tab 3: HR ---
-@onready var hr_summary_label: Label = $"WindowPanel/MainVBox/Tabs/Nhân sự (HR)/VBox/HRTopRow/HRSummaryLabel"
-@onready var audit_btn: Button = $"WindowPanel/MainVBox/Tabs/Nhân sự (HR)/VBox/HRTopRow/AuditBtn"
-@onready var refresh_cand_btn: Button = $"WindowPanel/MainVBox/Tabs/Nhân sự (HR)/VBox/HRTopRow/RefreshCandBtn"
-@onready var staff_list_vbox: VBoxContainer = $"WindowPanel/MainVBox/Tabs/Nhân sự (HR)/VBox/StaffListVBox"
-@onready var candidate_list_vbox: VBoxContainer = $"WindowPanel/MainVBox/Tabs/Nhân sự (HR)/VBox/CandidateListVBox"
+# --- Tab 3: Nhân sự ---
+@onready var hr_summary_label: Label = $"WindowPanel/MainVBox/Tabs/Nhân sự/VBox/HRTopRow/HRSummaryLabel"
+@onready var audit_btn: Button = $"WindowPanel/MainVBox/Tabs/Nhân sự/VBox/HRTopRow/AuditBtn"
+@onready var refresh_cand_btn: Button = $"WindowPanel/MainVBox/Tabs/Nhân sự/VBox/HRTopRow/RefreshCandBtn"
+@onready var staff_list_vbox: VBoxContainer = $"WindowPanel/MainVBox/Tabs/Nhân sự/VBox/StaffListVBox"
+@onready var candidate_list_vbox: VBoxContainer = $"WindowPanel/MainVBox/Tabs/Nhân sự/VBox/CandidateListVBox"
 
-# --- Tab 4: Finance & Loans ---
+# --- Tab 4: Tài chính & Vay ---
 @onready var finance_summary_label: Label = $"WindowPanel/MainVBox/Tabs/Tài chính & Vay/VBox/FinanceSummaryLabel"
 @onready var burn_rate_label: Label = $"WindowPanel/MainVBox/Tabs/Tài chính & Vay/VBox/BurnRateLabel"
 @onready var loan_status_label: Label = $"WindowPanel/MainVBox/Tabs/Tài chính & Vay/VBox/LoanStatusLabel"
@@ -100,14 +100,14 @@ func _apply_safe_area() -> void:
 func _connect_controls() -> void:
 	close_btn.pressed.connect(func() -> void: closed.emit())
 
-	# Tab 1: Business Models & Pricing
+	# Tab 1: Kinh doanh & Giá
 	model_ecom_btn.pressed.connect(func() -> void: _on_select_business_model("ecommerce_retail"))
 	model_agency_btn.pressed.connect(func() -> void: _on_select_business_model("agency_software"))
 	model_fnb_btn.pressed.connect(func() -> void: _on_select_business_model("fnb_physical"))
 
 	price_slider.value_changed.connect(_on_price_slider_changed)
-	price_minus_btn.pressed.connect(func() -> void: EconomyEngine.set_selling_price(EconomyEngine.selling_price - 2.0))
-	price_plus_btn.pressed.connect(func() -> void: EconomyEngine.set_selling_price(EconomyEngine.selling_price + 2.0))
+	price_minus_btn.pressed.connect(func() -> void: EconomyEngine.set_selling_price(EconomyEngine.selling_price - 50000.0))
+	price_plus_btn.pressed.connect(func() -> void: EconomyEngine.set_selling_price(EconomyEngine.selling_price + 50000.0))
 
 	sup_budget_btn.pressed.connect(func() -> void: _select_supplier("budget"))
 	sup_standard_btn.pressed.connect(func() -> void: _select_supplier("standard"))
@@ -121,29 +121,29 @@ func _connect_controls() -> void:
 	upgrade_quality_btn.pressed.connect(_on_upgrade_quality_pressed)
 	upgrade_tier_btn.pressed.connect(_on_upgrade_tier_pressed)
 
-	# Tab 2: Marketing & Ads
+	# Tab 2: Quảng cáo
 	ch_social_btn.pressed.connect(func() -> void: _select_ad_channel("social_feed"))
 	ch_video_btn.pressed.connect(func() -> void: _select_ad_channel("short_video"))
 	ch_search_btn.pressed.connect(func() -> void: _select_ad_channel("search_ads"))
 
 	ad_budget_slider.value_changed.connect(_on_ad_budget_slider_changed)
 	ad_off_btn.pressed.connect(func() -> void: EconomyEngine.set_daily_ad_budget(0.0))
-	ad_minus_btn.pressed.connect(func() -> void: EconomyEngine.set_daily_ad_budget(EconomyEngine.daily_ad_budget - 10.0))
-	ad_plus_btn.pressed.connect(func() -> void: EconomyEngine.set_daily_ad_budget(EconomyEngine.daily_ad_budget + 10.0))
+	ad_minus_btn.pressed.connect(func() -> void: EconomyEngine.set_daily_ad_budget(EconomyEngine.daily_ad_budget - 250000.0))
+	ad_plus_btn.pressed.connect(func() -> void: EconomyEngine.set_daily_ad_budget(EconomyEngine.daily_ad_budget + 250000.0))
 
 	refresh_diy_btn.pressed.connect(func() -> void: _on_refresh_creative("diy"))
 	refresh_pro_btn.pressed.connect(func() -> void: _on_refresh_creative("pro"))
 
-	# Tab 3: HR
+	# Tab 3: Nhân sự
 	audit_btn.pressed.connect(_on_audit_pressed)
 	refresh_cand_btn.pressed.connect(_on_refresh_candidates_pressed)
 
-	# Tab 4: Finance & Loans
-	borrow_100_btn.pressed.connect(func() -> void: _do_loan(100.0))
-	borrow_250_btn.pressed.connect(func() -> void: _do_loan(250.0))
-	borrow_500_btn.pressed.connect(func() -> void: _do_loan(500.0))
-	repay_100_btn.pressed.connect(func() -> void: _do_repay(100.0))
-	repay_250_btn.pressed.connect(func() -> void: _do_repay(250.0))
+	# Tab 4: Tài chính & Vay
+	borrow_100_btn.pressed.connect(func() -> void: _do_loan(2500000.0))
+	borrow_250_btn.pressed.connect(func() -> void: _do_loan(6000000.0))
+	borrow_500_btn.pressed.connect(func() -> void: _do_loan(12500000.0))
+	repay_100_btn.pressed.connect(func() -> void: _do_repay(2500000.0))
+	repay_250_btn.pressed.connect(func() -> void: _do_repay(6000000.0))
 	repay_all_btn.pressed.connect(func() -> void: _do_repay(EconomyEngine.loan_balance))
 	liquidate_10_btn.pressed.connect(func() -> void: _do_liquidate(10))
 	liquidate_all_btn.pressed.connect(func() -> void: _do_liquidate(EconomyEngine.inventory_units))
@@ -163,8 +163,8 @@ func refresh_ui() -> void:
 	if header_cash_label == null:
 		return
 
-	header_cash_label.text = "Tiền mặt: $%.0f  |  EN: %d%%" % [
-		EconomyEngine.cash, int(roundf(EconomyEngine.player_energy))
+	header_cash_label.text = "Tiền mặt: %s  |  Thể lực: %d%%" % [
+		EconomyEngine.format_vnd(EconomyEngine.cash), int(roundf(EconomyEngine.player_energy))
 	]
 	header_cash_label.add_theme_color_override(
 		"font_color", Color("#f87171") if EconomyEngine.cash < 0.0 else Color("#4ade80")
@@ -177,14 +177,13 @@ func refresh_ui() -> void:
 
 
 # ==============================================================================
-# TAB 1: BUSINESS, PRICING, INVENTORY & UPGRADES
+# TAB 1: KINH DOANH & GIÁ
 # ==============================================================================
 
 func _refresh_tab_business() -> void:
 	var model: Dictionary = EconomyEngine.get_current_model_info()
 	var uses_inv: bool = bool(model["uses_inventory"])
 
-	# Update 3 business model switcher buttons
 	_update_model_button(model_ecom_btn, "ecommerce_retail")
 	_update_model_button(model_agency_btn, "agency_software")
 	_update_model_button(model_fnb_btn, "fnb_physical")
@@ -200,27 +199,27 @@ func _refresh_tab_business() -> void:
 	var margin: float = EconomyEngine.selling_price - unit_cogs
 	var comp_warn: String = ""
 	if EconomyEngine.competitor_mode == "price_war":
-		comp_warn = " [ĐỐI THỦ PHÁ GIÁ: $%.1f!]" % EconomyEngine.competitor_price
+		comp_warn = " [ĐỐI THỦ PHÁ GIÁ: %s!]" % EconomyEngine.format_vnd(EconomyEngine.competitor_price, true)
 
 	var price_word: String = "Giá bán" if uses_inv else "Giá hợp đồng"
-	price_info_label.text = "%s: $%.1f  |  TB Thị trường: $%.1f  |  Lãi gộp: $%.1f%s" % [
+	price_info_label.text = "%s: %s  |  TB Thị trường: %s  |  Lãi gộp: %s%s" % [
 		price_word,
-		EconomyEngine.selling_price,
-		EconomyEngine.market_reference_price,
-		margin,
+		EconomyEngine.format_vnd(EconomyEngine.selling_price, true),
+		EconomyEngine.format_vnd(EconomyEngine.market_reference_price, true),
+		EconomyEngine.format_vnd(margin, true),
 		comp_warn,
 	]
 
 	if uses_inv:
-		stock_info_label.text = "Tồn kho: %d/%d SP  |  Giá vốn BQ: $%.1f  |  Chất lượng SP: %.0f/100 (R&D Cấp %d/5)" % [
+		stock_info_label.text = "Tồn kho: %d/%d SP  |  Giá vốn BQ: %s  |  Chất lượng SP: %.0f/100 (Cải tiến Cấp %d/5)" % [
 			EconomyEngine.inventory_units,
 			EconomyEngine.storage_capacity,
-			EconomyEngine.inventory_avg_cost,
+			EconomyEngine.format_vnd(EconomyEngine.inventory_avg_cost, true),
 			EconomyEngine.product_quality,
 			EconomyEngine.quality_rd_level,
 		]
 	else:
-		stock_info_label.text = "Mô hình Dịch vụ Agency KHÔNG cần tồn kho! Chất lượng dịch vụ: %.0f/100 (R&D Cấp %d/5) — Phụ thuộc nặng Nhân sự." % [
+		stock_info_label.text = "Mô hình Dịch vụ KHÔNG cần tồn kho! Chất lượng dịch vụ: %.0f/100 (Cấp %d/5) — Phụ thuộc nặng Nhân sự." % [
 			EconomyEngine.product_quality,
 			EconomyEngine.quality_rd_level,
 		]
@@ -245,7 +244,7 @@ func _refresh_tab_business() -> void:
 		buy_confirm_btn.text = "Không cần nhập kho (Dịch vụ)"
 		buy_confirm_btn.disabled = true
 	else:
-		buy_confirm_btn.text = "Nhập %d SP ($%.0f)" % [_selected_buy_qty, order_cost]
+		buy_confirm_btn.text = "Nhập %d SP (%s)" % [_selected_buy_qty, EconomyEngine.format_vnd(order_cost, true)]
 		buy_confirm_btn.disabled = (
 			EconomyEngine.cash < order_cost
 			or EconomyEngine.inventory_units + _selected_buy_qty > EconomyEngine.storage_capacity
@@ -256,14 +255,16 @@ func _refresh_tab_business() -> void:
 		upgrade_quality_btn.disabled = true
 	else:
 		var q_cost: float = EconomyEngine.get_quality_upgrade_cost()
-		upgrade_quality_btn.text = "Nâng Chất lượng +8 ($%.0f)" % q_cost
+		upgrade_quality_btn.text = "Nâng Chất lượng +8 (%s)" % EconomyEngine.format_vnd(q_cost, true)
 		upgrade_quality_btn.disabled = (EconomyEngine.cash < q_cost)
 
 	var next_tier: int = EconomyEngine.business_tier + 1
 	if EconomyEngine.BUSINESS_TIERS.has(next_tier):
 		var tier_info: Dictionary = EconomyEngine.BUSINESS_TIERS[next_tier] as Dictionary
 		var t_cost: float = float(tier_info["upgrade_cost"])
-		upgrade_tier_btn.text = "Mở rộng: %s ($%.0f)" % [str(tier_info["name"]), t_cost]
+		upgrade_tier_btn.text = "Mở rộng: %s (%s)" % [
+			str(tier_info["name"]), EconomyEngine.format_vnd(t_cost, true)
+		]
 		upgrade_tier_btn.disabled = (EconomyEngine.cash < t_cost)
 	else:
 		upgrade_tier_btn.text = "Mặt bằng: Quy mô tối đa"
@@ -279,9 +280,9 @@ func _update_model_button(btn: Button, model_id: String) -> void:
 	if is_current:
 		btn.text = "* %s *" % short_name
 	elif unlocked:
-		btn.text = "%s ($%.0f)" % [short_name, float(info["switch_fee"])]
+		btn.text = "%s (%s)" % [short_name, EconomyEngine.format_vnd(float(info["switch_fee"]), true)]
 	else:
-		btn.text = "Mở %s ($%.0f)" % [short_name, float(info["unlock_cost"])]
+		btn.text = "Mở %s (%s)" % [short_name, EconomyEngine.format_vnd(float(info["unlock_cost"]), true)]
 
 	_highlight_selected(btn, is_current)
 
@@ -327,7 +328,7 @@ func _on_upgrade_tier_pressed() -> void:
 
 
 # ==============================================================================
-# TAB 2: MARKETING & ADS FUNNEL
+# TAB 2: QUẢNG CÁO
 # ==============================================================================
 
 func _refresh_tab_marketing() -> void:
@@ -340,20 +341,20 @@ func _refresh_tab_marketing() -> void:
 	_highlight_selected(ch_search_btn, EconomyEngine.ad_channel == "search_ads")
 
 	var ch: Dictionary = EconomyEngine.AD_CHANNELS[EconomyEngine.ad_channel] as Dictionary
-	var cpm_note: String = "BÃO GIÁ CPM!" if EconomyEngine.today_is_ad_spike else "CPM bình thường"
+	var cpm_note: String = "BÃO GIÁ THẦU!" if EconomyEngine.today_is_ad_spike else "Giá thầu bình thường"
 	if EconomyEngine.competitor_mode == "ad_bidding_war":
 		cpm_note = "ĐỐI THỦ ĐẤU THẦU ĐÈ KÊNH!"
-	channel_desc_label.text = "%s — CPM gốc: $%.1f | CTR gốc: %.1f%% | Bão hòa sau %.0f ngày | %s" % [
+	channel_desc_label.text = "%s — Giá/1.000 lượt: %s | Tỷ lệ bấm gốc: %.1f%% | Bão hòa sau %.0f ngày | %s" % [
 		str(ch["name"]),
-		float(ch["base_cpm"]),
+		EconomyEngine.format_vnd(float(ch["base_cpm"]), true),
 		float(ch["base_ctr"]) * 100.0,
 		float(ch["fatigue_days"]),
 		cpm_note,
 	]
 
 	var preview: Dictionary = EconomyEngine.estimate_daily_traffic_preview()
-	ad_budget_label.text = "Ngân sách Ads/ngày: $%.0f  |  Dự kiến truy cập: ~%d lượt  |  Dự kiến chốt: ~%d đơn" % [
-		EconomyEngine.daily_ad_budget,
+	ad_budget_label.text = "Ngân sách quảng cáo/ngày: %s  |  Dự kiến ghé xem: ~%d lượt  |  Dự kiến chốt: ~%d" % [
+		EconomyEngine.format_vnd(EconomyEngine.daily_ad_budget),
 		int(preview["expected_visits"]),
 		int(preview["expected_orders"]),
 	]
@@ -377,7 +378,7 @@ func _refresh_tab_marketing() -> void:
 	var hr_mkt: Dictionary = HRManager.get_marketing_performance()
 	if bool(hr_mkt["has_marketing_staff"]):
 		var waste_pct: float = float(hr_mkt["ad_waste_ratio"]) * 100.0
-		mkt_staff_label.text = "Team Marketing (%d NV): Hệ số CTR x%.2f | Kháng bão hòa x%.2f | Lãng phí Ads: %.0f%%" % [
+		mkt_staff_label.text = "Đội Tiếp thị (%d NV): Hệ số bấm x%.2f | Kháng bão hòa x%.2f | Lãng phí ngân sách: %.0f%%" % [
 			int(hr_mkt["staff_count"]),
 			float(hr_mkt["ctr_multiplier"]),
 			float(hr_mkt["fatigue_resistance"]),
@@ -387,13 +388,13 @@ func _refresh_tab_marketing() -> void:
 			"font_color", Color("#f87171") if waste_pct > 5.0 else Color("#93c5fd")
 		)
 	else:
-		mkt_staff_label.text = "Chưa có NV Marketing (Chủ shop tự chạy cơ bản: CTR x1.00, không lãng phí)."
+		mkt_staff_label.text = "Chưa có nhân sự Tiếp thị (Chủ cửa hàng tự chạy cơ bản: hiệu suất x1,00, không lãng phí)."
 		mkt_staff_label.add_theme_color_override("font_color", Color("#cbd5e1"))
 
-	var pro_cost: float = 40.0 if bool(hr_mkt["has_marketing_staff"]) else 65.0
-	refresh_diy_btn.text = "Đổi Ads Tự làm ($10 | -25 EN)"
-	refresh_diy_btn.disabled = (EconomyEngine.cash < 10.0 or EconomyEngine.player_energy < 25.0)
-	refresh_pro_btn.text = "Đổi Ads Pro ($%.0f | -10 EN)" % pro_cost
+	var pro_cost: float = 1000000.0 if bool(hr_mkt["has_marketing_staff"]) else 1600000.0
+	refresh_diy_btn.text = "Đổi mẫu Tự quay (250k | -25 TL)"
+	refresh_diy_btn.disabled = (EconomyEngine.cash < 250000.0 or EconomyEngine.player_energy < 25.0)
+	refresh_pro_btn.text = "Đổi mẫu Chuyên nghiệp (%s | -10 TL)" % EconomyEngine.format_vnd(pro_cost, true)
 	refresh_pro_btn.disabled = (EconomyEngine.cash < pro_cost or EconomyEngine.player_energy < 10.0)
 
 
@@ -416,21 +417,20 @@ func _on_refresh_creative(tier: String) -> void:
 
 
 # ==============================================================================
-# TAB 3: HUMAN RESOURCES (STAFF, HIDDEN HONESTY AUDIT, RECRUITMENT)
+# TAB 3: NHÂN SỰ
 # ==============================================================================
 
 func _refresh_tab_hr() -> void:
-	hr_summary_label.text = "Nhân sự: %d/%d  |  Quỹ lương: $%.0f/ngày" % [
+	hr_summary_label.text = "Nhân sự: %d/%d  |  Quỹ lương: %s/ngày" % [
 		HRManager.get_employee_count(),
 		EconomyEngine.max_employees,
-		HRManager.get_total_daily_payroll(),
+		EconomyEngine.format_vnd(HRManager.get_total_daily_payroll(), true),
 	]
-	audit_btn.text = "Kiểm kê/Kiểm toán ($%.0f)" % HRManager.AUDIT_COST
+	audit_btn.text = "Kiểm kê/Kiểm toán (%s)" % EconomyEngine.format_vnd(HRManager.AUDIT_COST, true)
 	audit_btn.disabled = (HRManager.get_employee_count() == 0 or EconomyEngine.cash < HRManager.AUDIT_COST)
-	refresh_cand_btn.text = "Tìm ứng viên ($%.0f)" % HRManager.RECRUIT_REFRESH_COST
+	refresh_cand_btn.text = "Tìm ứng viên (%s)" % EconomyEngine.format_vnd(HRManager.RECRUIT_REFRESH_COST, true)
 	refresh_cand_btn.disabled = (EconomyEngine.cash < HRManager.RECRUIT_REFRESH_COST)
 
-	# Rebuild current staff list
 	_clear_children(staff_list_vbox)
 	var staff_list: Array[Dictionary] = HRManager.get_employees_public_list()
 	if staff_list.is_empty():
@@ -443,7 +443,6 @@ func _refresh_tab_hr() -> void:
 		for emp_info: Dictionary in staff_list:
 			staff_list_vbox.add_child(_create_employee_card(emp_info))
 
-	# Rebuild candidate pool
 	_clear_children(candidate_list_vbox)
 	var cand_list: Array[Dictionary] = HRManager.get_candidates_public_list()
 	if cand_list.is_empty():
@@ -476,10 +475,10 @@ func _create_employee_card(info: Dictionary) -> PanelContainer:
 
 	var top_lbl: Label = Label.new()
 	top_lbl.add_theme_font_size_override("font_size", 9)
-	top_lbl.text = "%s (%s) — Lương: $%.0f/ngày | KN: %d | ST: %d | Tinh thần: %d | Trung thực: %s" % [
+	top_lbl.text = "%s (%s) — Lương: %s/ngày | KN: %d | ST: %d | Tinh thần: %d | Trung thực: %s" % [
 		str(info["name"]),
 		str(info["role_display"]),
-		cur_salary,
+		EconomyEngine.format_vnd(cur_salary, true),
 		int(info["skill"]),
 		int(info["creativity"]),
 		int(morale),
@@ -498,17 +497,17 @@ func _create_employee_card(info: Dictionary) -> PanelContainer:
 	btn_row.add_theme_constant_override("separation", 4)
 	vbox.add_child(btn_row)
 
-	var raise_btn: Button = _make_small_btn("+$5 Lương", Color("#1e40af"))
+	var raise_btn: Button = _make_small_btn("+100k Lương", Color("#1e40af"))
 	raise_btn.pressed.connect(func() -> void:
-		_emit_result_toast(HRManager.adjust_salary(emp_id, cur_salary + 5.0))
+		_emit_result_toast(HRManager.adjust_salary(emp_id, cur_salary + 100000.0))
 		refresh_ui()
 	)
 	btn_row.add_child(raise_btn)
 
-	var bonus_btn: Button = _make_small_btn("Thưởng $25", Color("#15803d"))
-	bonus_btn.disabled = (EconomyEngine.cash < 25.0)
+	var bonus_btn: Button = _make_small_btn("Thưởng 600k", Color("#15803d"))
+	bonus_btn.disabled = (EconomyEngine.cash < 600000.0)
 	bonus_btn.pressed.connect(func() -> void:
-		_emit_result_toast(HRManager.give_bonus(emp_id, 25.0))
+		_emit_result_toast(HRManager.give_bonus(emp_id, 600000.0))
 		refresh_ui()
 	)
 	btn_row.add_child(bonus_btn)
@@ -541,24 +540,24 @@ func _create_candidate_card(info: Dictionary) -> PanelContainer:
 
 	var cand_id: String = str(info["id"])
 	var daily_sal: float = float(info["daily_salary"])
-	var sign_fee: float = snappedf(daily_sal * 0.5, 1.0)
+	var sign_fee: float = snappedf(daily_sal * 0.5, 10000.0)
 
 	var lbl: Label = Label.new()
 	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lbl.add_theme_font_size_override("font_size", 9)
 	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lbl.text = "%s (%s) — KN: %d | ST: %d | Tính cách: %s | Lương: $%.0f/ngày | Trung thực: ??" % [
+	lbl.text = "%s (%s) — KN: %d | ST: %d | Tính cách: %s | Lương: %s/ngày | Trung thực: ??" % [
 		str(info["name"]),
 		str(info["role_display"]),
 		int(info["skill"]),
 		int(info["creativity"]),
 		str(info["trait"]),
-		daily_sal,
+		EconomyEngine.format_vnd(daily_sal, true),
 	]
 	hbox.add_child(lbl)
 
-	var hire_btn: Button = _make_small_btn("Tuyển ($%.0f)" % sign_fee, Color("#0f766e"))
-	hire_btn.custom_minimum_size = Vector2(88.0, 24.0)
+	var hire_btn: Button = _make_small_btn("Tuyển (%s)" % EconomyEngine.format_vnd(sign_fee, true), Color("#0f766e"))
+	hire_btn.custom_minimum_size = Vector2(92.0, 24.0)
 	hire_btn.disabled = (
 		HRManager.get_employee_count() >= EconomyEngine.max_employees
 		or EconomyEngine.cash < sign_fee
@@ -585,46 +584,49 @@ func _on_refresh_candidates_pressed() -> void:
 
 
 # ==============================================================================
-# TAB 4: FINANCE, BURN RATE, BANK LOANS & LIQUIDATION
+# TAB 4: TÀI CHÍNH & VAY
 # ==============================================================================
 
 func _refresh_tab_finance() -> void:
 	var inv_val: float = EconomyEngine.get_inventory_value()
 	var net_worth: float = EconomyEngine.get_net_worth()
 	var payroll: float = HRManager.get_total_daily_payroll()
-	var daily_interest: float = snappedf(EconomyEngine.loan_balance * EconomyEngine.loan_daily_interest_rate, 0.01)
+	var daily_interest: float = snappedf(EconomyEngine.loan_balance * EconomyEngine.loan_daily_interest_rate, 1000.0)
 	var burn_rate: float = EconomyEngine.get_fixed_daily_burn_rate()
 
-	finance_summary_label.text = "Tiền mặt: $%.2f  |  Giá trị tồn kho: $%.2f  |  Tài sản ròng: $%.2f" % [
-		EconomyEngine.cash, inv_val, net_worth
+	finance_summary_label.text = "Tiền mặt: %s  |  Tồn kho: %s  |  Tài sản ròng: %s" % [
+		EconomyEngine.format_vnd(EconomyEngine.cash, true),
+		EconomyEngine.format_vnd(inv_val, true),
+		EconomyEngine.format_vnd(net_worth, true),
 	]
 
 	burn_rate_label.text = (
-		"CHI PHÍ CỐ ĐỊNH MỖI NGÀY (BURN RATE): $%.2f/ngày\n"
-		+ "• Thuê mặt bằng: $%.1f  |  Điện nước: $%.1f  |  Lương NV: $%.0f  |  Lãi vay: $%.2f"
+		"CHI PHÍ CỐ ĐỊNH MỖI NGÀY: %s/ngày\n"
+		+ "• Thuê mặt bằng: %s  |  Điện nước: %s  |  Lương NV: %s  |  Lãi vay: %s"
 	) % [
-		burn_rate,
-		EconomyEngine.get_effective_daily_rent(),
-		EconomyEngine.get_effective_daily_utilities(),
-		payroll,
-		daily_interest,
+		EconomyEngine.format_vnd(burn_rate),
+		EconomyEngine.format_vnd(EconomyEngine.get_effective_daily_rent(), true),
+		EconomyEngine.format_vnd(EconomyEngine.get_effective_daily_utilities(), true),
+		EconomyEngine.format_vnd(payroll, true),
+		EconomyEngine.format_vnd(daily_interest, true),
 	]
 
-	loan_status_label.text = "Dư nợ vay hiện tại: $%.2f / $2,000  |  Lãi suất: %.0f%%/ngày ($%.2f/ngày)" % [
-		EconomyEngine.loan_balance,
+	loan_status_label.text = "Dư nợ vay hiện tại: %s / %s  |  Lãi suất: %.0f%%/ngày (%s/ngày)" % [
+		EconomyEngine.format_vnd(EconomyEngine.loan_balance),
+		EconomyEngine.format_vnd(EconomyEngine.MAX_LOAN_LIMIT, true),
 		EconomyEngine.loan_daily_interest_rate * 100.0,
-		daily_interest,
+		EconomyEngine.format_vnd(daily_interest, true),
 	]
 	loan_status_label.add_theme_color_override(
 		"font_color", Color("#f87171") if EconomyEngine.loan_balance > 0.0 else Color("#cbd5e1")
 	)
 
-	borrow_100_btn.disabled = (EconomyEngine.loan_balance + 100.0 > 2000.0)
-	borrow_250_btn.disabled = (EconomyEngine.loan_balance + 250.0 > 2000.0)
-	borrow_500_btn.disabled = (EconomyEngine.loan_balance + 500.0 > 2000.0)
+	borrow_100_btn.disabled = (EconomyEngine.loan_balance + 2500000.0 > EconomyEngine.MAX_LOAN_LIMIT)
+	borrow_250_btn.disabled = (EconomyEngine.loan_balance + 6000000.0 > EconomyEngine.MAX_LOAN_LIMIT)
+	borrow_500_btn.disabled = (EconomyEngine.loan_balance + 12500000.0 > EconomyEngine.MAX_LOAN_LIMIT)
 
-	repay_100_btn.disabled = (EconomyEngine.loan_balance <= 0.0 or EconomyEngine.cash < minf(100.0, EconomyEngine.loan_balance))
-	repay_250_btn.disabled = (EconomyEngine.loan_balance <= 0.0 or EconomyEngine.cash < minf(250.0, EconomyEngine.loan_balance))
+	repay_100_btn.disabled = (EconomyEngine.loan_balance <= 0.0 or EconomyEngine.cash < minf(2500000.0, EconomyEngine.loan_balance))
+	repay_250_btn.disabled = (EconomyEngine.loan_balance <= 0.0 or EconomyEngine.cash < minf(6000000.0, EconomyEngine.loan_balance))
 	repay_all_btn.disabled = (EconomyEngine.loan_balance <= 0.0 or EconomyEngine.cash < EconomyEngine.loan_balance)
 
 	liquidate_10_btn.disabled = (EconomyEngine.inventory_units <= 0)
@@ -647,7 +649,7 @@ func _do_liquidate(qty: int) -> void:
 
 
 # ==============================================================================
-# SHARED HELPERS & STYLING
+# HÀM HỖ TRỢ GIAO DIỆN
 # ==============================================================================
 
 func _emit_result_toast(res: Dictionary) -> void:

@@ -3,7 +3,7 @@ extends Node
 ## and JSON persistence to user://save.json.
 
 const SAVE_PATH: String = "user://save.json"
-const SAVE_VERSION: int = 1
+const SAVE_VERSION: int = 2 # v2: Tiền tệ VNĐ & 100% Tiếng Việt
 
 const START_HOUR: int = 8
 const END_HOUR: int = 22
@@ -289,6 +289,8 @@ func load_game() -> bool:
 		return false
 
 	var root: Dictionary = parsed_data as Dictionary
+	if int(root.get("save_version", 1)) < SAVE_VERSION:
+		return false
 
 	var gm_raw: Variant = root.get("game_manager", {})
 	if gm_raw is Dictionary:

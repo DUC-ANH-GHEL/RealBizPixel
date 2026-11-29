@@ -10,8 +10,8 @@ const WORKLOAD_LIGHT: int = 0
 const WORKLOAD_NORMAL: int = 1
 const WORKLOAD_CRUNCH: int = 2
 
-const AUDIT_COST: float = 40.0
-const RECRUIT_REFRESH_COST: float = 15.0
+const AUDIT_COST: float = 1000000.0
+const RECRUIT_REFRESH_COST: float = 350000.0
 
 const FIRST_NAMES: Array[String] = [
 	"Minh", "Linh", "Huy", "Trang", "Tuấn", "Ngọc", "Khánh", "Vy",
@@ -36,8 +36,8 @@ class Employee:
 	var creativity: float = 50.0        # 0..100: Crucial for Marketing CTR & Fatigue
 	var morale: float = 75.0            # 0..100: Drops on low pay/crunch; low morale -> sloppy/quit
 	var honesty: float = 75.0           # 0..100: HIDDEN stat; low honesty -> cash/stock shrinkage
-	var daily_salary: float = 35.0      # Actual daily wage paid by player
-	var market_fair_salary: float = 35.0
+	var daily_salary: float = 850000.0      # Lương ngày thực trả (VNĐ)
+	var market_fair_salary: float = 850000.0
 	var workload: int = WORKLOAD_NORMAL
 	var days_employed: int = 0
 	var low_morale_streak: int = 0
@@ -47,10 +47,10 @@ class Employee:
 
 	func get_role_display_name() -> String:
 		if role == ROLE_MARKETING:
-			return "Marketing / Ads"
+			return "Tiếp thị & Quảng cáo"
 		return "Bán hàng & Kho"
 
-	## Returns UI-safe dictionary that keeps Honesty hidden until audited or exposed.
+	## Trả về thông tin hiển thị an toàn, ẩn chỉ số Trung thực cho đến khi kiểm kê.
 	func get_public_info() -> Dictionary:
 		return {
 			"id": id,
@@ -63,8 +63,8 @@ class Employee:
 			"honesty": roundf(honesty) if honesty_revealed else -1.0,
 			"honesty_text": ("%d/100" % int(roundf(honesty))) if honesty_revealed else "?? (Cần kiểm kê)",
 			"honesty_revealed": honesty_revealed,
-			"daily_salary": snappedf(daily_salary, 0.5),
-			"market_fair_salary": snappedf(market_fair_salary, 0.5),
+			"daily_salary": snappedf(daily_salary, 1000.0),
+			"market_fair_salary": snappedf(market_fair_salary, 1000.0),
 			"workload": workload,
 			"days_employed": days_employed,
 			"suspicion_score": roundf(suspicion_score),
@@ -99,8 +99,8 @@ class Employee:
 		emp.creativity = float(d.get("creativity", 50.0))
 		emp.morale = float(d.get("morale", 70.0))
 		emp.honesty = float(d.get("honesty", 70.0))
-		emp.daily_salary = float(d.get("daily_salary", 35.0))
-		emp.market_fair_salary = float(d.get("market_fair_salary", 35.0))
+		emp.daily_salary = float(d.get("daily_salary", 850000.0))
+		emp.market_fair_salary = float(d.get("market_fair_salary", 850000.0))
 		emp.workload = int(d.get("workload", WORKLOAD_NORMAL))
 		emp.days_employed = int(d.get("days_employed", 0))
 		emp.low_morale_streak = int(d.get("low_morale_streak", 0))
@@ -138,12 +138,11 @@ func refresh_candidates(count: int = 4, charge_fee: bool = false) -> Dictionary:
 		if not EconomyEngine.try_spend_cash(RECRUIT_REFRESH_COST, "Đăng tin tuyển dụng"):
 			return {
 				"success": false,
-				"message": "Không đủ $%.0f tiền mặt để đăng tin tuyển dụng." % RECRUIT_REFRESH_COST
+				"message": "Không đủ %s tiền mặt để đăng tin tuyển dụng." % EconomyEngine.format_vnd(RECRUIT_REFRESH_COST)
 			}
 
 	candidates.clear()
 	for i: int in range(maxi(1, count)):
-		# Ensure a balanced mix of Marketing and Sales/Warehouse applicants
 		var role: String = ROLE_MARKETING if (i % 2 == 0) else ROLE_SALES_WAREHOUSE
 		candidates.append(_generate_candidate(role))
 
@@ -172,12 +171,11 @@ func hire_candidate(candidate_id: String, max_capacity: int = -1) -> Dictionary:
 		return {"success": false, "message": "Không tìm thấy ứng viên này."}
 
 	var applicant: Employee = candidates[found_idx]
-	# Require 1 day signing/onboarding deposit so player cannot hire with $0 cash
-	var signing_fee: float = snappedf(applicant.daily_salary * 0.5, 1.0)
+	var signing_fee: float = snappedf(applicant.daily_salary * 0.5, 10000.0)
 	if not EconomyEngine.try_spend_cash(signing_fee, "Chi phí nhận việc của %s" % applicant.emp_name):
 		return {
 			"success": false,
-			"message": "Cần ít nhất $%.0f tiền mặt làm phí đào tạo/nhận việc." % signing_fee
+			"message": "Cần ít nhất %s tiền mặt làm phí đào tạo/nhận việc." % EconomyEngine.format_vnd(signing_fee)
 		}
 
 	candidates.remove_at(found_idx)
@@ -189,8 +187,8 @@ func hire_candidate(candidate_id: String, max_capacity: int = -1) -> Dictionary:
 	EventBus.business_updated.emit()
 	return {
 		"success": true,
-		"message": "Đã tuyển %s (%s) với lương $%.0f/ngày." % [
-			applicant.emp_name, applicant.get_role_display_name(), applicant.daily_salary
+		"message": "Đã tuyển %s (%s) với lương %s/ngày." % [
+			applicant.emp_name, applicant.get_role_display_name(), EconomyEngine.format_vnd(applicant.daily_salary)
 		],
 		"employee": applicant.get_public_info()
 	}
@@ -219,21 +217,21 @@ func adjust_salary(employee_id: String, new_salary: float) -> Dictionary:
 	if emp == null:
 		return {"success": false, "message": "Không tìm thấy nhân viên."}
 
-	var clamped_salary: float = maxf(10.0, snappedf(new_salary, 1.0))
+	var clamped_salary: float = maxf(250000.0, snappedf(new_salary, 10000.0))
 	var old_salary: float = emp.daily_salary
 	emp.daily_salary = clamped_salary
 
 	if clamped_salary > old_salary:
-		var pct_raise: float = (clamped_salary - old_salary) / maxf(1.0, old_salary)
+		var pct_raise: float = (clamped_salary - old_salary) / maxf(1000.0, old_salary)
 		emp.morale = clampf(emp.morale + minf(18.0, pct_raise * 45.0), 0.0, 100.0)
 	elif clamped_salary < old_salary:
-		var pct_cut: float = (old_salary - clamped_salary) / maxf(1.0, old_salary)
+		var pct_cut: float = (old_salary - clamped_salary) / maxf(1000.0, old_salary)
 		emp.morale = clampf(emp.morale - minf(30.0, pct_cut * 80.0), 0.0, 100.0)
 
 	EventBus.hr_updated.emit()
 	return {
 		"success": true,
-		"message": "Đã đổi lương của %s thành $%.0f/ngày." % [emp.emp_name, clamped_salary]
+		"message": "Đã đổi lương của %s thành %s/ngày." % [emp.emp_name, EconomyEngine.format_vnd(clamped_salary)]
 	}
 
 
@@ -257,16 +255,18 @@ func give_bonus(employee_id: String, amount: float) -> Dictionary:
 	if not EconomyEngine.try_spend_cash(amount, "Thưởng nóng cho %s" % emp.emp_name):
 		return {"success": false, "message": "Không đủ tiền mặt để thưởng nóng."}
 
-	var boost: float = clampf((amount / maxf(15.0, emp.daily_salary)) * 18.0, 3.0, 30.0)
+	var boost: float = clampf((amount / maxf(350000.0, emp.daily_salary)) * 18.0, 3.0, 30.0)
 	emp.morale = clampf(emp.morale + boost, 0.0, 100.0)
 	EventBus.hr_updated.emit()
 	return {
 		"success": true,
-		"message": "Đã thưởng $%.0f cho %s (+%.0f tinh thần)." % [amount, emp.emp_name, boost]
+		"message": "Đã thưởng %s cho %s (+%.0f tinh thần)." % [
+			EconomyEngine.format_vnd(amount), emp.emp_name, boost
+		]
 	}
 
 
-## Paid stock & ledger audit. Reveals hidden Honesty stats and flags dishonest staff.
+## Kiểm kê kho & sổ sách có phí để phanh phui chỉ số Trung thực ẩn.
 func run_inventory_audit() -> Dictionary:
 	if employees.is_empty():
 		return {"success": false, "message": "Bạn chưa có nhân viên nào để kiểm kê."}
@@ -274,7 +274,7 @@ func run_inventory_audit() -> Dictionary:
 	if not EconomyEngine.try_spend_cash(AUDIT_COST, "Kiểm kê kho & sổ sách nội bộ"):
 		return {
 			"success": false,
-			"message": "Cần $%.0f tiền mặt để thuê kiểm kê sổ sách." % AUDIT_COST
+			"message": "Cần %s tiền mặt để thuê kiểm kê sổ sách." % EconomyEngine.format_vnd(AUDIT_COST)
 		}
 
 	var flagged: Array[String] = []
@@ -573,18 +573,17 @@ func process_end_of_day(
 				theft_chance = minf(0.85, theft_chance + 0.15)
 
 			if _rng.randf() < theft_chance:
-				# Can skim cash from daily revenue or pilfer inventory stock
-				var skim_cash: bool = (daily_revenue >= 40.0 and (_rng.randf() < 0.55 or remaining_inventory <= 2))
+				var skim_cash: bool = (daily_revenue >= 1000000.0 and (_rng.randf() < 0.55 or remaining_inventory <= 2))
 				if skim_cash:
 					var stolen_amt: float = snappedf(
-						clampf(daily_revenue * _rng.randf_range(0.06, 0.16), 8.0, 65.0), 1.0
+						clampf(daily_revenue * _rng.randf_range(0.06, 0.16), 200000.0, 1600000.0), 10000.0
 					)
 					total_cash_stolen += stolen_amt
 					emp.suspicion_score += 20.0
 					var msg: String = (
-						"Cảnh báo: %s có dấu hiệu biển thủ $%.0f doanh thu trong ngày!" % [emp.emp_name, stolen_amt]
+						"Cảnh báo: %s có dấu hiệu biển thủ %s doanh thu trong ngày!" % [emp.emp_name, EconomyEngine.format_vnd(stolen_amt)]
 						if emp.honesty_revealed
-						else "Bất thường sổ sách: Doanh thu thực thu bị hụt $%.0f không rõ nguyên nhân. (Nên kiểm kê nhân sự Kho/Thu ngân)" % stolen_amt
+						else "Bất thường sổ sách: Doanh thu thực thu bị hụt %s không rõ nguyên nhân. (Nên kiểm kê nhân sự Kho/Thu ngân)" % EconomyEngine.format_vnd(stolen_amt)
 					)
 					incidents.append(msg)
 					EventBus.employee_incident.emit(msg)
@@ -595,9 +594,9 @@ func process_end_of_day(
 					emp.suspicion_score += 18.0
 					var loss_val: float = float(units_lost) * unit_cost
 					var stock_msg: String = (
-						"Cảnh báo: %s làm thất thoát %d sản phẩm trong kho (trị giá ~$%.0f)!" % [emp.emp_name, units_lost, loss_val]
+						"Cảnh báo: %s làm thất thoát %d sản phẩm trong kho (trị giá ~%s)!" % [emp.emp_name, units_lost, EconomyEngine.format_vnd(loss_val)]
 						if emp.honesty_revealed
-						else "Hụt tồn kho: Thiếu %d sản phẩm (~$%.0f) dù không có đơn xuất. Hãy kiểm kê!" % [units_lost, loss_val]
+						else "Hụt tồn kho: Thiếu %d sản phẩm (~%s) dù không có đơn xuất. Hãy kiểm kê!" % [units_lost, EconomyEngine.format_vnd(loss_val)]
 					)
 					incidents.append(stock_msg)
 					EventBus.employee_incident.emit(stock_msg)
@@ -697,10 +696,9 @@ func _generate_candidate(role: String) -> Employee:
 		if role == ROLE_MARKETING
 		else emp.skill * 0.80 + emp.creativity * 0.20
 	)
-	var fair: float = snappedf(18.0 + (weighted_talent / 100.0) * 58.0, 1.0)
-	# Dishonest applicants sometimes ask for slightly lower salary as a "too good to be true" trap!
+	var fair: float = snappedf(450000.0 + (weighted_talent / 100.0) * 1450000.0, 50000.0)
 	if emp.honesty < 42.0 and _rng.randf() < 0.55:
-		fair = maxf(18.0, snappedf(fair * 0.82, 1.0))
+		fair = maxf(450000.0, snappedf(fair * 0.82, 50000.0))
 
 	emp.market_fair_salary = fair
 	emp.daily_salary = fair

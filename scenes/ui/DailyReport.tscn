@@ -77,38 +77,38 @@ text = "PHỄU QUẢNG CÁO & BÁN HÀNG"
 [node name="Stage1Label" type="Label" parent="ReportPanel/MainVBox/ContentColumns/FunnelPanel/FunnelVBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 9
-text = "1. Tiền Ads đã đốt: $30"
+text = "1. Tiền quảng cáo: 750.000đ"
 autowrap_mode = 3
 
 [node name="Stage2Label" type="Label" parent="ReportPanel/MainVBox/ContentColumns/FunnelPanel/FunnelVBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 9
-text = "2. Tiếp cận (CPM): 3500 lượt"
+text = "2. Tiếp cận (210k/1000 lượt): 3.500 lượt"
 autowrap_mode = 3
 
 [node name="Stage3Label" type="Label" parent="ReportPanel/MainVBox/ContentColumns/FunnelPanel/FunnelVBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 9
-text = "3. Vào xem (CTR): 98 lượt"
+text = "3. Ghé xem (Tỷ lệ bấm 2,8%): 98 lượt"
 autowrap_mode = 3
 
 [node name="Stage4Label" type="Label" parent="ReportPanel/MainVBox/ContentColumns/FunnelPanel/FunnelVBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 9
-text = "4. Đơn chốt (CR): 5 đơn"
+text = "4. Chốt đơn (Tỷ lệ mua 5,0%): 5 đơn"
 autowrap_mode = 3
 
 [node name="Stage5Label" type="Label" parent="ReportPanel/MainVBox/ContentColumns/FunnelPanel/FunnelVBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 9
-text = "5. Hoàn / Bom: 0 đơn"
+text = "5. Hoàn / Hủy: 0 đơn"
 autowrap_mode = 3
 
 [node name="OrdersFinalLabel" type="Label" parent="ReportPanel/MainVBox/ContentColumns/FunnelPanel/FunnelVBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.29, 0.87, 0.5, 1)
 theme_override_font_sizes/font_size = 10
-text = "=> ĐƠN GIAO THÀNH CÔNG: 5 đơn"
+text = "=> HOÀN THÀNH: 5 đơn"
 
 [node name="PnLPanel" type="PanelContainer" parent="ReportPanel/MainVBox/ContentColumns"]
 layout_mode = 2
@@ -122,36 +122,36 @@ theme_override_constants/separation = 4
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.75, 0.14, 1)
 theme_override_font_sizes/font_size = 10
-text = "DÒNG TIỀN & LÃI / LỖ (P&L)"
+text = "DÒNG TIỀN & LỜI / LỖ"
 
 [node name="RevenueLabel" type="Label" parent="ReportPanel/MainVBox/ContentColumns/PnLPanel/PnLVBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.53, 0.94, 0.67, 1)
 theme_override_font_sizes/font_size = 9
-text = "Doanh thu bán hàng: +$140"
+text = "Doanh thu bán hàng: +3.500.000đ"
 autowrap_mode = 3
 
 [node name="CogsLabel" type="Label" parent="ReportPanel/MainVBox/ContentColumns/PnLPanel/PnLVBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 9
-text = "Giá vốn hàng bán: -$60"
+text = "Giá vốn hàng bán: -1.500.000đ"
 
 [node name="AdsExpenseLabel" type="Label" parent="ReportPanel/MainVBox/ContentColumns/PnLPanel/PnLVBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 9
-text = "Chi phí Ads & Hoàn hàng: -$30"
+text = "Chi phí quảng cáo & hoàn đơn: -750.000đ"
 
 [node name="FixedExpenseLabel" type="Label" parent="ReportPanel/MainVBox/ContentColumns/PnLPanel/PnLVBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 9
-text = "Cố định + Lương + Lãi vay: -$25"
+text = "Cố định + Lương + Lãi vay: -625.000đ"
 
 [node name="TheftLabel" type="Label" parent="ReportPanel/MainVBox/ContentColumns/PnLPanel/PnLVBox"]
 visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(0.97, 0.44, 0.44, 1)
 theme_override_font_sizes/font_size = 9
-text = "Thất thoát nội bộ: -$0"
+text = "Thất thoát nội bộ: -0đ"
 autowrap_mode = 3
 
 [node name="Divider" type="HSeparator" parent="ReportPanel/MainVBox/ContentColumns/PnLPanel/PnLVBox"]
@@ -161,13 +161,13 @@ layout_mode = 2
 layout_mode = 2
 theme_override_colors/font_color = Color(0.29, 0.87, 0.5, 1)
 theme_override_font_sizes/font_size = 11
-text = "LÃI / LỖ THỰC TẾ: +$25.0"
+text = "LỜI / LỖ THỰC TẾ: +625.000đ"
 
 [node name="BalanceLabel" type="Label" parent="ReportPanel/MainVBox/ContentColumns/PnLPanel/PnLVBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.8, 0.86, 0.94, 1)
 theme_override_font_sizes/font_size = 8
-text = "Tiền mặt: $525 | Kho: 10 SP ($120) | Uy tín: 50"
+text = "Tiền mặt: 13,1tr | Kho: 10 SP (3tr) | Uy tín: 50"
 autowrap_mode = 3
 
 [node name="AnalysisPanel" type="PanelContainer" parent="ReportPanel/MainVBox"]

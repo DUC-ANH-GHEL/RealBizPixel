@@ -664,7 +664,7 @@ func get_emotion_icon(emotion: String) -> ImageTexture:
 			])
 
 		"money":
-			# Golden dollar coin bubble
+			# Đồng tiền vàng chữ đ (VNĐ)
 			palette = {
 				"O": Color("#261c0c"),
 				"W": Color("#fffbeb"),
@@ -676,13 +676,13 @@ func get_emotion_icon(emotion: String) -> ImageTexture:
 				"..OOOOOOOOOOOO..",
 				".OWWWWWWWWWWWWO.",
 				"OWWGGGGGGGGGGWWO",
-				"OWGGGHDDDHGGGGWO",
-				"OWGGDDDDDDGGGGWO",
-				"OWGGDDHGGGGGGGWO",
+				"OWGGGGGDDDGGGGWO",
+				"OWGGGGGGDGGGGGWO",
+				"OWGGGGGDDDGGGGWO",
 				"OWGGGDDDDDGGGGWO",
-				"OWGGGGGGDDGGGGWO",
-				"OWGGDDDDDDGGGGWO",
-				"OWGGGGDDGGGGGGWO",
+				"OWGGDDGGGDGGGGWO",
+				"OWGGDDGGGDGGGGWO",
+				"OWGGGDDDDDGGGGWO",
 				"OWWGGGGGGGGGGWWO",
 				".OWWWWWWWWWWWWO.",
 				"..OOOOOOWWOOOO..",

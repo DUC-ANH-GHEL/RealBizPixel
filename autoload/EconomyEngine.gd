@@ -1,35 +1,33 @@
 extends Node
-## Core Business & Market Simulation Engine.
-## Implements realistic, unforgiving market economics:
-## - Strict separation of Cash vs Inventory Value
-## - 4-Stage Ad Funnel (Impressions -> Ad Fatigue & CTR -> Visits -> Price/Quality CVR -> Returns)
-## - Daily CPM auction volatility & ad burn risk
-## - Fixed Burn Rate, Emergency High-Interest Loans, Inventory Liquidation, Bankruptcy
-## - Freelance / Part-time survival gigs when capital runs dry
-## - Dynamic Market Demand & Reactive Competitor AI (Price Wars & Ad Bidding Wars)
+## Lõi mô phỏng kinh tế & thị trường Việt Nam (100% VNĐ & Tiếng Việt).
+## - Tách biệt Tiền mặt (VNĐ) và Giá trị hàng tồn kho
+## - Phễu quảng cáo 4 tầng (Tiếp cận -> Bão hòa & Tỷ lệ bấm -> Ghé xem -> Tỷ lệ mua -> Hoàn/Hủy)
+## - Biến động giá thầu quảng cáo theo ngày, Chi phí cố định, Vay vốn lãi ngày, Thanh lý kho
+## - Làm thuê kiếm thêm khi cạn vốn, Đối thủ cạnh tranh phá giá / đấu thầu đè kênh
+## - 3 loại hình kinh doanh đặc thù: TMĐT Bán lẻ, Dịch vụ/Phần mềm, Ăn uống/Cửa hàng mặt phố
 
 # ==============================================================================
-# STATIC CATALOGS (CHANNELS, SUPPLIERS, FREELANCE GIGS, OFFICE TIERS)
+# DANH MỤC HỆ THỐNG (ĐƠN VỊ: VNĐ)
 # ==============================================================================
 
 const AD_CHANNELS: Dictionary = {
 	"social_feed": {
-		"name": "Mạng Xã Hội (Feed Ads)",
-		"base_cpm": 8.5,
+		"name": "Mạng Xã Hội (Bảng tin)",
+		"base_cpm": 210000.0,
 		"base_ctr": 0.026,
 		"conv_modifier": 1.0,
 		"fatigue_days": 4.0,
 	},
 	"short_video": {
-		"name": "Video Ngắn (Viral Ads)",
-		"base_cpm": 5.8,
+		"name": "Video Ngắn (Xu hướng)",
+		"base_cpm": 145000.0,
 		"base_ctr": 0.036,
 		"conv_modifier": 0.82,
 		"fatigue_days": 3.0,
 	},
 	"search_ads": {
-		"name": "Tìm Kiếm (Search Ads)",
-		"base_cpm": 14.5,
+		"name": "Công Cụ Tìm Kiếm",
+		"base_cpm": 360000.0,
 		"base_ctr": 0.022,
 		"conv_modifier": 1.42,
 		"fatigue_days": 6.0,
@@ -39,19 +37,19 @@ const AD_CHANNELS: Dictionary = {
 const SUPPLIERS: Dictionary = {
 	"budget": {
 		"name": "Xưởng Giá Rẻ (Chợ đầu mối)",
-		"unit_cost": 8.0,
+		"unit_cost": 200000.0,
 		"quality": 40.0,
 		"desc": "Vốn nhẹ nhưng dễ lỗi vặt, tỷ lệ hoàn hàng cao và dễ tụt uy tín.",
 	},
 	"standard": {
 		"name": "Nhà Phân Phối Tiêu Chuẩn",
-		"unit_cost": 12.0,
+		"unit_cost": 300000.0,
 		"quality": 70.0,
 		"desc": "Chất lượng ổn định, phù hợp phân khúc phổ thông.",
 	},
 	"premium": {
 		"name": "Xưởng Gia Công Cao Cấp",
-		"unit_cost": 20.0,
+		"unit_cost": 500000.0,
 		"quality": 92.0,
 		"desc": "Hàng xịn ít hoàn đơn, tăng uy tín nhưng nặng vốn tồn kho.",
 	},
@@ -59,38 +57,38 @@ const SUPPLIERS: Dictionary = {
 
 const FREELANCE_JOBS: Dictionary = {
 	"part_time_shift": {
-		"title": "Chạy bàn / Giao hàng bán thời gian",
+		"title": "Chạy xe ôm công nghệ / Phục vụ quán",
 		"energy_cost": 35.0,
-		"min_pay": 28.0,
-		"max_pay": 40.0,
+		"min_pay": 700000.0,
+		"max_pay": 1000000.0,
 		"min_reputation": 0.0,
 	},
 	"freelance_design": {
-		"title": "Thiết kế banner / Viết content dạo",
+		"title": "Thiết kế ảnh / Viết bài quảng cáo thuê",
 		"energy_cost": 50.0,
-		"min_pay": 48.0,
-		"max_pay": 72.0,
+		"min_pay": 1200000.0,
+		"max_pay": 1800000.0,
 		"min_reputation": 25.0,
 	},
 	"ads_consulting": {
-		"title": "Nhận chạy Ads thuê cho shop khác",
+		"title": "Nhận chạy quảng cáo thuê cho cửa hàng khác",
 		"energy_cost": 65.0,
-		"min_pay": 70.0,
-		"max_pay": 105.0,
+		"min_pay": 1750000.0,
+		"max_pay": 2600000.0,
 		"min_reputation": 55.0,
 	},
 }
 
 const BUSINESS_MODELS: Dictionary = {
 	"ecommerce_retail": {
-		"name": "Thương mại Điện tử (Bán lẻ)",
+		"name": "Thương Mại Điện Tử (Bán Lẻ)",
 		"short_name": "TMĐT Bán Lẻ",
 		"unlock_cost": 0.0,
-		"switch_fee": 40.0,
+		"switch_fee": 1000000.0,
 		"uses_inventory": true,
-		"ref_price": 28.0,
-		"min_price": 8.0,
-		"max_price": 80.0,
+		"ref_price": 700000.0,
+		"min_price": 200000.0,
+		"max_price": 2000000.0,
 		"rent_mult": 1.0,
 		"utilities_mult": 1.0,
 		"organic_mult": 0.85,
@@ -99,17 +97,17 @@ const BUSINESS_MODELS: Dictionary = {
 		"cogs_mult": 1.0,
 		"staff_heavy": false,
 		"base_fulfillment_mult": 1.0,
-		"desc": "Thuê rẻ, dễ scale bằng Ads, nhưng phải ôm kho và chịu rủi ro hoàn/bom hàng, cháy Ads cao.",
+		"desc": "Thuê mặt bằng rẻ, dễ mở rộng bằng quảng cáo nhưng phải ôm kho và dễ gặp rủi ro bom hàng, cháy quảng cáo.",
 	},
 	"agency_software": {
-		"name": "Dịch vụ Agency / Phần mềm",
-		"short_name": "Agency / PM",
-		"unlock_cost": 350.0,
-		"switch_fee": 60.0,
+		"name": "Công Ty Dịch Vụ & Phần Mềm",
+		"short_name": "Dịch Vụ / PM",
+		"unlock_cost": 8500000.0,
+		"switch_fee": 1500000.0,
 		"uses_inventory": false,
-		"ref_price": 95.0,
-		"min_price": 40.0,
-		"max_price": 240.0,
+		"ref_price": 2400000.0,
+		"min_price": 1000000.0,
+		"max_price": 6000000.0,
 		"rent_mult": 1.15,
 		"utilities_mult": 1.25,
 		"organic_mult": 1.10,
@@ -118,17 +116,17 @@ const BUSINESS_MODELS: Dictionary = {
 		"cogs_mult": 0.0,
 		"staff_heavy": true,
 		"base_fulfillment_mult": 0.22,
-		"desc": "KHÔNG tốn tồn kho, biên lợi nhuận/hợp đồng cao ($95), nhưng phụ thuộc nặng vào Kỹ năng & Tinh thần nhân sự.",
+		"desc": "KHÔNG tốn tồn kho, giá trị mỗi hợp đồng cao (2,4tr), nhưng phụ thuộc nặng vào Kỹ năng & Tinh thần nhân sự.",
 	},
 	"fnb_physical": {
-		"name": "Chuỗi F&B / Cửa hàng Vật lý",
-		"short_name": "F&B Vật Lý",
-		"unlock_cost": 550.0,
-		"switch_fee": 80.0,
+		"name": "Quán Ăn Uống & Cửa Hàng Mặt Phố",
+		"short_name": "Ăn Uống / Phố",
+		"unlock_cost": 13500000.0,
+		"switch_fee": 2000000.0,
 		"uses_inventory": true,
-		"ref_price": 22.0,
-		"min_price": 6.0,
-		"max_price": 60.0,
+		"ref_price": 550000.0,
+		"min_price": 150000.0,
+		"max_price": 1500000.0,
 		"rent_mult": 2.15,
 		"utilities_mult": 2.0,
 		"organic_mult": 3.40,
@@ -137,106 +135,101 @@ const BUSINESS_MODELS: Dictionary = {
 		"cogs_mult": 0.78,
 		"staff_heavy": false,
 		"base_fulfillment_mult": 1.35,
-		"desc": "Tiền thuê mặt bằng & điện nước rất cao (2.15x), nhưng khách quen tự nhiên cực ổn định và rất ít hoàn đơn.",
+		"desc": "Tiền thuê mặt bằng & điện nước rất cao (2,15 lần), nhưng khách quen tự nhiên cực ổn định và rất ít hoàn đơn.",
 	},
 }
 
 const BUSINESS_TIERS: Dictionary = {
 	1: {
-		"name": "Phòng Trọ Kinh Doanh Online",
+		"name": "Phòng Trọ Kinh Doanh Trực Tuyến",
 		"upgrade_cost": 0.0,
-		"daily_rent": 20.0,
-		"daily_utilities": 5.0,
+		"daily_rent": 500000.0,
+		"daily_utilities": 125000.0,
 		"storage_capacity": 100,
 		"max_employees": 2,
 		"base_fulfillment": 15,
 	},
 	2: {
 		"name": "Cửa Hàng Mặt Phố Nhỏ",
-		"upgrade_cost": 650.0,
-		"daily_rent": 55.0,
-		"daily_utilities": 14.0,
+		"upgrade_cost": 16000000.0,
+		"daily_rent": 1350000.0,
+		"daily_utilities": 350000.0,
 		"storage_capacity": 320,
 		"max_employees": 5,
 		"base_fulfillment": 25,
 	},
 	3: {
-		"name": "Công Ty TMĐT & Kho Riêng",
-		"upgrade_cost": 2200.0,
-		"daily_rent": 140.0,
-		"daily_utilities": 35.0,
+		"name": "Công Ty & Kho Tổng Riêng",
+		"upgrade_cost": 55000000.0,
+		"daily_rent": 3500000.0,
+		"daily_utilities": 850000.0,
 		"storage_capacity": 1000,
 		"max_employees": 12,
 		"base_fulfillment": 40,
 	},
 }
 
-const STARTING_CASH: float = 500.0
-const RETURN_SHIPPING_FEE: float = 3.5
+const STARTING_CASH: float = 12500000.0
+const RETURN_SHIPPING_FEE: float = 85000.0
+const AGENCY_CANCEL_FEE: float = 450000.0
 const RETURN_DAMAGE_LOSS_RATIO: float = 0.35
 const BASE_CONVERSION_RATE: float = 0.045
 const MAX_NEGATIVE_CASH_DAYS: int = 3
-const HARD_BANKRUPTCY_DEBT: float = -600.0
+const HARD_BANKRUPTCY_DEBT: float = -15000000.0
+const MAX_LOAN_LIMIT: float = 50000000.0
 
 # ==============================================================================
-# LIVE BUSINESS STATE
+# TRẠNG THÁI KINH DOANH HIỆN TẠI
 # ==============================================================================
 
-# --- Cashflow & Debt ---
 var cash: float = STARTING_CASH
 var loan_balance: float = 0.0
 var loan_daily_interest_rate: float = 0.06
 var consecutive_negative_cash_days: int = 0
 var is_bankrupt: bool = false
 
-# --- Business Identity & Capacity ---
-var business_name: String = "Shop Phụ Kiện Mini"
+var business_name: String = "Cửa Hàng Phụ Kiện Nhỏ"
 var business_model: String = "ecommerce_retail"
 var unlocked_models: Array[String] = ["ecommerce_retail"]
 var business_tier: int = 1
-var daily_rent: float = 20.0
-var daily_utilities: float = 5.0
+var daily_rent: float = 500000.0
+var daily_utilities: float = 125000.0
 var storage_capacity: int = 100
 var max_employees: int = 2
 var base_fulfillment_capacity: int = 15
 
-# --- Inventory & Product ---
 var inventory_units: int = 15
-var inventory_avg_cost: float = 12.0
-var product_quality: float = 70.0       # Weighted average quality (0..100)
-var quality_rd_level: int = 0           # Permanent product R&D / QC upgrade level (0..5)
-var selling_price: float = 28.0
-var brand_reputation: float = 50.0      # 0..100
+var inventory_avg_cost: float = 300000.0
+var product_quality: float = 70.0
+var quality_rd_level: int = 0
+var selling_price: float = 700000.0
+var brand_reputation: float = 50.0
 
-# --- Player Daily Energy (for Freelance & DIY tasks) ---
 var player_energy: float = 100.0
 var max_player_energy: float = 100.0
 var today_freelance_income: float = 0.0
 
-# --- Marketing & Ad Funnel Config ---
-var daily_ad_budget: float = 30.0
+var daily_ad_budget: float = 750000.0
 var ad_channel: String = "social_feed"
 var creative_name: String = "Ảnh sản phẩm cơ bản #1"
-var creative_quality: float = 58.0      # 30..98
+var creative_quality: float = 58.0
 var creative_age_days: int = 0
 var _creative_counter: int = 1
 
-# --- Dynamic Market & Competitor AI ---
-var market_reference_price: float = 28.0
-var market_demand: float = 1.0          # 0.65 .. 1.40
-var today_cpm_volatility: float = 1.0   # Random daily auction factor
+var market_reference_price: float = 700000.0
+var market_demand: float = 1.0
+var today_cpm_volatility: float = 1.0
 var today_is_ad_spike: bool = false
 var today_market_headline: String = "Thị trường khởi đầu ổn định."
 
-var competitor_price: float = 28.0
-var competitor_aggression: float = 0.0  # 0.0 .. 1.0
-var competitor_mode: String = "normal"  # "normal", "price_war", "ad_bidding_war"
+var competitor_price: float = 700000.0
+var competitor_aggression: float = 0.0
+var competitor_mode: String = "normal" # "normal", "price_war", "ad_bidding_war"
 var competitor_mode_days_left: int = 0
 var competitor_cpm_pressure: float = 1.0
 var consecutive_profit_days: int = 0
 var cumulative_net_profit: float = 0.0
 
-# --- History ---
 var last_daily_report: Dictionary = {}
 var report_history: Array[Dictionary] = []
 
@@ -255,36 +248,36 @@ func reset_state() -> void:
 	consecutive_negative_cash_days = 0
 	is_bankrupt = false
 
-	business_name = "Shop Phụ Kiện Mini"
+	business_name = "Cửa Hàng Phụ Kiện Nhỏ"
 	business_model = "ecommerce_retail"
 	unlocked_models = ["ecommerce_retail"]
 	business_tier = 1
 	_apply_tier_stats(1)
 
 	inventory_units = 15
-	inventory_avg_cost = 12.0
+	inventory_avg_cost = 300000.0
 	product_quality = 70.0
 	quality_rd_level = 0
-	selling_price = 28.0
+	selling_price = 700000.0
 	brand_reputation = 50.0
 
 	player_energy = max_player_energy
 	today_freelance_income = 0.0
 
-	daily_ad_budget = 30.0
+	daily_ad_budget = 750000.0
 	ad_channel = "social_feed"
 	_creative_counter = 1
 	creative_name = "Ảnh sản phẩm cơ bản #1"
 	creative_quality = 58.0
 	creative_age_days = 0
 
-	market_reference_price = 28.0
+	market_reference_price = 700000.0
 	market_demand = 1.0
 	today_cpm_volatility = 1.0
 	today_is_ad_spike = false
 	today_market_headline = "Thị trường khởi đầu ổn định."
 
-	competitor_price = 28.0
+	competitor_price = 700000.0
 	competitor_aggression = 0.0
 	competitor_mode = "normal"
 	competitor_mode_days_left = 0
@@ -301,7 +294,48 @@ func reset_state() -> void:
 
 
 # ==============================================================================
-# CASH & FINANCIAL HELPERS
+# ĐỊNH DẠNG TIỀN TỆ VIỆT NAM ĐỒNG (VNĐ)
+# ==============================================================================
+
+## Định dạng số tiền sang chuẩn VNĐ:VD 12.500.000đ (hoặc 12,5tr / 750k khi compact=true).
+func format_vnd(amount: float, compact: bool = false) -> String:
+	var neg: bool = amount < 0.0
+	var abs_val: float = absf(amount)
+	var prefix: String = "-" if neg else ""
+
+	if compact:
+		if abs_val >= 1000000.0:
+			var mil: float = snappedf(abs_val / 1000000.0, 0.1)
+			var mil_str: String = (
+				"%d" % int(roundf(mil))
+				if is_equal_approx(mil, roundf(mil))
+				else ("%.1f" % mil).replace(".", ",")
+			)
+			return "%s%str" % [prefix, mil_str]
+		elif abs_val >= 1000.0:
+			return "%s%dk" % [prefix, int(roundf(abs_val / 1000.0))]
+		else:
+			return "%s%dđ" % [prefix, int(roundf(abs_val))]
+
+	var rounded: int = int(roundf(abs_val))
+	var digits: String = str(rounded)
+	var out: String = ""
+	var n: int = digits.length()
+	for i: int in range(n):
+		if i > 0 and ((n - i) % 3) == 0:
+			out += "."
+		out += digits.substr(i, 1)
+	return "%s%sđ" % [prefix, out]
+
+
+func format_vnd_signed(amount: float, compact: bool = false) -> String:
+	if amount > 0.0:
+		return "+%s" % format_vnd(amount, compact)
+	return format_vnd(amount, compact)
+
+
+# ==============================================================================
+# TÀI CHÍNH & MÔ HÌNH KINH DOANH
 # ==============================================================================
 
 func get_current_model_info() -> Dictionary:
@@ -318,29 +352,28 @@ func is_model_unlocked(model_id: String) -> bool:
 
 func get_effective_daily_rent() -> float:
 	var model: Dictionary = get_current_model_info()
-	return snappedf(daily_rent * float(model["rent_mult"]), 0.5)
+	return snappedf(daily_rent * float(model["rent_mult"]), 5000.0)
 
 
 func get_effective_daily_utilities() -> float:
 	var model: Dictionary = get_current_model_info()
-	return snappedf(daily_utilities * float(model["utilities_mult"]), 0.5)
+	return snappedf(daily_utilities * float(model["utilities_mult"]), 5000.0)
 
 
 func get_inventory_value() -> float:
-	return snappedf(float(inventory_units) * inventory_avg_cost, 0.01)
+	return snappedf(float(inventory_units) * inventory_avg_cost, 1000.0)
 
 
 func get_net_worth() -> float:
-	return snappedf(cash + get_inventory_value() - loan_balance, 0.01)
+	return snappedf(cash + get_inventory_value() - loan_balance, 1000.0)
 
 
 func get_fixed_daily_burn_rate() -> float:
 	var payroll: float = HRManager.get_total_daily_payroll()
 	var interest: float = loan_balance * loan_daily_interest_rate
-	return snappedf(get_effective_daily_rent() + get_effective_daily_utilities() + payroll + interest, 0.01)
+	return snappedf(get_effective_daily_rent() + get_effective_daily_utilities() + payroll + interest, 1000.0)
 
 
-## Unlocks a new business model or switches into an already-unlocked one.
 func unlock_or_switch_business_model(model_id: String) -> Dictionary:
 	if not BUSINESS_MODELS.has(model_id):
 		return {"success": false, "message": "Mô hình kinh doanh không hợp lệ."}
@@ -355,7 +388,9 @@ func unlock_or_switch_business_model(model_id: String) -> Dictionary:
 	if cost > 0.0 and not try_spend_cash(cost, "%s mô hình %s" % [action_label, str(target["name"])]):
 		return {
 			"success": false,
-			"message": "Cần $%.0f tiền mặt để %s '%s'." % [cost, action_label.to_lower(), str(target["name"])]
+			"message": "Cần %s tiền mặt để %s '%s'." % [
+				format_vnd(cost), action_label.to_lower(), str(target["name"])
+			]
 		}
 
 	if not already_unlocked:
@@ -382,21 +417,20 @@ func try_spend_cash(amount: float, _reason: String = "") -> bool:
 		return false
 	if cash < amount:
 		return false
-	cash = snappedf(cash - amount, 0.01)
+	cash = snappedf(cash - amount, 1000.0)
 	EventBus.cash_changed.emit(cash)
 	return true
 
 
 func add_cash(amount: float) -> void:
-	cash = snappedf(cash + amount, 0.01)
+	cash = snappedf(cash + amount, 1000.0)
 	EventBus.cash_changed.emit(cash)
 
 
 # ==============================================================================
-# PLAYER ACTIONS (INVENTORY, PRICING, ADS, FREELANCE, LOANS, UPGRADES)
+# HÀNH ĐỘNG CỦA NGƯỜI CHƠI (NHẬP KHO, ĐỊNH GIÁ, QUẢNG CÁO, LÀM THUÊ, VAY VỐN)
 # ==============================================================================
 
-## Buy inventory from a chosen supplier tier ("budget", "standard", "premium").
 func buy_inventory(supplier_id: String, quantity: int) -> Dictionary:
 	if quantity <= 0:
 		return {"success": false, "message": "Số lượng nhập phải lớn hơn 0."}
@@ -411,21 +445,20 @@ func buy_inventory(supplier_id: String, quantity: int) -> Dictionary:
 	var sup: Dictionary = SUPPLIERS[supplier_id] as Dictionary
 	var unit_cost: float = float(sup["unit_cost"])
 	var sup_quality: float = minf(100.0, float(sup["quality"]) + float(quality_rd_level) * 4.0)
-	var total_cost: float = snappedf(unit_cost * float(quantity), 0.01)
+	var total_cost: float = snappedf(unit_cost * float(quantity), 1000.0)
 
 	if not try_spend_cash(total_cost, "Nhập hàng từ %s" % str(sup["name"])):
 		return {
 			"success": false,
-			"message": "Không đủ tiền mặt! Cần $%.2f (hiện có $%.2f)." % [total_cost, cash]
+			"message": "Không đủ tiền mặt! Cần %s (hiện có %s)." % [format_vnd(total_cost), format_vnd(cash)]
 		}
 
-	# Weighted average unit cost & weighted average product quality
 	var old_units_f: float = float(inventory_units)
 	var new_units_f: float = float(quantity)
 	var total_units_f: float = old_units_f + new_units_f
 
 	inventory_avg_cost = snappedf(
-		(old_units_f * inventory_avg_cost + new_units_f * unit_cost) / total_units_f, 0.01
+		(old_units_f * inventory_avg_cost + new_units_f * unit_cost) / total_units_f, 1000.0
 	)
 	product_quality = snappedf(
 		(old_units_f * product_quality + new_units_f * sup_quality) / total_units_f, 0.1
@@ -435,23 +468,23 @@ func buy_inventory(supplier_id: String, quantity: int) -> Dictionary:
 	EventBus.business_updated.emit()
 	return {
 		"success": true,
-		"message": "Đã nhập %d sản phẩm (%s) với tổng vốn $%.2f." % [quantity, str(sup["name"]), total_cost]
+		"message": "Đã nhập %d sản phẩm (%s) với tổng vốn %s." % [
+			quantity, str(sup["name"]), format_vnd(total_cost)
+		]
 	}
 
 
-## Emergency stock liquidation at a steep loss (~50% of unit cost) to save Cashflow.
 func liquidate_inventory(quantity: int) -> Dictionary:
 	if quantity <= 0 or inventory_units <= 0:
 		return {"success": false, "message": "Không có hàng tồn kho để thanh lý."}
 
 	var sell_qty: int = mini(quantity, inventory_units)
 	var recovery_rate: float = _rng.randf_range(0.45, 0.56)
-	var proceeds: float = snappedf(float(sell_qty) * inventory_avg_cost * recovery_rate, 0.01)
-	var book_loss: float = snappedf(float(sell_qty) * inventory_avg_cost - proceeds, 0.01)
+	var proceeds: float = snappedf(float(sell_qty) * inventory_avg_cost * recovery_rate, 1000.0)
+	var book_loss: float = snappedf(float(sell_qty) * inventory_avg_cost - proceeds, 1000.0)
 
 	inventory_units -= sell_qty
 	add_cash(proceeds)
-	# Fire-sale slightly hurts brand prestige
 	brand_reputation = clampf(brand_reputation - 1.5, 0.0, 100.0)
 	EventBus.business_updated.emit()
 
@@ -459,8 +492,8 @@ func liquidate_inventory(quantity: int) -> Dictionary:
 		"success": true,
 		"proceeds": proceeds,
 		"loss": book_loss,
-		"message": "Đã bán tháo %d sản phẩm thu về $%.2f tiền mặt (lỗ cắt lỗ $%.2f)." % [
-			sell_qty, proceeds, book_loss
+		"message": "Đã bán tháo %d sản phẩm thu về %s (lỗ cắt lỗ %s)." % [
+			sell_qty, format_vnd(proceeds), format_vnd(book_loss)
 		]
 	}
 
@@ -469,12 +502,12 @@ func set_selling_price(new_price: float) -> void:
 	var model: Dictionary = get_current_model_info()
 	var min_p: float = float(model["min_price"])
 	var max_p: float = float(model["max_price"])
-	selling_price = clampf(snappedf(new_price, 0.5), min_p, max_p)
+	selling_price = clampf(snappedf(new_price, 10000.0), min_p, max_p)
 	EventBus.business_updated.emit()
 
 
 func set_daily_ad_budget(new_budget: float) -> void:
-	daily_ad_budget = clampf(snappedf(new_budget, 1.0), 0.0, 2000.0)
+	daily_ad_budget = clampf(snappedf(new_budget, 50000.0), 0.0, 50000000.0)
 	EventBus.business_updated.emit()
 
 
@@ -483,28 +516,26 @@ func set_ad_channel(channel_id: String) -> Dictionary:
 		return {"success": false, "message": "Kênh quảng cáo không hợp lệ."}
 	if ad_channel != channel_id:
 		ad_channel = channel_id
-		# Switching channel gives partial freshness relief
 		creative_age_days = maxi(0, creative_age_days - 2)
 		EventBus.business_updated.emit()
 	return {"success": true, "message": "Đã chuyển sang kênh %s." % str(AD_CHANNELS[channel_id]["name"])}
 
 
-## Create a fresh Ad Creative to reset Ad Fatigue ("diy" or "pro").
 func refresh_ad_creative(tier: String = "diy") -> Dictionary:
 	var hr_mkt: Dictionary = HRManager.get_marketing_performance()
 	var quality_bonus: float = float(hr_mkt["creative_quality_bonus"])
 	var cost: float = 0.0
 	var energy_needed: float = 0.0
 	var base_q: float = 55.0
-	var label_prefix: String = "Mẫu Tự Làm"
+	var label_prefix: String = "Mẫu Tự Quay"
 
 	if tier == "pro":
-		cost = 40.0 if bool(hr_mkt["has_marketing_staff"]) else 65.0
+		cost = 1000000.0 if bool(hr_mkt["has_marketing_staff"]) else 1600000.0
 		energy_needed = 10.0
 		base_q = _rng.randf_range(70.0, 90.0)
-		label_prefix = "Chiến Dịch Pro"
+		label_prefix = "Chiến Dịch Chuyên Nghiệp"
 	else:
-		cost = 10.0
+		cost = 250000.0
 		energy_needed = 25.0
 		base_q = _rng.randf_range(46.0, 68.0)
 		label_prefix = "Mẫu Tự Quay"
@@ -512,12 +543,12 @@ func refresh_ad_creative(tier: String = "diy") -> Dictionary:
 	if player_energy < energy_needed:
 		return {
 			"success": false,
-			"message": "Không đủ năng lượng (cần %.0f, còn %.0f)." % [energy_needed, player_energy]
+			"message": "Không đủ thể lực (cần %.0f%%, còn %.0f%%)." % [energy_needed, player_energy]
 		}
 	if not try_spend_cash(cost, "Sản xuất mẫu quảng cáo mới"):
 		return {
 			"success": false,
-			"message": "Không đủ $%.0f tiền mặt để làm Creative mới." % cost
+			"message": "Không đủ %s tiền mặt để làm nội dung quảng cáo mới." % format_vnd(cost)
 		}
 
 	player_energy = maxf(0.0, player_energy - energy_needed)
@@ -531,13 +562,12 @@ func refresh_ad_creative(tier: String = "diy") -> Dictionary:
 		"success": true,
 		"creative_name": creative_name,
 		"creative_quality": creative_quality,
-		"message": "Đã tung %s (Chất lượng: %.0f/100). Độ bão hòa Ads đã reset về 0!" % [
+		"message": "Đã tung %s (Chất lượng: %.0f/100). Độ bão hòa đã làm mới về 0!" % [
 			creative_name, creative_quality
 		]
 	}
 
 
-## Survival loop: Do freelance / part-time work to earn seed money or survive bankruptcy.
 func do_freelance_work(job_id: String) -> Dictionary:
 	if not FREELANCE_JOBS.has(job_id):
 		return {"success": false, "message": "Công việc không tồn tại."}
@@ -550,16 +580,16 @@ func do_freelance_work(job_id: String) -> Dictionary:
 	if brand_reputation < req_rep:
 		return {
 			"success": false,
-			"message": "Cần uy tín cá nhân tối thiểu %.0f để nhận việc này." % req_rep
+			"message": "Cần uy tín tối thiểu %.0f để nhận việc này." % req_rep
 		}
 	if player_energy < energy_cost:
 		return {
 			"success": false,
-			"message": "Bạn đã quá mệt! Cần %.0f năng lượng (còn %.0f)." % [energy_cost, player_energy]
+			"message": "Bạn đã quá mệt! Cần %.0f%% thể lực (còn %.0f%%)." % [energy_cost, player_energy]
 		}
 
 	player_energy = maxf(0.0, player_energy - energy_cost)
-	var earned: float = snappedf(_rng.randf_range(float(job["min_pay"]), float(job["max_pay"])), 1.0)
+	var earned: float = snappedf(_rng.randf_range(float(job["min_pay"]), float(job["max_pay"])), 50000.0)
 	today_freelance_income += earned
 	add_cash(earned)
 
@@ -569,23 +599,22 @@ func do_freelance_work(job_id: String) -> Dictionary:
 		"success": true,
 		"earned": earned,
 		"energy_left": player_energy,
-		"message": "Hoàn thành '%s', nhận ngay $%.0f tiền mặt!" % [title, earned]
+		"message": "Hoàn thành '%s', nhận ngay %s tiền mặt!" % [title, format_vnd(earned)]
 	}
 
 
-## Emergency high-interest loan (6%/day) to avoid immediate bankruptcy.
 func take_emergency_loan(amount: float) -> Dictionary:
-	var clamped: float = snappedf(clampf(amount, 100.0, 1000.0), 10.0)
-	if loan_balance + clamped > 2000.0:
-		return {"success": false, "message": "Đã chạm trần hạn mức vay nóng ($2,000)."}
+	var clamped: float = snappedf(clampf(amount, 2500000.0, 25000000.0), 500000.0)
+	if loan_balance + clamped > MAX_LOAN_LIMIT:
+		return {"success": false, "message": "Đã chạm trần hạn mức vay (%s)." % format_vnd(MAX_LOAN_LIMIT)}
 
-	loan_balance = snappedf(loan_balance + clamped, 0.01)
+	loan_balance = snappedf(loan_balance + clamped, 1000.0)
 	add_cash(clamped)
 	EventBus.business_updated.emit()
 	return {
 		"success": true,
-		"message": "Đã vay nóng $%.0f (Lãi suất %.0f%%/ngày). Hãy trả sớm kẻo vỡ nợ!" % [
-			clamped, loan_daily_interest_rate * 100.0
+		"message": "Đã vay vốn %s (Lãi suất %.0f%%/ngày). Hãy trả sớm kẻo vỡ nợ!" % [
+			format_vnd(clamped), loan_daily_interest_rate * 100.0
 		]
 	}
 
@@ -593,33 +622,33 @@ func take_emergency_loan(amount: float) -> Dictionary:
 func repay_loan(amount: float) -> Dictionary:
 	if loan_balance <= 0.0:
 		return {"success": false, "message": "Bạn hiện không có khoản nợ nào."}
-	var pay_amt: float = snappedf(minf(amount, loan_balance), 0.01)
+	var pay_amt: float = snappedf(minf(amount, loan_balance), 1000.0)
 	if pay_amt <= 0.0:
 		return {"success": false, "message": "Số tiền trả phải lớn hơn 0."}
-	if not try_spend_cash(pay_amt, "Trả nợ vay nóng"):
+	if not try_spend_cash(pay_amt, "Trả nợ vay vốn"):
 		return {"success": false, "message": "Không đủ tiền mặt để trả nợ."}
 
-	loan_balance = maxf(0.0, snappedf(loan_balance - pay_amt, 0.01))
+	loan_balance = maxf(0.0, snappedf(loan_balance - pay_amt, 1000.0))
 	EventBus.business_updated.emit()
 	return {
 		"success": true,
-		"message": "Đã trả $%.2f tiền nợ. Dư nợ còn lại: $%.2f." % [pay_amt, loan_balance]
+		"message": "Đã trả %s tiền nợ. Dư nợ còn lại: %s." % [format_vnd(pay_amt), format_vnd(loan_balance)]
 	}
 
 
 func get_quality_upgrade_cost() -> float:
-	return snappedf(90.0 + float(quality_rd_level) * 55.0, 5.0)
+	return snappedf(2250000.0 + float(quality_rd_level) * 1350000.0, 50000.0)
 
 
 func upgrade_product_quality() -> Dictionary:
 	if quality_rd_level >= 5:
-		return {"success": false, "message": "Chất lượng kiểm định sản phẩm đã đạt cấp tối đa (Cấp 5)!"}
+		return {"success": false, "message": "Chất lượng kiểm định đã đạt cấp tối đa (Cấp 5/5)!"}
 
 	var cost: float = get_quality_upgrade_cost()
-	if not try_spend_cash(cost, "Nâng cấp chất lượng & đóng gói sản phẩm"):
+	if not try_spend_cash(cost, "Nâng cấp chất lượng & đóng gói"):
 		return {
 			"success": false,
-			"message": "Cần $%.0f tiền mặt để nâng cấp chất lượng sản phẩm." % cost
+			"message": "Cần %s tiền mặt để nâng cấp chất lượng sản phẩm." % format_vnd(cost)
 		}
 
 	quality_rd_level += 1
@@ -644,10 +673,10 @@ func get_ad_fatigue_status() -> Dictionary:
 	var status_label: String = "Tươi mới (Hiệu quả tốt)"
 	var severity: String = "ok"
 	if over_days >= 2.0:
-		status_label = "BÃO HÒA NẶNG! CTR đang tụt thảm hại"
+		status_label = "BÃO HÒA NẶNG! Tỷ lệ bấm đang tụt thảm hại"
 		severity = "danger"
 	elif over_days > 0.0 or ratio >= 0.85:
-		status_label = "Đang bão hòa! Nên đổi Creative sớm"
+		status_label = "Đang bão hòa! Nên đổi mẫu quảng cáo sớm"
 		severity = "warn"
 
 	return {
@@ -663,14 +692,14 @@ func get_ad_fatigue_status() -> Dictionary:
 func upgrade_business_tier() -> Dictionary:
 	var next_tier: int = business_tier + 1
 	if not BUSINESS_TIERS.has(next_tier):
-		return {"success": false, "message": "Doanh nghiệp đã đạt cấp quy mô tối đa!"}
+		return {"success": false, "message": "Doanh nghiệp đã đạt quy mô tối đa!"}
 
 	var info: Dictionary = BUSINESS_TIERS[next_tier] as Dictionary
 	var cost: float = float(info["upgrade_cost"])
 	if not try_spend_cash(cost, "Nâng cấp lên %s" % str(info["name"])):
 		return {
 			"success": false,
-			"message": "Cần $%.0f tiền mặt để nâng cấp lên %s." % [cost, str(info["name"])]
+			"message": "Cần %s tiền mặt để nâng cấp lên %s." % [format_vnd(cost), str(info["name"])]
 		}
 
 	business_tier = next_tier
@@ -679,8 +708,8 @@ func upgrade_business_tier() -> Dictionary:
 	EventBus.business_updated.emit()
 	return {
 		"success": true,
-		"message": "Chúc mừng! Đã nâng cấp lên %s (Chi phí thuê mới: $%.0f/ngày)." % [
-			str(info["name"]), daily_rent
+		"message": "Chúc mừng! Đã nâng cấp lên %s (Tiền thuê mới: %s/ngày)." % [
+			str(info["name"]), format_vnd(get_effective_daily_rent())
 		]
 	}
 
@@ -695,15 +724,13 @@ func _apply_tier_stats(tier: int) -> void:
 
 
 # ==============================================================================
-# MARKET VOLATILITY & COMPETITOR AI
+# BIẾN ĐỘNG THỊ TRƯỜNG & ĐỐI THỦ CẠNH TRANH
 # ==============================================================================
 
-## Prepares daily market demand, CPM volatility, and competitor status at dawn.
 func prepare_market_for_day(day_number: int) -> void:
 	player_energy = max_player_energy
 	today_freelance_income = 0.0
 
-	# Weekly demand cycle: weekend (day % 7 == 6 or 0) gets slightly higher demand; Monday dips
 	var day_of_week: int = ((day_number - 1) % 7) + 1
 	var cycle_mod: float = 1.0
 	if day_of_week == 1:
@@ -713,17 +740,16 @@ func prepare_market_for_day(day_number: int) -> void:
 
 	market_demand = snappedf(clampf(cycle_mod * _rng.randf_range(0.84, 1.18), 0.65, 1.40), 0.01)
 
-	# Daily CPM Auction Volatility: ~16% chance of "Ad Spike / Cháy Ads", ~14% chance of cheap CPM
 	var cpm_roll: float = _rng.randf()
 	today_is_ad_spike = false
 	if cpm_roll < 0.16:
 		today_cpm_volatility = snappedf(_rng.randf_range(1.45, 1.95), 0.01)
 		today_is_ad_spike = true
-		today_market_headline = "Bão đấu thầu Ads! Giá CPM hôm nay tăng vọt do nhiều bên xả ngân sách."
-		EventBus.market_event.emit("Cháy Quảng Cáo (CPM Tăng Vọt)", today_market_headline)
+		today_market_headline = "Bão đấu thầu quảng cáo! Giá hiển thị hôm nay tăng vọt do nhiều bên xả tiền."
+		EventBus.market_event.emit("Cháy Quảng Cáo (Giá Thầu Tăng Vọt)", today_market_headline)
 	elif cpm_roll < 0.30:
 		today_cpm_volatility = snappedf(_rng.randf_range(0.72, 0.88), 0.01)
-		today_market_headline = "Giá thầu Ads hôm nay khá mềm, cơ hội tốt để kéo traffic."
+		today_market_headline = "Giá thầu quảng cáo hôm nay khá mềm, cơ hội tốt để kéo khách."
 	else:
 		today_cpm_volatility = snappedf(_rng.randf_range(0.92, 1.18), 0.01)
 		today_market_headline = (
@@ -736,7 +762,6 @@ func prepare_market_for_day(day_number: int) -> void:
 			)
 		)
 
-	# Tick competitor tactical modes
 	if competitor_mode_days_left > 0:
 		competitor_mode_days_left -= 1
 		if competitor_mode_days_left == 0:
@@ -746,7 +771,7 @@ func prepare_market_for_day(day_number: int) -> void:
 
 
 func _update_competitor_ai(day_net_profit: float) -> void:
-	if day_net_profit > 15.0:
+	if day_net_profit > 350000.0:
 		consecutive_profit_days += 1
 		competitor_aggression = clampf(competitor_aggression + 0.18, 0.0, 1.0)
 	elif day_net_profit < 0.0:
@@ -755,42 +780,37 @@ func _update_competitor_ai(day_net_profit: float) -> void:
 	else:
 		competitor_aggression = clampf(competitor_aggression - 0.05, 0.0, 1.0)
 
-	# Trigger Competitor retaliation if player has a profit streak (>= 3 profitable days)
 	if competitor_mode == "normal" and consecutive_profit_days >= 3:
 		var retaliation_chance: float = clampf(0.35 + competitor_aggression * 0.45, 0.35, 0.85)
 		if _rng.randf() < retaliation_chance:
 			competitor_mode_days_left = _rng.randi_range(2, 4)
 			if _rng.randf() < 0.55:
-				# Price War!
 				competitor_mode = "price_war"
 				var undercut_factor: float = _rng.randf_range(0.74, 0.84)
-				competitor_price = snappedf(minf(market_reference_price, selling_price) * undercut_factor, 0.5)
+				competitor_price = snappedf(minf(market_reference_price, selling_price) * undercut_factor, 10000.0)
 				competitor_cpm_pressure = 1.05
 				EventBus.market_event.emit(
-					"Đối Thủ Phá Giá (Price War)!",
-					"Thấy bạn làm ăn có lãi, đối thủ đã hạ giá bán xuống $%.1f trong %d ngày tới!" % [
-						competitor_price, competitor_mode_days_left
+					"Đối Thủ Phá Giá Cạnh Tranh!",
+					"Thấy bạn làm ăn có lãi, đối thủ vừa giảm giá bán xuống %s trong %d ngày tới!" % [
+						format_vnd(competitor_price), competitor_mode_days_left
 					]
 				)
 			else:
-				# Ad Bidding War!
 				competitor_mode = "ad_bidding_war"
 				competitor_price = market_reference_price
 				competitor_cpm_pressure = snappedf(_rng.randf_range(1.38, 1.72), 0.01)
 				EventBus.market_event.emit(
-					"Đối Thủ Đốt Tiền Chạy Ads!",
-					"Đối thủ tăng đấu thầu quảng cáo đè kênh, làm CPM của bạn tăng +%.0f%%!" % [
+					"Đối Thủ Đốt Tiền Chạy Quảng Cáo!",
+					"Đối thủ tăng đấu thầu đè kênh, làm chi phí tiếp cận của bạn tăng +%.0f%%!" % [
 						(competitor_cpm_pressure - 1.0) * 100.0
 					]
 				)
 
 
 # ==============================================================================
-# CORE 4-STAGE AD FUNNEL & END-OF-DAY P&L SIMULATION
+# PHỄU QUẢNG CÁO 4 TẦNG & BÁO CÁO LỜI LỖ CUỐI NGÀY
 # ==============================================================================
 
-## Estimates live daytime visits and conversion/happiness probability directly
-## from the 4-stage Ad Funnel so world Customer NPCs accurately mirror actual traffic.
 func estimate_daily_traffic_preview() -> Dictionary:
 	var channel: Dictionary = AD_CHANNELS.get(ad_channel, AD_CHANNELS["social_feed"]) as Dictionary
 	var hr_mkt: Dictionary = HRManager.get_marketing_performance()
@@ -803,7 +823,7 @@ func estimate_daily_traffic_preview() -> Dictionary:
 	var over_fatigue_days: float = maxf(0.0, float(projected_age) - channel_fatigue_limit)
 
 	var fatigue_cpm_penalty: float = 1.0 + minf(0.55, over_fatigue_days * 0.12)
-	var effective_cpm: float = maxf(0.5, base_cpm * today_cpm_volatility * competitor_cpm_pressure * fatigue_cpm_penalty)
+	var effective_cpm: float = maxf(10000.0, base_cpm * today_cpm_volatility * competitor_cpm_pressure * fatigue_cpm_penalty)
 	var productive_spend: float = planned_spend * (1.0 - float(hr_mkt["ad_waste_ratio"]))
 	var impressions: float = (productive_spend / effective_cpm) * 1000.0 if productive_spend > 0.0 else 0.0
 
@@ -830,7 +850,7 @@ func estimate_daily_traffic_preview() -> Dictionary:
 	var expected_visits: int = int(roundf(ad_visits + organic_visits))
 
 	var eff_market_price: float = minf(market_reference_price, competitor_price)
-	var price_ratio: float = selling_price / maxf(1.0, eff_market_price)
+	var price_ratio: float = selling_price / maxf(1000.0, eff_market_price)
 	var price_conv_mult: float = (
 		clampf(1.0 + (1.0 - price_ratio) * 1.8, 1.0, 1.65)
 		if price_ratio <= 1.0
@@ -851,7 +871,6 @@ func estimate_daily_traffic_preview() -> Dictionary:
 
 	var buy_and_happy_prob: float = 0.0
 	if (not uses_inv) or inventory_units > 0:
-		# Visual customer conversion/satisfaction reflects pricing fairness, quality, and stock availability
 		var price_happy: float = clampf(1.15 - maxf(0.0, price_ratio - 0.95) * 1.65, 0.08, 0.95)
 		var quality_happy: float = clampf(product_quality / 100.0, 0.20, 0.98)
 		buy_and_happy_prob = clampf(price_happy * 0.50 + quality_happy * 0.30 + (effective_cvr / 0.10) * 0.20, 0.08, 0.92)
@@ -864,56 +883,47 @@ func estimate_daily_traffic_preview() -> Dictionary:
 	}
 
 
-## Estimates whether incoming daytime customers are mostly happy (used for live NPC spawning).
 func estimate_customer_satisfaction_prob() -> float:
 	var preview: Dictionary = estimate_daily_traffic_preview()
 	return float(preview["happy_purchase_prob"])
 
 
-## Runs full end-of-day simulation and returns the diagnostic Daily Report dictionary.
 func simulate_end_of_day(day_number: int) -> Dictionary:
 	var channel: Dictionary = AD_CHANNELS.get(ad_channel, AD_CHANNELS["social_feed"]) as Dictionary
 	var hr_mkt: Dictionary = HRManager.get_marketing_performance()
 	var hr_ops: Dictionary = HRManager.get_operations_performance()
 
-	# --------------------------------------------------------------------------
-	# STAGE 1: AD SPEND & IMPRESSIONS (with Daily CPM Volatility + Ad Waste)
-	# --------------------------------------------------------------------------
+	# TẦNG 1: NGÂN SÁCH QUẢNG CÁO & LƯỢT TIẾP CẬN
 	var available_for_ads: float = maxf(0.0, cash)
-	var actual_ad_spend: float = snappedf(minf(daily_ad_budget, available_for_ads), 0.01)
+	var actual_ad_spend: float = snappedf(minf(daily_ad_budget, available_for_ads), 1000.0)
 	if actual_ad_spend > 0.0:
-		cash = snappedf(cash - actual_ad_spend, 0.01)
+		cash = snappedf(cash - actual_ad_spend, 1000.0)
 		creative_age_days += 1
 
 	var base_cpm: float = float(channel["base_cpm"])
 	var channel_fatigue_limit: float = float(channel["fatigue_days"]) * float(hr_mkt["fatigue_resistance"])
 	var over_fatigue_days: float = maxf(0.0, float(creative_age_days) - channel_fatigue_limit)
 
-	# Ad Fatigue also slightly inflates CPM as platforms penalize stale ads
 	var fatigue_cpm_penalty: float = 1.0 + minf(0.55, over_fatigue_days * 0.12)
 	var effective_cpm: float = snappedf(
-		base_cpm * today_cpm_volatility * competitor_cpm_pressure * fatigue_cpm_penalty, 0.01
+		base_cpm * today_cpm_volatility * competitor_cpm_pressure * fatigue_cpm_penalty, 1000.0
 	)
 
 	var ad_waste_ratio: float = float(hr_mkt["ad_waste_ratio"])
-	var wasted_ad_spend: float = snappedf(actual_ad_spend * ad_waste_ratio, 0.01)
+	var wasted_ad_spend: float = snappedf(actual_ad_spend * ad_waste_ratio, 1000.0)
 	var productive_ad_spend: float = maxf(0.0, actual_ad_spend - wasted_ad_spend)
 
 	var impressions: int = 0
 	if productive_ad_spend > 0.0 and effective_cpm > 0.0:
 		impressions = int(roundf((productive_ad_spend / effective_cpm) * 1000.0))
 
-	# --------------------------------------------------------------------------
-	# STAGE 2: AD FATIGUE & CTR -> VISITS
-	# --------------------------------------------------------------------------
+	# TẦNG 2: BÃO HÒA & TỶ LỆ BẤM -> LƯỢT GHÉ XEM
 	var fatigue_ctr_mult: float = 1.0
 	if creative_age_days > 0:
 		if over_fatigue_days <= 0.0:
-			# Gentle wear during fresh period (1.0 -> 0.86)
 			var wear_ratio: float = float(creative_age_days) / maxf(1.0, channel_fatigue_limit)
 			fatigue_ctr_mult = 1.0 - wear_ratio * 0.14
 		else:
-			# Steep exponential CTR crash after 3-5 days of same creative!
 			fatigue_ctr_mult = maxf(0.15, 0.86 * pow(0.66, over_fatigue_days))
 
 	var base_ctr: float = float(channel["base_ctr"])
@@ -931,16 +941,13 @@ func simulate_end_of_day(day_number: int) -> Dictionary:
 	var agency_perf: Dictionary = HRManager.get_agency_delivery_performance() if is_staff_heavy else {}
 
 	var ad_visits: int = int(roundf(float(impressions) * effective_ctr))
-	# Organic traffic scales strongly for F&B/physical shops and with brand reputation
 	var organic_base: float = ((brand_reputation / 25.0) + float(business_tier - 1) * 4.0) * float(model["organic_mult"])
 	var organic_visits: int = int(roundf(organic_base * market_demand * _rng.randf_range(0.65, 1.3)))
 	var total_visits: int = ad_visits + organic_visits
 
-	# --------------------------------------------------------------------------
-	# STAGE 3: CONVERSION RATE (PRICE vs MARKET/COMPETITOR, QUALITY, REPUTATION)
-	# --------------------------------------------------------------------------
+	# TẦNG 3: TỶ LỆ CHỐT ĐƠN
 	var effective_market_price: float = minf(market_reference_price, competitor_price)
-	var price_ratio: float = selling_price / maxf(1.0, effective_market_price)
+	var price_ratio: float = selling_price / maxf(1000.0, effective_market_price)
 
 	var price_conv_mult: float = 1.0
 	if price_ratio <= 1.0:
@@ -974,9 +981,7 @@ func simulate_end_of_day(day_number: int) -> Dictionary:
 	var fulfilled_orders: int = mini(raw_orders, inventory_units) if uses_inv else raw_orders
 	var lost_orders_stockout: int = maxi(0, raw_orders - fulfilled_orders)
 
-	# --------------------------------------------------------------------------
-	# STAGE 4: RETURN / CANCEL RATE (QUALITY, PACKING/PROJECT OVERLOAD, STAFF)
-	# --------------------------------------------------------------------------
+	# TẦNG 4: TỶ LỆ HOÀN / BOM / HỦY HỢP ĐỒNG
 	var base_model_cap: int = maxi(2, int(roundf(float(base_fulfillment_capacity) * float(model["base_fulfillment_mult"]))))
 	var staff_cap_bonus: int = (
 		int(agency_perf["project_capacity_bonus"])
@@ -1006,33 +1011,27 @@ func simulate_end_of_day(day_number: int) -> Dictionary:
 	var returned_orders: int = int(roundf(float(fulfilled_orders) * effective_return_rate))
 	var completed_orders: int = maxi(0, fulfilled_orders - returned_orders)
 
-	# Inventory deduction & COGS only apply to physical inventory models (not Agency/Software)
-	var gross_revenue: float = snappedf(float(completed_orders) * selling_price, 0.01)
+	var gross_revenue: float = snappedf(float(completed_orders) * selling_price, 1000.0)
 	var cogs: float = 0.0
 	var return_operating_loss: float = 0.0
 	if uses_inv:
 		inventory_units = maxi(0, inventory_units - completed_orders)
-		cogs = snappedf(float(completed_orders) * inventory_avg_cost * float(model["cogs_mult"]), 0.01)
+		cogs = snappedf(float(completed_orders) * inventory_avg_cost * float(model["cogs_mult"]), 1000.0)
 		return_operating_loss = snappedf(
-			float(returned_orders) * (RETURN_SHIPPING_FEE + inventory_avg_cost * RETURN_DAMAGE_LOSS_RATIO), 0.01
+			float(returned_orders) * (RETURN_SHIPPING_FEE + inventory_avg_cost * RETURN_DAMAGE_LOSS_RATIO), 1000.0
 		)
 	else:
-		# Agency/Software cancelled contracts incur SLA rework/refund penalty instead of shipping loss
-		return_operating_loss = snappedf(float(returned_orders) * 18.0, 0.01)
+		return_operating_loss = snappedf(float(returned_orders) * AGENCY_CANCEL_FEE, 1000.0)
 
-	# Revenue enters cash; return shipping or SLA refund fees cost cash
-	cash = snappedf(cash + gross_revenue - return_operating_loss, 0.01)
+	cash = snappedf(cash + gross_revenue - return_operating_loss, 1000.0)
 
-	# --------------------------------------------------------------------------
-	# FIXED COSTS, HR PAYROLL, LOAN INTEREST & HUMAN INCIDENTS
-	# --------------------------------------------------------------------------
+	# CHI PHÍ CỐ ĐỊNH, LƯƠNG, LÃI VAY & BIẾN CỐ NHÂN SỰ
 	var eff_rent: float = get_effective_daily_rent()
 	var eff_utilities: float = get_effective_daily_utilities()
 	var payroll_due: float = HRManager.get_total_daily_payroll()
-	var loan_interest: float = snappedf(loan_balance * loan_daily_interest_rate, 0.01)
-	var fixed_overhead: float = snappedf(eff_rent + eff_utilities + loan_interest, 0.01)
+	var loan_interest: float = snappedf(loan_balance * loan_daily_interest_rate, 1000.0)
+	var fixed_overhead: float = snappedf(eff_rent + eff_utilities + loan_interest, 1000.0)
 
-	# Check if company cannot afford payroll before deducting -> triggers unpaid payroll morale crash
 	var unpaid_payroll: bool = (payroll_due > 0.0 and (cash - fixed_overhead) < payroll_due)
 	var hr_report: Dictionary = HRManager.process_end_of_day(
 		gross_revenue, inventory_units if uses_inv else 0, inventory_avg_cost, unpaid_payroll
@@ -1040,16 +1039,13 @@ func simulate_end_of_day(day_number: int) -> Dictionary:
 
 	var cash_stolen: float = float(hr_report["cash_stolen"])
 	var units_stolen: int = int(hr_report["units_stolen"]) if uses_inv else 0
-	var stock_theft_value: float = snappedf(float(units_stolen) * inventory_avg_cost, 0.01)
+	var stock_theft_value: float = snappedf(float(units_stolen) * inventory_avg_cost, 1000.0)
 	if uses_inv:
 		inventory_units = maxi(0, inventory_units - units_stolen)
 
-	# Deduct Fixed Costs, Payroll, and Embezzled Cash (can push cash negative -> bankruptcy warning!)
-	cash = snappedf(cash - fixed_overhead - payroll_due - cash_stolen, 0.01)
+	cash = snappedf(cash - fixed_overhead - payroll_due - cash_stolen, 1000.0)
 
-	# --------------------------------------------------------------------------
-	# BRAND REPUTATION UPDATE
-	# --------------------------------------------------------------------------
+	# CẬP NHẬT UY TÍN THƯƠNG HIỆU
 	var rep_change: float = float(hr_ops["reputation_delta"]) - float(hr_report["reputation_penalty"])
 	if completed_orders > 0:
 		if product_quality >= 75.0 and effective_return_rate <= 0.10:
@@ -1062,38 +1058,32 @@ func simulate_end_of_day(day_number: int) -> Dictionary:
 		rep_change -= 1.5
 	brand_reputation = clampf(snappedf(brand_reputation + rep_change, 0.1), 0.0, 100.0)
 
-	# --------------------------------------------------------------------------
-	# NET PROFIT, BANKRUPTCY CHECK & COMPETITOR AI REACTION
-	# --------------------------------------------------------------------------
+	# LỜI LỖ RÒNG, PHÁ SẢN & PHẢN ỨNG ĐỐI THỦ
 	var total_operating_expenses: float = snappedf(
-		actual_ad_spend + return_operating_loss + fixed_overhead + payroll_due + cash_stolen + stock_theft_value, 0.01
+		actual_ad_spend + return_operating_loss + fixed_overhead + payroll_due + cash_stolen + stock_theft_value, 1000.0
 	)
-	var net_profit: float = snappedf(gross_revenue - cogs - total_operating_expenses, 0.01)
-	cumulative_net_profit = snappedf(cumulative_net_profit + net_profit, 0.01)
+	var net_profit: float = snappedf(gross_revenue - cogs - total_operating_expenses, 1000.0)
+	cumulative_net_profit = snappedf(cumulative_net_profit + net_profit, 1000.0)
 
-	# Cashflow bankruptcy tracking
 	if cash < 0.0:
 		consecutive_negative_cash_days += 1
 		EventBus.bankruptcy_warning.emit(absf(cash), consecutive_negative_cash_days)
 		if consecutive_negative_cash_days >= MAX_NEGATIVE_CASH_DAYS or cash <= HARD_BANKRUPTCY_DEBT:
 			is_bankrupt = true
 			EventBus.game_over.emit(
-				"Vỡ nợ dòng tiền! Bạn đã âm tiền mặt ($%.2f) quá %d ngày và không còn khả năng chi trả." % [
-					cash, consecutive_negative_cash_days
+				"Vỡ nợ dòng tiền! Bạn đã âm tiền mặt (%s) quá %d ngày và không còn khả năng chi trả." % [
+					format_vnd(cash), consecutive_negative_cash_days
 				]
 			)
 	else:
 		consecutive_negative_cash_days = 0
 
-	# Update Competitor AI based on today's profit performance
 	_update_competitor_ai(net_profit)
 
-	# Emit representative customer sentiment signals for visual world feedback
 	if fulfilled_orders > 0:
 		var happy_ratio: float = clampf(1.0 - effective_return_rate * 2.0, 0.1, 0.95)
 		EventBus.customer_spawned.emit(_rng.randf() < happy_ratio)
 
-	# Build diagnostic hints so the player can diagnose the business from the Daily Report
 	var hints: Array[String] = _build_diagnostic_hints(
 		actual_ad_spend,
 		over_fatigue_days,
@@ -1118,7 +1108,6 @@ func simulate_end_of_day(day_number: int) -> Dictionary:
 		"market_demand": market_demand,
 		"competitor_mode": competitor_mode,
 		"competitor_price": competitor_price,
-		# 4-Stage Ad Funnel
 		"ad_channel": ad_channel,
 		"ad_channel_name": str(channel["name"]),
 		"creative_name": creative_name,
@@ -1128,19 +1117,18 @@ func simulate_end_of_day(day_number: int) -> Dictionary:
 		"effective_cpm": effective_cpm,
 		"impressions": impressions,
 		"fatigue_ctr_mult": snappedf(fatigue_ctr_mult, 0.01),
-		"effective_ctr": snappedf(effective_ctr * 100.0, 0.01), # Percentage (e.g. 2.45%)
+		"effective_ctr": snappedf(effective_ctr * 100.0, 0.01),
 		"ad_visits": ad_visits,
 		"organic_visits": organic_visits,
 		"total_visits": total_visits,
-		"effective_cvr": snappedf(effective_cvr * 100.0, 0.01), # Percentage (e.g. 4.20%)
+		"effective_cvr": snappedf(effective_cvr * 100.0, 0.01),
 		"raw_orders": raw_orders,
 		"fulfilled_orders": fulfilled_orders,
 		"lost_orders_stockout": lost_orders_stockout,
 		"overload_orders": overload_orders,
-		"return_rate": snappedf(effective_return_rate * 100.0, 0.1), # Percentage
+		"return_rate": snappedf(effective_return_rate * 100.0, 0.1),
 		"returned_orders": returned_orders,
 		"completed_orders": completed_orders,
-		# P&L & Cashflow
 		"gross_revenue": gross_revenue,
 		"freelance_income": today_freelance_income,
 		"cogs": cogs,
@@ -1153,7 +1141,6 @@ func simulate_end_of_day(day_number: int) -> Dictionary:
 		"units_stolen": units_stolen,
 		"stock_theft_value": stock_theft_value,
 		"net_profit": net_profit,
-		# Balance Sheet Snapshot
 		"ending_cash": cash,
 		"inventory_units": inventory_units,
 		"inventory_value": get_inventory_value(),
@@ -1161,7 +1148,6 @@ func simulate_end_of_day(day_number: int) -> Dictionary:
 		"net_worth": get_net_worth(),
 		"brand_reputation": brand_reputation,
 		"reputation_change": snappedf(rep_change, 0.1),
-		# HR & Diagnostics
 		"hr_incidents": hr_report["incidents"],
 		"employees_quit": hr_report["employees_quit"],
 		"avg_morale": hr_report["avg_morale"],
@@ -1197,36 +1183,36 @@ func _build_diagnostic_hints(
 	var hints: Array[String] = []
 
 	if ad_spend > 0.0 and over_fatigue_days > 0.0 and fatigue_ctr_mult < 0.72:
-		hints.append("Bão hòa Ads (Ad Fatigue): Mẫu quảng cáo đã cũ (%d ngày), CTR tụt còn %.0f%%! Hãy đổi Creative hoặc đổi kênh." % [
+		hints.append("Bão hòa quảng cáo: Mẫu quảng cáo đã cũ (%d ngày), tỷ lệ bấm tụt còn %.0f%%! Hãy đổi mẫu hoặc đổi kênh." % [
 			creative_age_days, fatigue_ctr_mult * 100.0
 		])
 	if ad_spend > 0.0 and effective_cpm > base_cpm * 1.35:
-		hints.append("Cháy Ads: CPM hôm nay là $%.2f (cao hơn chuẩn $%.2f). Cân nhắc giảm ngân sách hoặc chuyển kênh." % [
-			effective_cpm, base_cpm
+		hints.append("Cháy quảng cáo: Giá 1.000 hiển thị hôm nay là %s (chuẩn %s). Cân nhắc giảm ngân sách hoặc đổi kênh." % [
+			format_vnd(effective_cpm, true), format_vnd(base_cpm, true)
 		])
-	if wasted_ad_spend >= 5.0:
-		hints.append("Đốt ngân sách: ~$%.0f tiền Ads bị lãng phí do nhân sự Marketing yếu sáng tạo hoặc tụt tinh thần." % wasted_ad_spend)
+	if wasted_ad_spend >= 100000.0:
+		hints.append("Đốt tiền vô ích: ~%s tiền quảng cáo bị lãng phí do nhân sự Tiếp thị yếu sáng tạo hoặc tụt tinh thần." % format_vnd(wasted_ad_spend, true))
 	if price_ratio > 1.18:
-		hints.append("Giá bán quá cao ($%.1f so với thị trường/đối thủ $%.1f) khiến tỷ lệ chốt đơn giảm mạnh." % [
-			selling_price, minf(market_reference_price, competitor_price)
+		hints.append("Giá bán quá cao (%s so với thị trường/đối thủ %s) khiến tỷ lệ mua giảm mạnh." % [
+			format_vnd(selling_price, true), format_vnd(minf(market_reference_price, competitor_price), true)
 		])
 	if lost_stockout > 0:
 		hints.append("Cháy kho: Mất %d đơn hàng vì hết tồn kho! Hãy nhập thêm hàng." % lost_stockout)
 	if overload_orders > 0:
 		if not is_inventory_used():
-			hints.append("Quá tải dự án: %d hợp đồng bị trễ hạn do thiếu nhân sự chuyên môn! Hãy tuyển thêm nhân sự." % overload_orders)
+			hints.append("Quá tải dự án: %d hợp đồng bị trễ hạn do thiếu nhân sự chuyên môn! Hãy tuyển thêm người." % overload_orders)
 		else:
-			hints.append("Quá tải đóng gói: %d đơn bị giao chậm gây tăng hoàn hàng. Cần thuê thêm nhân sự Bán hàng/Kho." % overload_orders)
+			hints.append("Quá tải đóng gói: %d đơn bị giao chậm gây tăng hoàn hàng. Cần thuê thêm nhân sự Bán hàng & Kho." % overload_orders)
 	if return_rate >= 0.16:
 		if not is_inventory_used():
-			hints.append("Tỷ lệ hủy hợp đồng/hoàn tiền cao (%.1f%%)! Nâng cấp kỹ năng & tinh thần nhân sự Agency." % (return_rate * 100.0))
+			hints.append("Tỷ lệ hủy hợp đồng/hoàn tiền cao (%.1f%%)! Nâng cấp kỹ năng & tinh thần nhân sự dịch vụ." % (return_rate * 100.0))
 		else:
 			hints.append("Tỷ lệ hoàn/bom hàng cao (%.1f%%)! Kiểm tra lại chất lượng nguồn hàng hoặc nhân sự đóng gói." % (return_rate * 100.0))
 	if cash_stolen > 0.0 or units_stolen > 0:
-		hints.append("Thất thoát nội bộ bất thường! Nên chạy Kiểm kê kho & sổ sách trong mục Nhân sự.")
+		hints.append("Thất thoát nội bộ bất thường! Hãy chạy Kiểm kê kho & sổ sách trong mục Nhân sự.")
 	if cash < get_fixed_daily_burn_rate():
-		hints.append("Cảnh báo dòng tiền: Tiền mặt ($%.0f) không đủ trả 1 ngày chi phí cố định ($%.0f). Hãy làm thêm hoặc thanh lý kho!" % [
-			cash, get_fixed_daily_burn_rate()
+		hints.append("Cảnh báo dòng tiền: Tiền mặt (%s) không đủ trả 1 ngày chi phí cố định (%s). Hãy làm thuê hoặc thanh lý kho!" % [
+			format_vnd(cash, true), format_vnd(get_fixed_daily_burn_rate(), true)
 		])
 
 	if hints.is_empty():
@@ -1235,7 +1221,7 @@ func _build_diagnostic_hints(
 
 
 # ==============================================================================
-# SERIALIZATION (SAVE / LOAD)
+# LƯU & TẢI DỮ LIỆU
 # ==============================================================================
 
 func serialize() -> Dictionary:
@@ -1286,7 +1272,7 @@ func deserialize(data: Dictionary) -> void:
 	consecutive_negative_cash_days = int(data.get("consecutive_negative_cash_days", 0))
 	is_bankrupt = bool(data.get("is_bankrupt", false))
 
-	business_name = str(data.get("business_name", "Shop Phụ Kiện Mini"))
+	business_name = str(data.get("business_name", "Cửa Hàng Phụ Kiện Nhỏ"))
 	business_model = str(data.get("business_model", "ecommerce_retail"))
 	if not BUSINESS_MODELS.has(business_model):
 		business_model = "ecommerce_retail"
@@ -1305,28 +1291,28 @@ func deserialize(data: Dictionary) -> void:
 	_apply_tier_stats(business_tier)
 
 	inventory_units = int(data.get("inventory_units", 15))
-	inventory_avg_cost = float(data.get("inventory_avg_cost", 12.0))
+	inventory_avg_cost = float(data.get("inventory_avg_cost", 300000.0))
 	product_quality = float(data.get("product_quality", 70.0))
 	quality_rd_level = clampi(int(data.get("quality_rd_level", 0)), 0, 5)
-	selling_price = float(data.get("selling_price", 28.0))
+	selling_price = float(data.get("selling_price", 700000.0))
 	brand_reputation = float(data.get("brand_reputation", 50.0))
 	player_energy = float(data.get("player_energy", max_player_energy))
 	today_freelance_income = float(data.get("today_freelance_income", 0.0))
 
-	daily_ad_budget = float(data.get("daily_ad_budget", 30.0))
+	daily_ad_budget = float(data.get("daily_ad_budget", 750000.0))
 	ad_channel = str(data.get("ad_channel", "social_feed"))
 	creative_name = str(data.get("creative_name", "Ảnh sản phẩm cơ bản #1"))
 	creative_quality = float(data.get("creative_quality", 58.0))
 	creative_age_days = int(data.get("creative_age_days", 0))
 	_creative_counter = int(data.get("creative_counter", 1))
 
-	market_reference_price = float(data.get("market_reference_price", 28.0))
+	market_reference_price = float(data.get("market_reference_price", 700000.0))
 	market_demand = float(data.get("market_demand", 1.0))
 	today_cpm_volatility = float(data.get("today_cpm_volatility", 1.0))
 	today_is_ad_spike = bool(data.get("today_is_ad_spike", false))
 	today_market_headline = str(data.get("today_market_headline", "Thị trường ổn định."))
 
-	competitor_price = float(data.get("competitor_price", 28.0))
+	competitor_price = float(data.get("competitor_price", 700000.0))
 	competitor_aggression = float(data.get("competitor_aggression", 0.0))
 	competitor_mode = str(data.get("competitor_mode", "normal"))
 	competitor_mode_days_left = int(data.get("competitor_mode_days_left", 0))
