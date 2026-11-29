@@ -145,7 +145,6 @@ jobs:
 
       - name: Import Godot project & Export iOS Xcode Project
         env:
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_BUNDLE_ID: ${{ secrets.APPLE_BUNDLE_ID || 'com.realbizpixel.app' }}
           BUILD_NUM: ${{ github.run_number }}
         run: |
@@ -155,11 +154,9 @@ jobs:
           p = open("export_presets.cfg", encoding="utf-8").read()
           bnum = os.environ["BUILD_NUM"]
           bid = os.environ["APPLE_BUNDLE_ID"]
-          tid = os.environ.get("APPLE_TEAM_ID", "")
           p = re.sub(r"application/version=\"[^\"]*\"", "application/version=\"" + bnum + "\"", p)
           p = re.sub(r"application/bundle_identifier=\"[^\"]*\"", "application/bundle_identifier=\"" + bid + "\"", p)
-          if tid:
-              p = re.sub(r"application/app_store_team_id=\"[^\"]*\"", "application/app_store_team_id=\"" + tid + "\"", p)
+          p = re.sub(r"application/app_store_team_id=\"[^\"]*\"", "application/app_store_team_id=\"\"", p)
           open("export_presets.cfg", "w", encoding="utf-8").write(p)
           '
           mkdir -p build/ios
