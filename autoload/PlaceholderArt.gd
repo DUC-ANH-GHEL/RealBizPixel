@@ -10,6 +10,7 @@ const LIMEZU_DIR: String = "res://assets/sprites/limezu/Modern tiles_Free"
 const LIMEZU_ROOM_BUILDER: String = LIMEZU_DIR + "/Interiors_free/16x16/Room_Builder_free_16x16.png"
 const LIMEZU_INTERIORS: String = LIMEZU_DIR + "/Interiors_free/16x16/Interiors_free_16x16.png"
 const LIMEZU_CHAR_NAMES: Array[String] = ["Adam", "Alex", "Amelia", "Bob"]
+const KENNEY_CITY_SHEET: String = "res://assets/sprites/kenney_modern_city/Tilemap/tilemap_packed.png"
 
 ## Optional mapping from art key -> external resource path.
 const EXTERNAL_ASSET_PATHS: Dictionary = {}
@@ -282,8 +283,11 @@ func get_road_plain_tile() -> ImageTexture:
 	return _finalize_texture(cache_key, img)
 
 
-## 32x32 lush Stardew-style pixel tree for neighborhood decoration.
+## 16x32 lush Kenney Modern City cypress tree (with procedural fallback).
 func get_tree_texture() -> ImageTexture:
+	var kn: ImageTexture = get_kenney_city_tile(31, 10, 1, 2)
+	if kn != null:
+		return kn
 	var cache_key: String = "tree"
 	if _texture_cache.has(cache_key):
 		return _texture_cache[cache_key] as ImageTexture
@@ -307,8 +311,11 @@ func get_tree_texture() -> ImageTexture:
 	return _finalize_texture(cache_key, img)
 
 
-## 16x32 pixel street lamp with glowing warm lantern.
+## 16x48 modern Kenney city street lamp (with procedural fallback).
 func get_street_lamp_texture() -> ImageTexture:
+	var kn: ImageTexture = get_kenney_city_tile(5, 16, 1, 3)
+	if kn != null:
+		return kn
 	var cache_key: String = "street_lamp"
 	if _texture_cache.has(cache_key):
 		return _texture_cache[cache_key] as ImageTexture
@@ -758,6 +765,181 @@ func get_limezu_decor(prop_id: String) -> ImageTexture:
 			return null
 
 
+## Slice any (col, row, w_tiles, h_tiles) region from Kenney Roguelike Modern City (16x16 grid).
+func get_kenney_city_tile(col: int, row: int, w_tiles: int = 1, h_tiles: int = 1) -> ImageTexture:
+	var cache_key: String = "kn_city_%d_%d_%d_%d" % [col, row, w_tiles, h_tiles]
+	return _get_limezu_region(KENNEY_CITY_SHEET, Rect2i(col * 16, row * 16, w_tiles * 16, h_tiles * 16), cache_key)
+
+
+## Composite a complete multi-story architectural exterior (roof + vents + facade + windows + awnings)
+## for each of the 5 neighborhood buildings using Kenney Roguelike Modern City (16x16 tiles).
+func build_kenney_building_exterior(building_id: String, size_px: Vector2) -> ImageTexture:
+	if not use_external_assets:
+		return null
+	var w_px: int = int(size_px.x)
+	var h_px: int = int(size_px.y)
+	var cache_key: String = "kn_bldg_%s_%d_%d" % [building_id, w_px, h_px]
+	if _texture_cache.has(cache_key):
+		return _texture_cache[cache_key] as ImageTexture
+
+	var sheet: Image = _load_sheet_image(KENNEY_CITY_SHEET)
+	if sheet == null:
+		return null
+
+	var cols: int = maxi(4, int(round(float(w_px) / 16.0)))
+	var rows: int = maxi(4, int(round(float(h_px) / 16.0)))
+	var img: Image = Image.create_empty(cols * 16, rows * 16, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.0, 0.0, 0.0, 0.0))
+
+	# Helper closure via local callable
+	var blit_tile: Callable = func(tc: int, tr: int, dx: int, dy: int, blend: bool = false) -> void:
+		var src: Rect2i = Rect2i(tc * 16, tr * 16, 16, 16)
+		var dst: Vector2i = Vector2i(dx * 16, dy * 16)
+		if blend:
+			img.blend_rect(sheet, src, dst)
+		else:
+			img.blit_rect(sheet, src, dst)
+
+	# Helper to draw a tiled flat Kenney roof rectangle [r0..r1] using theme base column (0=red, 8=darkgrey, 16=lightgrey, 24=tan)
+	var draw_roof: Callable = func(base_c: int, r0: int, r1: int) -> void:
+		for r: int in range(r0, r1 + 1):
+			for c: int in range(cols):
+				var tc: int = base_c + 2
+				var tr: int = 1
+				if r == r0 and c == 0:
+					tc = base_c + 0
+					tr = 0
+				elif r == r0 and c == cols - 1:
+					tc = base_c + 1
+					tr = 0
+				elif r == r1 and c == 0:
+					tc = base_c + 0
+					tr = 2
+				elif r == r1 and c == cols - 1:
+					tc = base_c + 1
+					tr = 2
+				elif r == r0:
+					tc = base_c + 2
+					tr = 0
+				elif r == r1:
+					tc = base_c + 2
+					tr = 2
+				elif c == 0:
+					tc = base_c + 0
+					tr = 1
+				elif c == cols - 1:
+					tc = base_c + 1
+					tr = 1
+				blit_tile.call(tc, tr, c, r, false)
+
+	match building_id:
+		"phong_tro":
+			# Nhà trọ gạch đỏ ấm cúng: mái ngói đỏ (0..6) + mặt tiền gạch đỏ 4 tầng nhỏ có cửa sổ gỗ (7..rows-1)
+			var split_r: int = maxi(4, rows - 4)
+			draw_roof.call(0, 0, split_r - 1)
+			# Cửa sổ mái & quạt thông gió
+			blit_tile.call(25, 14, 2, 2, true)
+			blit_tile.call(26, 14, cols - 3, 2, true)
+			# Mặt tiền gạch đỏ (col 1..3)
+			for r: int in range(split_r, rows):
+				var wr: int = 5
+				if r == split_r + 1:
+					wr = 7 # Gờ đá phân tầng
+				elif r == rows - 1:
+					wr = 10 # Chân tường
+				elif r == rows - 2:
+					wr = 9
+				for c: int in range(cols):
+					var wc: int = 1 if c == 0 else (3 if c == cols - 1 else 2)
+					blit_tile.call(wc, wr, c, r, false)
+			# Hàng cửa sổ khung gỗ ấm áp trên mặt tiền
+			for c: int in range(2, cols - 2, 3):
+				blit_tile.call(26, 16, c, split_r + 1, true)
+				if abs(c - int(cols / 2)) > 2:
+					blit_tile.call(25, 16, c, rows - 2, true)
+
+		"cua_hang":
+			# Tòa nhà Công Ty / Văn Phòng mặt kính hiện đại như cao ốc!
+			var split_r: int = maxi(4, rows - 6)
+			draw_roof.call(8, 0, split_r - 1)
+			# Dàn cục nóng điều hòa & giếng trời trên sân thượng công ty
+			for c: int in range(3, cols - 3, 6):
+				blit_tile.call(27, 14, c, 1, true)
+				blit_tile.call(29, 14, c + 2, 2, true)
+			# Mặt tiền vách kính cao ốc bóng loáng (col 13..15, rows 6..12)
+			for r: int in range(split_r, rows):
+				var gr: int = 6 + ((r - split_r) % 3)
+				if r == rows - 1:
+					gr = 10
+				for c: int in range(cols):
+					var gc: int = 12 if c == 0 else (15 if c == cols - 1 else (13 if (c % 2 == 1) else 14))
+					blit_tile.call(gc, gr, c, r, false)
+			# Biển hiệu đèn ngang phong cách công ty trên mặt kính
+			var mid_c: int = int(cols / 2)
+			blit_tile.call(35, 8, mid_c - 1, rows - 3, true)
+			blit_tile.call(36, 8, mid_c, rows - 3, true)
+
+		"quan_co_ba":
+			# Quán Ăn Cô Ba: Mái hiên sọc cam-trắng mặt phố (row 0..1) + mái đỏ + tường gạch phía sau
+			draw_roof.call(0, 2, rows - 3)
+			blit_tile.call(26, 14, 3, 4, true)
+			blit_tile.call(27, 14, cols - 4, 4, true)
+			# Mặt tiền gạch + mái hiên sọc cam-trắng nổi bật ngay mép vỉa hè
+			for c: int in range(cols):
+				var wc: int = 1 if c == 0 else (3 if c == cols - 1 else 2)
+				blit_tile.call(wc, 5, c, 0, false)
+				blit_tile.call(wc, 6, c, 1, false)
+				blit_tile.call(27 + (c % 4), 9, c, 0, true)
+				blit_tile.call(27 + (c % 4), 10, c, 1, true)
+			# Tường gạch mặt sau
+			for r: int in range(rows - 2, rows):
+				for c: int in range(cols):
+					var wc2: int = 1 if c == 0 else (3 if c == cols - 1 else 2)
+					blit_tile.call(wc2, 9 if r == rows - 2 else 10, c, r, false)
+			for c: int in range(2, cols - 2, 3):
+				blit_tile.call(26, 16, c, rows - 2, true)
+
+		"chung_cu":
+			# Chung Cư Hạnh Phúc: Mái bê tông xám hiện đại + tường đá xám nhiều cửa sổ kính trắng
+			draw_roof.call(16, 1, rows - 4)
+			for c: int in range(3, cols - 3, 5):
+				blit_tile.call(25, 14, c, 3, true)
+				blit_tile.call(26, 14, c + 2, 3, true)
+			# Gờ mặt tiền phía bắc tiếp giáp vỉa hè
+			for c: int in range(cols):
+				var sc: int = 4 if c == 0 else (7 if c == cols - 1 else 5)
+				blit_tile.call(sc, 7, c, 0, false)
+			# Mặt tiền tầng căn hộ đá xám (rows - 3 .. rows - 1)
+			for r: int in range(rows - 3, rows):
+				var sr: int = 5 if r == rows - 3 else (7 if r == rows - 2 else 10)
+				for c: int in range(cols):
+					var sc2: int = 4 if c == 0 else (7 if c == cols - 1 else 5)
+					blit_tile.call(sc2, sr, c, r, false)
+			for c: int in range(2, cols - 2, 3):
+				blit_tile.call(25, 19, c, rows - 3, true)
+				blit_tile.call(26, 19, c, rows - 2, true)
+
+		"cho_dau_moi":
+			# Chợ Đầu Mối: Mái hiên sọc xanh lá-trắng mặt phố + mái kho màu cát + tường gạch kem
+			draw_roof.call(24, 2, rows - 3)
+			blit_tile.call(27, 14, 3, 4, true)
+			blit_tile.call(30, 14, cols - 4, 4, true)
+			for c: int in range(cols):
+				var mc: int = 8 if c == 0 else (11 if c == cols - 1 else 9)
+				blit_tile.call(mc, 5, c, 0, false)
+				blit_tile.call(mc, 6, c, 1, false)
+				blit_tile.call(23 + (c % 4), 9, c, 0, true)
+				blit_tile.call(23 + (c % 4), 10, c, 1, true)
+			for r: int in range(rows - 2, rows):
+				for c: int in range(cols):
+					var mc2: int = 8 if c == 0 else (11 if c == cols - 1 else 9)
+					blit_tile.call(mc2, 9 if r == rows - 2 else 10, c, r, false)
+		_:
+			draw_roof.call(8, 0, rows - 1)
+
+	return _finalize_texture(cache_key, img)
+
+
 ## 16x16 bright orange shipper delivery bag held by player while delivering.
 func get_delivery_bag_texture() -> ImageTexture:
 	var cache_key: String = "delivery_bag"
@@ -950,6 +1132,19 @@ func get_vehicle_texture(variant: int = 0) -> ImageTexture:
 	var body_cols: Array[Color] = [
 		Color("#ef4444"), Color("#3b82f6"), Color("#eab308"), Color("#22c55e")
 	]
+	# Dùng xe ô tô thật từ Kenney Roguelike Modern City cho các biến thể 0, 1, 2 (giữ xe máy ship cho variant 3)
+	if idx == 0:
+		var kn_green: ImageTexture = get_kenney_city_tile(31, 16, 3, 2)
+		if kn_green != null:
+			return kn_green
+	elif idx == 1:
+		var kn_grey: ImageTexture = get_kenney_city_tile(31, 20, 3, 2)
+		if kn_grey != null:
+			return kn_grey
+	elif idx == 2:
+		var kn_orange: ImageTexture = get_kenney_city_tile(31, 24, 3, 2)
+		if kn_orange != null:
+			return kn_orange
 	var body: Color = body_cols[idx]
 	var body_hi: Color = body.lightened(0.22)
 	var body_sh: Color = body.darkened(0.22)

@@ -484,9 +484,32 @@ func _setup_furniture_and_zones() -> void:
 		light.texture_scale = 2.6
 		light.color = Color("#ffd166")
 		light.energy = 0.0
-		light.position = Vector2(0.0, -10.0)
+		light.position = Vector2(0.0, -14.0)
 		lamp.add_child(light)
 		_night_lights.append(light)
+
+	# Đạo cụ vỉa hè Kenney Modern City (thùng rác, trụ cứu hỏa, hòm thư, xe đẩy đồ ăn, sạp trái cây)
+	var street_props: Array[Dictionary] = [
+		{"c": 15, "r": 13, "w": 1, "h": 1, "pos": Vector2(64.0, 234.0)},    # Thùng rác trước phòng trọ
+		{"c": 12, "r": 15, "w": 1, "h": 1, "pos": Vector2(404.0, 234.0)},   # Hòm thư xanh trước công ty
+		{"c": 15, "r": 14, "w": 1, "h": 1, "pos": Vector2(506.0, 342.0)},   # Trụ cứu hỏa vỉa hè
+		{"c": 16, "r": 13, "w": 1, "h": 1, "pos": Vector2(716.0, 234.0)},   # Thùng rác vỉa hè công ty
+		{"c": 34, "r": 14, "w": 2, "h": 2, "pos": Vector2(280.0, 366.0)},   # Xe đẩy bán đồ ăn trước Quán Cô Ba
+		{"c": 10, "r": 18, "w": 1, "h": 1, "pos": Vector2(126.0, 374.0)},   # Sọt cam/rau trước Quán Cô Ba
+		{"c": 11, "r": 18, "w": 1, "h": 1, "pos": Vector2(144.0, 374.0)},   # Sọt rau xanh trước Quán Cô Ba
+		{"c": 10, "r": 18, "w": 1, "h": 1, "pos": Vector2(764.0, 374.0)},   # Sọt hoa quả Chợ Đầu Mối
+		{"c": 11, "r": 18, "w": 1, "h": 1, "pos": Vector2(782.0, 374.0)},   # Sọt rau củ Chợ Đầu Mối
+		{"c": 12, "r": 18, "w": 1, "h": 1, "pos": Vector2(800.0, 374.0)},   # Sọt trái cây Chợ Đầu Mối
+		{"c": 14, "r": 15, "w": 2, "h": 2, "pos": Vector2(920.0, 368.0)},   # Thùng hàng xuất nhập Chợ Đầu Mối
+	]
+	for sp: Dictionary in street_props:
+		var ktex: ImageTexture = PlaceholderArt.get_kenney_city_tile(int(sp["c"]), int(sp["r"]), int(sp["w"]), int(sp["h"]))
+		if ktex != null:
+			var kspr: Sprite2D = Sprite2D.new()
+			kspr.texture = ktex
+			kspr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			kspr.position = sp["pos"] as Vector2
+			y_sort_entities.add_child(kspr)
 
 
 func _setup_atmosphere_and_traffic() -> void:
@@ -853,99 +876,46 @@ func _create_floating_prompt(text_val: String, pos_offset: Vector2) -> Label:
 
 
 func _setup_building_roofs_and_mask() -> void:
-	# 1. Tạo mái ngói pixel có viền, kẻ hàng ngói và khung cửa sáng dễ nhận biết
+	# 1. Tạo ngoại thất tòa nhà hoàn chỉnh bằng Kenney Roguelike Modern City (mái, mặt tiền kính/gạch, cửa sổ, điều hòa, mái hiên)
 	for bid_var: Variant in BUILDINGS.keys():
 		var bid: String = str(bid_var)
 		var binfo: Dictionary = BUILDINGS[bid] as Dictionary
 		var rect: Rect2 = binfo["rect"] as Rect2
 		var roof_col: Color = binfo["roof_color"] as Color
-		var trim_col: Color = binfo["trim_color"] as Color
 		var is_bottom_row: bool = rect.position.y > 300.0
 
 		var roof_root: Node2D = Node2D.new()
 		roof_root.z_index = 16
 
-		# Viền tối quanh mái nhà tạo độ sắc nét
-		var border_rect: ColorRect = ColorRect.new()
-		border_rect.position = rect.position + Vector2(0.0, 12.0 if is_bottom_row else 0.0)
-		border_rect.size = Vector2(rect.size.x, rect.size.y - 12.0)
-		border_rect.color = Color("#181c24")
-		border_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		roof_root.add_child(border_rect)
+		var ext_tex: ImageTexture = PlaceholderArt.build_kenney_building_exterior(bid, rect.size)
+		if ext_tex != null:
+			var ext_spr: Sprite2D = Sprite2D.new()
+			ext_spr.texture = ext_tex
+			ext_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			ext_spr.centered = false
+			ext_spr.position = rect.position
+			roof_root.add_child(ext_spr)
+		else:
+			# Fallback nếu thiếu file ảnh
+			var fallback_rect: ColorRect = ColorRect.new()
+			fallback_rect.position = rect.position
+			fallback_rect.size = rect.size
+			fallback_rect.color = roof_col
+			fallback_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			roof_root.add_child(fallback_rect)
 
-		# Thân mái chính
-		var main_roof: ColorRect = ColorRect.new()
-		main_roof.position = border_rect.position + Vector2(3.0, 3.0)
-		main_roof.size = border_rect.size - Vector2(6.0, 6.0)
-		main_roof.color = roof_col
-		main_roof.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		roof_root.add_child(main_roof)
-
-		# Các hàng ngói ngang tạo chiều sâu pixel art
-		var shingle_y: float = main_roof.position.y + 18.0
-		while shingle_y < main_roof.position.y + main_roof.size.y - 10.0:
-			var line_r: ColorRect = ColorRect.new()
-			line_r.position = Vector2(main_roof.position.x + 4.0, shingle_y)
-			line_r.size = Vector2(main_roof.size.x - 8.0, 2.0)
-			line_r.color = roof_col.darkened(0.22)
-			line_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			roof_root.add_child(line_r)
-			shingle_y += 22.0
-
-		# Nóc mái sáng nổi bật ở giữa
-		var ridge: ColorRect = ColorRect.new()
-		ridge.position = Vector2(main_roof.position.x + 8.0, main_roof.position.y + main_roof.size.y * 0.48)
-		ridge.size = Vector2(main_roof.size.x - 16.0, 6.0)
-		ridge.color = trim_col
-		ridge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		roof_root.add_child(ridge)
-
-		# Hàng cửa sổ kính sáng ấm trên mặt tiền hướng ra đường giúp tòa nhà có chiều sâu
-		var win_y: float = (main_roof.position.y + 6.0) if is_bottom_row else (main_roof.position.y + main_roof.size.y - 22.0)
-		var win_x: float = main_roof.position.x + 18.0
-		while win_x < main_roof.position.x + main_roof.size.x - 32.0:
-			var win_frame: ColorRect = ColorRect.new()
-			win_frame.position = Vector2(win_x, win_y)
-			win_frame.size = Vector2(22.0, 14.0)
-			win_frame.color = Color("#1e293b")
-			win_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			roof_root.add_child(win_frame)
-
-			var win_glass: ColorRect = ColorRect.new()
-			win_glass.position = Vector2(win_x + 2.0, win_y + 2.0)
-			win_glass.size = Vector2(18.0, 10.0)
-			win_glass.color = Color("#fde68a") if (bid != "chung_cu") else Color("#bae6fd")
-			win_glass.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			roof_root.add_child(win_glass)
-			win_x += 44.0
-
-		# Mái hiên vải sọc cho Quán Ăn Cô Ba và Chợ Đầu Mối
-		if bid == "quan_co_ba" or bid == "cho_dau_moi":
-			var stripe_a: Color = Color("#dc2626") if bid == "quan_co_ba" else Color("#2563eb")
-			var stripe_b: Color = Color("#facc15") if bid == "quan_co_ba" else Color("#f8fafc")
-			var ax: float = main_roof.position.x + 4.0
-			var idx_a: int = 0
-			while ax < main_roof.position.x + main_roof.size.x - 14.0:
-				var st_r: ColorRect = ColorRect.new()
-				st_r.position = Vector2(ax, main_roof.position.y)
-				st_r.size = Vector2(14.0, 10.0)
-				st_r.color = stripe_a if (idx_a % 2 == 0) else stripe_b
-				st_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				roof_root.add_child(st_r)
-				ax += 14.0
-				idx_a += 1
-
-		# Biển tên lớn có khung nền tối đặt NGAY CHÍNH GIỮA MÁI (cực dễ đọc, không bị HUD che!)
+		# Biển tên lớn có khung nền tối đặt gọn ở phần mái (không che mặt tiền kính/mái hiên!)
 		var sign_box: PanelContainer = PanelContainer.new()
 		var sign_w: float = minf(210.0, rect.size.x - 24.0)
+		var sign_y_offset: float = rect.size.y * 0.44 if is_bottom_row else rect.size.y * 0.24
 		sign_box.position = Vector2(
 			rect.position.x + (rect.size.x - sign_w) * 0.5,
-			main_roof.position.y + main_roof.size.y * 0.5 - 15.0
+			rect.position.y + sign_y_offset - 14.0
 		)
-		sign_box.size = Vector2(sign_w, 30.0)
+		sign_box.size = Vector2(sign_w, 28.0)
 		sign_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var sb: StyleBoxFlat = StyleBoxFlat.new()
-		sb.bg_color = Color("#0f172ae8")
+		sb.bg_color = Color("#0f172ae0")
 		sb.border_color = binfo["sign_color"] as Color
 		sb.set_border_width_all(2)
 		sb.set_corner_radius_all(4)
