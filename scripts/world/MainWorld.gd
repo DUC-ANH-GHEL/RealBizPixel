@@ -353,6 +353,20 @@ func _setup_furniture_and_zones() -> void:
 	for shelf_pos: Vector2 in SHELF_POSITIONS:
 		_create_static_prop(PlaceholderArt.get_product_shelf(), shelf_pos, Vector2(26.0, 14.0), Vector2(0.0, 6.0))
 
+	# Trang trí nội thất LimeZu cho Phòng Trọ & Cửa Hàng thêm ấm cúng, chi tiết
+	_place_floor_decor("rug_red", Vector2(168.0, 148.0), 1)
+	_place_floor_decor("rug_blue", Vector2(656.0, 146.0), 1)
+	_place_floor_decor("window_curtain", Vector2(168.0, 44.0), 2)
+	_place_floor_decor("window_curtain", Vector2(544.0, 44.0), 2)
+	_place_floor_decor("window_curtain", Vector2(760.0, 44.0), 2)
+	_place_ysort_decor("wardrobe", Vector2(78.0, 74.0))
+	_place_ysort_decor("potted_plant", Vector2(276.0, 78.0))
+	_place_ysort_decor("potted_plant", Vector2(414.0, 78.0))
+	_place_ysort_decor("potted_plant", Vector2(912.0, 78.0))
+	_place_ysort_decor("bookshelf", Vector2(268.0, 144.0))
+	_place_ysort_decor("store_fridge", Vector2(468.0, 152.0))
+	_place_ysort_decor("sofa_pink", Vector2(886.0, 128.0))
+
 	# Các thùng hàng tồn kho đặt ngay trong Phòng Trọ & Cửa Hàng
 	var box_positions: Array[Vector2] = [
 		Vector2(92.0, 176.0),
@@ -525,6 +539,29 @@ func _spawn_floating_cash_text(world_pos: Vector2, amount: float) -> void:
 	tw.chain().tween_callback(lbl.queue_free)
 
 
+func _place_floor_decor(prop_id: String, pos: Vector2, z_val: int = 1) -> void:
+	var tex: ImageTexture = PlaceholderArt.get_limezu_decor(prop_id)
+	if tex == null:
+		return
+	var spr: Sprite2D = Sprite2D.new()
+	spr.texture = tex
+	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	spr.position = pos
+	spr.z_index = z_val
+	add_child(spr)
+
+
+func _place_ysort_decor(prop_id: String, pos: Vector2) -> void:
+	var tex: ImageTexture = PlaceholderArt.get_limezu_decor(prop_id)
+	if tex == null:
+		return
+	var spr: Sprite2D = Sprite2D.new()
+	spr.texture = tex
+	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	spr.position = pos
+	y_sort_entities.add_child(spr)
+
+
 func _create_interactive_station(
 	zone_id: String,
 	tex: Texture2D,
@@ -634,6 +671,41 @@ func _setup_building_roofs_and_mask() -> void:
 		ridge.color = trim_col
 		ridge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		roof_root.add_child(ridge)
+
+		# Hàng cửa sổ kính sáng ấm trên mặt tiền hướng ra đường giúp tòa nhà có chiều sâu
+		var win_y: float = (main_roof.position.y + 6.0) if is_bottom_row else (main_roof.position.y + main_roof.size.y - 22.0)
+		var win_x: float = main_roof.position.x + 18.0
+		while win_x < main_roof.position.x + main_roof.size.x - 32.0:
+			var win_frame: ColorRect = ColorRect.new()
+			win_frame.position = Vector2(win_x, win_y)
+			win_frame.size = Vector2(22.0, 14.0)
+			win_frame.color = Color("#1e293b")
+			win_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			roof_root.add_child(win_frame)
+
+			var win_glass: ColorRect = ColorRect.new()
+			win_glass.position = Vector2(win_x + 2.0, win_y + 2.0)
+			win_glass.size = Vector2(18.0, 10.0)
+			win_glass.color = Color("#fde68a") if (bid != "chung_cu") else Color("#bae6fd")
+			win_glass.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			roof_root.add_child(win_glass)
+			win_x += 44.0
+
+		# Mái hiên vải sọc cho Quán Ăn Cô Ba và Chợ Đầu Mối
+		if bid == "quan_co_ba" or bid == "cho_dau_moi":
+			var stripe_a: Color = Color("#dc2626") if bid == "quan_co_ba" else Color("#2563eb")
+			var stripe_b: Color = Color("#facc15") if bid == "quan_co_ba" else Color("#f8fafc")
+			var ax: float = main_roof.position.x + 4.0
+			var idx_a: int = 0
+			while ax < main_roof.position.x + main_roof.size.x - 14.0:
+				var st_r: ColorRect = ColorRect.new()
+				st_r.position = Vector2(ax, main_roof.position.y)
+				st_r.size = Vector2(14.0, 10.0)
+				st_r.color = stripe_a if (idx_a % 2 == 0) else stripe_b
+				st_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				roof_root.add_child(st_r)
+				ax += 14.0
+				idx_a += 1
 
 		# Biển tên lớn có khung nền tối đặt NGAY CHÍNH GIỮA MÁI (cực dễ đọc, không bị HUD che!)
 		var sign_box: PanelContainer = PanelContainer.new()

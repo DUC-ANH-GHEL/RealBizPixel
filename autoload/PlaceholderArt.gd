@@ -637,6 +637,29 @@ func get_apartment_gate_texture() -> ImageTexture:
 	return _finalize_texture(cache_key, img)
 
 
+## Extra LimeZu interior decor props (rug, wardrobe, window with curtains, potted plant, fridge, sofa).
+func get_limezu_decor(prop_id: String) -> ImageTexture:
+	match prop_id:
+		"rug_red":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(112, 240, 64, 48), "lz_rug_red")
+		"rug_blue":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(176, 256, 32, 32), "lz_rug_blue")
+		"window_curtain":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(64, 384, 48, 32), "lz_window_curtain")
+		"wardrobe":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(112, 768, 32, 48), "lz_wardrobe")
+		"potted_plant":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(192, 720, 16, 32), "lz_plant")
+		"store_fridge":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(32, 288, 64, 32), "lz_fridge")
+		"sofa_pink":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(128, 288, 48, 32), "lz_sofa_pink")
+		"bookshelf":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(80, 224, 32, 32), "lz_bookshelf")
+		_:
+			return null
+
+
 ## 16x16 bright orange shipper delivery bag held by player while delivering.
 func get_delivery_bag_texture() -> ImageTexture:
 	var cache_key: String = "delivery_bag"
