@@ -637,25 +637,111 @@ func get_apartment_gate_texture() -> ImageTexture:
 	return _finalize_texture(cache_key, img)
 
 
-## Extra LimeZu interior decor props (rug, wardrobe, window with curtains, potted plant, fridge, sofa).
+## Extra LimeZu Room_Builder floor & wall tiles for distinct building interiors.
+func get_limezu_room_tile(tile_id: String) -> ImageTexture:
+	match tile_id:
+		"floor_cream":
+			return _get_limezu_region(LIMEZU_ROOM_BUILDER, Rect2i(176, 112, 16, 16), "lz_floor_cream")
+		"floor_mint":
+			return _get_limezu_region(LIMEZU_ROOM_BUILDER, Rect2i(176, 144, 16, 16), "lz_floor_mint")
+		"floor_redbrick":
+			return _get_limezu_region(LIMEZU_ROOM_BUILDER, Rect2i(176, 80, 16, 16), "lz_floor_redbrick")
+		"wall_wood":
+			return _get_limezu_region(LIMEZU_ROOM_BUILDER, Rect2i(16, 176, 16, 16), "lz_wall_wood")
+		"wall_cream":
+			return _get_limezu_region(LIMEZU_ROOM_BUILDER, Rect2i(16, 112, 16, 16), "lz_wall_cream")
+		"wall_slate":
+			return _get_limezu_region(LIMEZU_ROOM_BUILDER, Rect2i(16, 272, 16, 16), "lz_wall_slate")
+		"wall_darkwood":
+			return _get_limezu_region(LIMEZU_ROOM_BUILDER, Rect2i(16, 208, 16, 16), "lz_wall_darkwood")
+		_:
+			return get_wood_floor()
+
+
+## Extra LimeZu interior & doorway props (doors, windows, rugs, furniture, kitchen, market, lobby).
 func get_limezu_decor(prop_id: String) -> ImageTexture:
 	match prop_id:
+		# Cửa nẻo & Cửa sổ
+		"door_wood_double":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(176, 384, 32, 32), "lz_door_wood_double")
+		"door_glass_double":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(80, 448, 32, 32), "lz_door_glass_double")
+		"door_shutter":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(16, 416, 48, 32), "lz_door_shutter")
+		"window_curtain":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(64, 384, 48, 32), "lz_window_curtain")
+		"window_wood":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(112, 384, 32, 32), "lz_window_wood")
+		"window_glass":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(144, 384, 32, 32), "lz_window_glass")
+		# Thảm trải sàn
 		"rug_red":
 			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(112, 240, 64, 48), "lz_rug_red")
 		"rug_blue":
 			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(176, 256, 32, 32), "lz_rug_blue")
-		"window_curtain":
-			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(64, 384, 48, 32), "lz_window_curtain")
+		"rug_green":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(176, 288, 32, 32), "lz_rug_green")
+		# Phòng trọ & Văn phòng
 		"wardrobe":
 			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(112, 768, 32, 48), "lz_wardrobe")
 		"potted_plant":
 			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(192, 720, 16, 32), "lz_plant")
+		"palm_tree":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(208, 688, 32, 48), "lz_palm")
 		"store_fridge":
 			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(32, 288, 64, 32), "lz_fridge")
 		"sofa_pink":
 			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(128, 288, 48, 32), "lz_sofa_pink")
+		"sofa_grey":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(16, 1152, 48, 32), "lz_sofa_grey")
 		"bookshelf":
 			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(80, 224, 32, 32), "lz_bookshelf")
+		"shelf_2":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(192, 1088, 32, 32), "lz_shelf_2")
+		"shelf_3":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(224, 1088, 32, 32), "lz_shelf_3")
+		"tv_wall":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(0, 224, 32, 32), "lz_tv_wall")
+		"pinboard":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(0, 640, 32, 32), "lz_pinboard")
+		"painting_land":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(128, 352, 32, 16), "lz_painting_land")
+		"painting_trio":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(0, 1120, 48, 16), "lz_painting_trio")
+		"world_map":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(160, 1056, 32, 32), "lz_world_map")
+		"whiteboard":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(160, 640, 32, 32), "lz_whiteboard")
+		"locker":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(192, 640, 16, 32), "lz_locker")
+		"lamp_red":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(224, 816, 16, 32), "lz_lamp_red")
+		"chair_wood":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(192, 992, 16, 32), "lz_chair_wood")
+		# Quán Ăn Cô Ba
+		"hearth_stove":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(64, 1088, 32, 32), "lz_hearth_stove")
+		"dining_table":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(32, 816, 32, 32), "lz_dining_table")
+		"food_plate_1":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(176, 208, 16, 16), "lz_food_1")
+		"food_plate_2":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(176, 224, 16, 16), "lz_food_2")
+		"food_plate_3":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(192, 224, 16, 16), "lz_food_3")
+		# Sảnh Chung Cư & Chợ Đầu Mối
+		"mailboxes":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(16, 256, 64, 32), "lz_mailboxes")
+		"reception_desk":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(80, 880, 32, 32), "lz_reception_desk")
+		"mirror_tall":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(112, 1088, 16, 32), "lz_mirror_tall")
+		"market_jars":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(0, 1056, 48, 32), "lz_market_jars")
+		"market_shelf":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(80, 256, 32, 32), "lz_market_shelf")
+		"crates_pile":
+			return _get_limezu_region(LIMEZU_INTERIORS, Rect2i(96, 976, 32, 32), "lz_crates_pile")
 		_:
 			return null
 

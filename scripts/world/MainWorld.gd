@@ -20,6 +20,11 @@ const TILE_GRASS: int = 3
 const TILE_ROAD: int = 4
 const TILE_DOORMAT: int = 5
 const TILE_ROAD_PLAIN: int = 6
+const TILE_FLOOR_CREAM: int = 7
+const TILE_FLOOR_MINT: int = 8
+const TILE_WALL_WOOD: int = 9
+const TILE_WALL_CREAM: int = 10
+const TILE_WALL_SLATE: int = 11
 
 const NPC_SCENE: PackedScene = preload("res://scenes/world/NPC.tscn")
 
@@ -205,6 +210,11 @@ func _build_neighborhood_tilemap() -> void:
 		PlaceholderArt.get_road_tile(),
 		PlaceholderArt.get_doormat_tile(),
 		PlaceholderArt.get_road_plain_tile(),
+		PlaceholderArt.get_limezu_room_tile("floor_cream"),
+		PlaceholderArt.get_limezu_room_tile("floor_mint"),
+		PlaceholderArt.get_limezu_room_tile("wall_wood"),
+		PlaceholderArt.get_limezu_room_tile("wall_cream"),
+		PlaceholderArt.get_limezu_room_tile("wall_slate"),
 	]
 
 	var atlas_img: Image = Image.create_empty(tile_textures.size() * TILE_SIZE, TILE_SIZE, false, Image.FORMAT_RGBA8)
@@ -218,10 +228,11 @@ func _build_neighborhood_tilemap() -> void:
 	atlas_src.texture_region_size = Vector2i(TILE_SIZE, TILE_SIZE)
 	var source_id: int = ts.add_source(atlas_src)
 
+	var solid_wall_tiles: Array[int] = [TILE_BRICK, TILE_WALL_WOOD, TILE_WALL_CREAM, TILE_WALL_SLATE]
 	for i: int in range(tile_textures.size()):
 		var coords: Vector2i = Vector2i(i, 0)
 		atlas_src.create_tile(coords)
-		if i == TILE_BRICK:
+		if solid_wall_tiles.has(i):
 			var tile_data: TileData = atlas_src.get_tile_data(coords, 0)
 			tile_data.add_collision_polygon(0)
 			tile_data.set_collision_polygon_points(0, 0, PackedVector2Array([
@@ -246,20 +257,20 @@ func _build_neighborhood_tilemap() -> void:
 			else:
 				ground_layer.set_cell(cell, source_id, Vector2i(TILE_GRASS, 0))
 
-	# 1. PHÒNG TRỌ CỦA BẠN (cols 3..18, rows 2..13, cửa mở xuống dưới cols 10..12)
-	_build_room_footprint(source_id, 3, 18, 2, 13, 10, 12, "bottom", TILE_WOOD)
+	# 1. PHÒNG TRỌ CỦA BẠN (Sàn gỗ xương cá + Tường gỗ ấm)
+	_build_room_footprint(source_id, 3, 18, 2, 13, 10, 12, "bottom", TILE_WOOD, TILE_WALL_WOOD)
 
-	# 2. CỬA HÀNG / VĂN PHÒNG (cols 24..58, rows 2..13, cửa mở xuống dưới cols 39..42)
-	_build_room_footprint(source_id, 24, 58, 2, 13, 39, 42, "bottom", TILE_WOOD)
+	# 2. CỬA HÀNG / VĂN PHÒNG (Sàn gạch kem sáng + Tường gỗ)
+	_build_room_footprint(source_id, 24, 58, 2, 13, 39, 42, "bottom", TILE_FLOOR_CREAM, TILE_WALL_WOOD)
 
-	# 3. QUÁN ĂN CÔ BA (cols 3..20, rows 24..36, mở mặt tiền hướng lên vỉa hè cols 10..13)
-	_build_room_footprint(source_id, 3, 20, 24, 36, 10, 13, "top", TILE_SIDEWALK)
+	# 3. QUÁN ĂN CÔ BA (Sàn gạch hoa xanh ngọc + Tường kem ấm)
+	_build_room_footprint(source_id, 3, 20, 24, 36, 10, 13, "top", TILE_FLOOR_MINT, TILE_WALL_CREAM)
 
-	# 4. CHUNG CƯ HẠNH PHÚC (cols 24..41, rows 24..36, mở sảnh hướng lên cols 31..34)
-	_build_room_footprint(source_id, 24, 41, 24, 36, 31, 34, "top", TILE_SIDEWALK)
+	# 4. CHUNG CƯ HẠNH PHÚC (Sàn đá xám sang trọng + Tường xám xanh)
+	_build_room_footprint(source_id, 24, 41, 24, 36, 31, 34, "top", TILE_SIDEWALK, TILE_WALL_SLATE)
 
-	# 5. CHỢ ĐẦU MỐI NHẬP HÀNG (cols 45..60, rows 24..36, mở mặt tiền cols 51..54)
-	_build_room_footprint(source_id, 45, 60, 24, 36, 51, 54, "top", TILE_WOOD)
+	# 5. CHỢ ĐẦU MỐI NHẬP HÀNG (Sàn gỗ kho + Tường gạch đỏ)
+	_build_room_footprint(source_id, 45, 60, 24, 36, 51, 54, "top", TILE_WOOD, TILE_BRICK)
 
 
 func _build_room_footprint(
@@ -271,7 +282,8 @@ func _build_room_footprint(
 	door_x0: int,
 	door_x1: int,
 	door_side: String,
-	floor_tile: int
+	floor_tile: int,
+	wall_tile: int = TILE_BRICK
 ) -> void:
 	for y: int in range(y0, y1 + 1):
 		for x: int in range(x0, x1 + 1):
@@ -283,7 +295,7 @@ func _build_room_footprint(
 				or (door_side == "top" and y == y0 and x >= door_x0 and x <= door_x1)
 			)
 			if is_border and not is_door:
-				wall_layer.set_cell(cell, source_id, Vector2i(TILE_BRICK, 0))
+				wall_layer.set_cell(cell, source_id, Vector2i(wall_tile, 0))
 			elif is_door:
 				ground_layer.set_cell(cell, source_id, Vector2i(TILE_DOORMAT, 0))
 
@@ -349,23 +361,83 @@ func _setup_furniture_and_zones() -> void:
 	for desk_pos: Vector2 in EMPLOYEE_DESK_POSITIONS:
 		_create_static_prop(PlaceholderArt.get_computer_desk(), desk_pos, Vector2(28.0, 12.0), Vector2(0.0, 2.0))
 
-	# Kệ trưng bày sản phẩm trong Cửa Hàng
-	for shelf_pos: Vector2 in SHELF_POSITIONS:
-		_create_static_prop(PlaceholderArt.get_product_shelf(), shelf_pos, Vector2(26.0, 14.0), Vector2(0.0, 6.0))
+	# Kệ trưng bày sản phẩm trong Cửa Hàng (3 mẫu kệ LimeZu khác nhau)
+	var shelf_textures: Array[Texture2D] = [
+		PlaceholderArt.get_product_shelf(),
+		PlaceholderArt.get_limezu_decor("shelf_2"),
+		PlaceholderArt.get_limezu_decor("shelf_3"),
+	]
+	for si: int in range(SHELF_POSITIONS.size()):
+		var stex: Texture2D = shelf_textures[si] if shelf_textures[si] != null else PlaceholderArt.get_product_shelf()
+		_create_static_prop(stex, SHELF_POSITIONS[si], Vector2(26.0, 14.0), Vector2(0.0, 6.0))
 
-	# Trang trí nội thất LimeZu cho Phòng Trọ & Cửa Hàng thêm ấm cúng, chi tiết
+	# === 1. CỬA RA VÀO THẬT CỦA LIMEZU CHO CẢ 5 TÒA NHÀ (hiện rõ cả trong & ngoài) ===
+	_place_floor_decor("door_wood_double", Vector2(184.0, 212.0), 17)  # Cửa gỗ đôi Phòng Trọ
+	_place_floor_decor("door_glass_double", Vector2(656.0, 212.0), 17) # Cửa kính trượt Cửa Hàng
+	_place_floor_decor("door_wood_double", Vector2(192.0, 392.0), 17)  # Cửa gỗ đôi Quán Ăn Cô Ba
+	_place_floor_decor("door_glass_double", Vector2(528.0, 392.0), 17) # Cửa kính sảnh Chung Cư
+	_place_floor_decor("door_shutter", Vector2(848.0, 392.0), 17)      # Cửa cuốn kim loại Chợ Đầu Mối
+
+	# === 2. FULL NỘI THẤT PHÒNG TRỌ CỦA BẠN ===
 	_place_floor_decor("rug_red", Vector2(168.0, 148.0), 1)
-	_place_floor_decor("rug_blue", Vector2(656.0, 146.0), 1)
 	_place_floor_decor("window_curtain", Vector2(168.0, 44.0), 2)
-	_place_floor_decor("window_curtain", Vector2(544.0, 44.0), 2)
-	_place_floor_decor("window_curtain", Vector2(760.0, 44.0), 2)
-	_place_ysort_decor("wardrobe", Vector2(78.0, 74.0))
-	_place_ysort_decor("potted_plant", Vector2(276.0, 78.0))
-	_place_ysort_decor("potted_plant", Vector2(414.0, 78.0))
-	_place_ysort_decor("potted_plant", Vector2(912.0, 78.0))
+	_place_floor_decor("painting_land", Vector2(260.0, 44.0), 2)
+	_place_floor_decor("pinboard", Vector2(224.0, 52.0), 2)
+	_place_ysort_decor("wardrobe", Vector2(76.0, 74.0))
+	_place_ysort_decor("lamp_red", Vector2(138.0, 88.0))
+	_place_ysort_decor("chair_wood", Vector2(224.0, 118.0))
+	_place_ysort_decor("potted_plant", Vector2(278.0, 78.0))
 	_place_ysort_decor("bookshelf", Vector2(268.0, 144.0))
+	_place_ysort_decor("tv_wall", Vector2(82.0, 142.0))
+
+	# === 3. FULL NỘI THẤT CỬA HÀNG / VĂN PHÒNG ===
+	_place_floor_decor("rug_blue", Vector2(656.0, 148.0), 1)
+	_place_floor_decor("rug_green", Vector2(884.0, 144.0), 1)
+	_place_floor_decor("window_glass", Vector2(490.0, 44.0), 2)
+	_place_floor_decor("window_glass", Vector2(656.0, 44.0), 2)
+	_place_floor_decor("window_glass", Vector2(820.0, 44.0), 2)
+	_place_floor_decor("world_map", Vector2(584.0, 48.0), 2)
+	_place_floor_decor("whiteboard", Vector2(736.0, 48.0), 2)
+	_place_ysort_decor("locker", Vector2(414.0, 76.0))
+	_place_ysort_decor("potted_plant", Vector2(436.0, 84.0))
+	_place_ysort_decor("potted_plant", Vector2(912.0, 84.0))
 	_place_ysort_decor("store_fridge", Vector2(468.0, 152.0))
 	_place_ysort_decor("sofa_pink", Vector2(886.0, 128.0))
+
+	# === 4. FULL NỘI THẤT QUÁN ĂN CÔ BA (Bếp lửa, bàn ăn có món nóng, tủ nước ngọt) ===
+	_place_floor_decor("rug_red", Vector2(192.0, 502.0), 1)
+	_place_floor_decor("window_wood", Vector2(112.0, 404.0), 2)
+	_place_floor_decor("window_wood", Vector2(272.0, 404.0), 2)
+	_place_ysort_decor("hearth_stove", Vector2(138.0, 444.0))
+	_place_ysort_decor("store_fridge", Vector2(276.0, 444.0))
+	_place_ysort_decor("dining_table", Vector2(114.0, 514.0))
+	_place_ysort_decor("dining_table", Vector2(192.0, 536.0))
+	_place_ysort_decor("dining_table", Vector2(268.0, 514.0))
+	_place_floor_decor("food_plate_1", Vector2(108.0, 506.0), 4)
+	_place_floor_decor("food_plate_2", Vector2(192.0, 528.0), 4)
+	_place_floor_decor("food_plate_3", Vector2(268.0, 506.0), 4)
+	_place_ysort_decor("chair_wood", Vector2(92.0, 518.0))
+	_place_ysort_decor("chair_wood", Vector2(290.0, 518.0))
+	_place_ysort_decor("potted_plant", Vector2(76.0, 444.0))
+
+	# === 5. FULL NỘI THẤT SẢNH CHUNG CƯ HẠNH PHÚC (Lễ tân, hòm thư, sofa, cây cọ) ===
+	_place_floor_decor("rug_blue", Vector2(528.0, 496.0), 1)
+	_place_floor_decor("mailboxes", Vector2(448.0, 424.0), 2)
+	_place_floor_decor("painting_trio", Vector2(604.0, 420.0), 2)
+	_place_ysort_decor("reception_desk", Vector2(600.0, 464.0))
+	_place_ysort_decor("sofa_grey", Vector2(452.0, 516.0))
+	_place_ysort_decor("sofa_grey", Vector2(598.0, 516.0))
+	_place_ysort_decor("mirror_tall", Vector2(414.0, 460.0))
+	_place_ysort_decor("palm_tree", Vector2(416.0, 540.0))
+	_place_ysort_decor("palm_tree", Vector2(638.0, 540.0))
+
+	# === 6. FULL NỘI THẤT CHỢ ĐẦU MỐI NHẬP HÀNG (Kệ hàng, thùng gỗ, hũ gia vị) ===
+	_place_ysort_decor("market_shelf", Vector2(768.0, 446.0))
+	_place_ysort_decor("market_shelf", Vector2(924.0, 446.0))
+	_place_ysort_decor("market_jars", Vector2(778.0, 520.0))
+	_place_ysort_decor("crates_pile", Vector2(852.0, 528.0))
+	_place_ysort_decor("crates_pile", Vector2(924.0, 520.0))
+	_place_ysort_decor("potted_plant", Vector2(752.0, 492.0))
 
 	# Các thùng hàng tồn kho đặt ngay trong Phòng Trọ & Cửa Hàng
 	var box_positions: Array[Vector2] = [
