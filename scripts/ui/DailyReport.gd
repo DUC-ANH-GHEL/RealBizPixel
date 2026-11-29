@@ -170,7 +170,7 @@ func show_report(data: Dictionary) -> void:
 		next_day_btn.text = "PHÁ SẢN — Bắt Đầu Lại Từ Đầu"
 		_style_button(next_day_btn, Color("#991b1b"), Color("#b91c1c"), Color("#7f1d1d"), Color("#fca5a5"))
 	else:
-		next_day_btn.text = "Sang Ngày %d >>" % (day_num + 1)
+		next_day_btn.text = "Đóng Báo Cáo"
 		_style_button(next_day_btn, Color("#15803d"), Color("#16a34a"), Color("#166534"), Color("#86efac"))
 
 	visible = true
@@ -199,8 +199,6 @@ func _on_next_day_pressed() -> void:
 	visible = false
 	if _is_bankrupt_report:
 		GameManager.start_new_game(true)
-	else:
-		GameManager.start_next_day()
 	next_day_confirmed.emit()
 
 

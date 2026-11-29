@@ -55,6 +55,12 @@ theme_override_colors/font_color = Color(0.29, 0.87, 0.5, 1)
 theme_override_font_sizes/font_size = 10
 text = "Tiền mặt: 12.500.000đ | Thể lực: 100%"
 
+[node name="ReportButton" type="Button" parent="WindowPanel/MainVBox/HeaderBar"]
+custom_minimum_size = Vector2(68, 24)
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+text = "Báo Cáo"
+
 [node name="CloseButton" type="Button" parent="WindowPanel/MainVBox/HeaderBar"]
 custom_minimum_size = Vector2(66, 24)
 layout_mode = 2

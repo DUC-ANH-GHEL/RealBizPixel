@@ -96,6 +96,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				elif phone_ui.visible:
 					close_phone()
 					get_viewport().set_input_as_handled()
+				elif daily_report.visible and not EconomyEngine.is_bankrupt:
+					daily_report.visible = false
+					_on_daily_report_closed()
+					get_viewport().set_input_as_handled()
 		return
 
 	if event is InputEventKey:
@@ -421,6 +425,7 @@ func _connect_signals() -> void:
 	if dashboard != null:
 		dashboard.visible = false
 		dashboard.closed.connect(close_dashboard)
+		dashboard.open_report_requested.connect(open_daily_report)
 
 	if daily_report != null:
 		daily_report.visible = false
@@ -430,6 +435,7 @@ func _connect_signals() -> void:
 		phone_ui.visible = false
 		phone_ui.closed.connect(close_phone)
 		phone_ui.recreate_character_requested.connect(_open_character_creator)
+		phone_ui.open_report_requested.connect(open_daily_report)
 
 	if character_creator != null:
 		character_creator.visible = false
@@ -658,17 +664,31 @@ func close_phone() -> void:
 		player.can_move = true
 
 
-func _on_day_ended(report_data: Dictionary) -> void:
+func open_daily_report() -> void:
+	if EconomyEngine.last_daily_report.is_empty():
+		EventBus.notification_pushed.emit("Chưa có báo cáo nào — hãy hoàn thành Ngày 1 trước nhé!", "info")
+		return
 	_close_all_modals()
 	player.cancel_movement()
 	player.can_move = false
 	if daily_report != null:
-		daily_report.show_report(report_data)
+		daily_report.show_report(EconomyEngine.last_daily_report)
+
+
+func _on_day_ended(report_data: Dictionary) -> void:
+	_sync_employees_to_desks()
+	_sync_stock_visuals()
+	# Không tự động bật bảng Báo Cáo toàn màn hình làm phiền người chơi!
+	# Chỉ tự bật khi doanh nghiệp bị Phá sản; ngày thường người chơi tự mở khi muốn.
+	if bool(report_data.get("is_bankrupt", false)):
+		_close_all_modals()
+		player.cancel_movement()
+		player.can_move = false
+		if daily_report != null:
+			daily_report.show_report(report_data)
 
 
 func _on_daily_report_closed() -> void:
-	# Sáng hôm sau thức dậy ngay trong Phòng Trọ của bạn!
-	player.global_position = ROOM_SPAWN_POS
 	player.can_move = true
 	_sync_employees_to_desks()
 	_sync_stock_visuals()

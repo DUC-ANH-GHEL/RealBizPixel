@@ -7,6 +7,7 @@ extends Control
 
 signal closed()
 signal recreate_character_requested()
+signal open_report_requested()
 
 @onready var phone_panel: PanelContainer = $PhonePanel
 @onready var close_btn: Button = $PhonePanel/MainVBox/HeaderBar/CloseBtn
@@ -21,6 +22,7 @@ signal recreate_character_requested()
 @onready var map_list_vbox: VBoxContainer = $"PhonePanel/MainVBox/Tabs/Bản Đồ/VBox/MapListVBox"
 
 @onready var profile_info_label: Label = $"PhonePanel/MainVBox/Tabs/Hồ Sơ/VBox/ProfileInfoLabel"
+@onready var view_report_btn: Button = $"PhonePanel/MainVBox/Tabs/Hồ Sơ/VBox/ViewReportBtn"
 @onready var replay_tutorial_btn: Button = $"PhonePanel/MainVBox/Tabs/Hồ Sơ/VBox/ReplayTutorialBtn"
 @onready var new_char_btn: Button = $"PhonePanel/MainVBox/Tabs/Hồ Sơ/VBox/NewCharBtn"
 
@@ -31,6 +33,10 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_apply_safe_area)
 
 	close_btn.pressed.connect(func() -> void: closed.emit())
+	view_report_btn.pressed.connect(func() -> void:
+		closed.emit()
+		open_report_requested.emit()
+	)
 	cancel_job_btn.pressed.connect(func() -> void:
 		GameManager.cancel_active_delivery()
 		refresh_ui()
@@ -225,6 +231,7 @@ func _apply_styles() -> void:
 	active_job_box.add_theme_stylebox_override("panel", _make_box(Color("#2a1f0e"), Color("#f59e0b"), 1, 4, 6, 5))
 
 	_style_button(close_btn, Color("#991b1b"), Color("#b91c1c"), Color("#7f1d1d"), Color("#fca5a5"))
+	_style_button(view_report_btn, Color("#15803d"), Color("#16a34a"), Color("#166534"), Color("#86efac"))
 	_style_button(cancel_job_btn, Color("#7f1d1d"), Color("#991b1b"), Color("#450a0a"), Color("#fca5a5"))
 	_style_button(replay_tutorial_btn, Color("#1d4ed8"), Color("#2563eb"), Color("#1e40af"), Color("#93c5fd"))
 	_style_button(new_char_btn, Color("#9a3412"), Color("#c2410c"), Color("#7c2d12"), Color("#fdba74"))

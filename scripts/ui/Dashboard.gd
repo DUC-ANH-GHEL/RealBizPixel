@@ -4,6 +4,7 @@ extends Control
 ## Tab 1: Kinh doanh & Giá | Tab 2: Quảng cáo | Tab 3: Nhân sự | Tab 4: Tài chính & Vay.
 
 signal closed()
+signal open_report_requested()
 
 var _selected_supplier: String = "standard"
 var _selected_buy_qty: int = 10
@@ -11,6 +12,7 @@ var _updating_sliders: bool = false
 
 @onready var window_panel: PanelContainer = $WindowPanel
 @onready var header_cash_label: Label = $WindowPanel/MainVBox/HeaderBar/CashHeaderLabel
+@onready var report_btn: Button = $WindowPanel/MainVBox/HeaderBar/ReportButton
 @onready var close_btn: Button = $WindowPanel/MainVBox/HeaderBar/CloseButton
 @onready var tabs: TabContainer = $WindowPanel/MainVBox/Tabs
 
@@ -99,6 +101,7 @@ func _apply_safe_area() -> void:
 
 func _connect_controls() -> void:
 	close_btn.pressed.connect(func() -> void: closed.emit())
+	report_btn.pressed.connect(func() -> void: open_report_requested.emit())
 
 	# Tab 1: Kinh doanh & Giá
 	model_ecom_btn.pressed.connect(func() -> void: _on_select_business_model("ecommerce_retail"))
@@ -684,6 +687,7 @@ func _apply_styles() -> void:
 	window_panel.add_theme_stylebox_override("panel", _make_box(Color("#121824f5"), Color("#4c6085"), 2, 6, 10, 8))
 	tabs.add_theme_stylebox_override("panel", _make_box(Color("#0f1520"), Color("#334155"), 1, 4, 8, 6))
 
+	_style_button(report_btn, Color("#b45309"), Color("#d97706"), Color("#92400e"), Color("#fcd34d"))
 	_style_button(close_btn, Color("#991b1b"), Color("#b91c1c"), Color("#7f1d1d"), Color("#fca5a5"))
 	_style_button(price_minus_btn, Color("#334155"), Color("#475569"), Color("#1e293b"), Color("#64748b"))
 	_style_button(price_plus_btn, Color("#334155"), Color("#475569"), Color("#1e293b"), Color("#64748b"))

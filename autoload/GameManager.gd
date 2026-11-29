@@ -7,7 +7,7 @@ const SAVE_VERSION: int = 3 # v3: Tạo nhân vật + Phòng trọ + Khu phố g
 
 const START_HOUR: int = 8
 const END_HOUR: int = 22
-const MINUTES_PER_REAL_SECOND: float = 10.0
+const MINUTES_PER_REAL_SECOND: float = 3.5
 
 ## Tọa độ chuẩn các địa điểm trong bản đồ Khu Phố 64x40 ô (1024x640 px)
 const LOCATIONS: Dictionary = {
@@ -304,24 +304,50 @@ func end_day_now() -> Dictionary:
 	if is_waiting_for_next_day:
 		return EconomyEngine.last_daily_report
 
-	is_day_running = false
-	is_waiting_for_next_day = true
-	current_hour = END_HOUR
-	current_minute = 0
-	EventBus.time_updated.emit(current_day, current_hour, current_minute)
-
 	# Hoàn thành bước hướng dẫn cuối nếu đang ở bước đi ngủ
 	if not tutorial_completed and tutorial_step == 5:
 		tutorial_completed = true
 		_emit_tutorial_state()
 
-	# Hủy đơn giao hàng còn dang dở cuối ngày
-	if not active_delivery.is_empty():
-		active_delivery.clear()
-		clear_navigation()
-		EventBus.delivery_updated.emit()
+	var finished_day: int = current_day
+	var report: Dictionary = EconomyEngine.simulate_end_of_day(finished_day)
 
-	var report: Dictionary = EconomyEngine.simulate_end_of_day(current_day)
+	# Nếu phá sản -> dừng lại để hiện bảng thông báo phá sản
+	if EconomyEngine.is_bankrupt:
+		is_day_running = false
+		is_waiting_for_next_day = true
+		save_game()
+		return report
+
+	# Sang ngày mới mượt mà luôn trong nền, KHÔNG chặn màn hình hay hủy đơn đang chạy!
+	var net_p: float = float(report.get("net_profit", 0.0))
+	var sev: String = "success" if net_p >= 0.0 else "warn"
+	EventBus.notification_pushed.emit(
+		"Hết Ngày %d: %s — Mở Điện thoại hoặc Máy tính nếu muốn xem báo cáo chi tiết." % [
+			finished_day, EconomyEngine.format_vnd_signed(net_p, true)
+		],
+		sev
+	)
+
+	current_day += 1
+	current_hour = START_HOUR
+	current_minute = 0
+	_minute_accumulator = 0.0
+	_customer_spawn_timer = 0.0
+	is_waiting_for_next_day = false
+	is_day_running = true
+
+	EconomyEngine.prepare_market_for_day(current_day)
+	if available_deliveries.size() < 3:
+		generate_daily_deliveries()
+	if current_day % 2 == 1:
+		HRManager.refresh_candidates(4, false)
+
+	_schedule_next_customer_spawn()
+	EventBus.day_started.emit(current_day)
+	EventBus.time_updated.emit(current_day, current_hour, current_minute)
+	EventBus.business_updated.emit()
+	EventBus.delivery_updated.emit()
 	save_game()
 	return report
 
