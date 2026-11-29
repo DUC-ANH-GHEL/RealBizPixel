@@ -20,9 +20,9 @@ on:
   workflow_dispatch:
     inputs:
       godot_version:
-        description: "Phiên bản Godot 4.3+ (VD: 4.3-stable)"
+        description: "Phiên bản Godot 4.7+ (VD: 4.7.2-stable)"
         required: false
-        default: "4.3-stable"
+        default: "4.7.2-stable"
       export_ios:
         description: "Chạy job build iOS (.ipa trên macOS runner)"
         type: boolean
@@ -36,7 +36,7 @@ on:
       - "v*.*.*"
 
 env:
-  GODOT_VERSION: ${{ inputs.godot_version || '4.3-stable' }}
+  GODOT_VERSION: ${{ inputs.godot_version || '4.7.2-stable' }}
   APP_NAME: RealBizPixel
   BUNDLE_ID: com.realbizpixel.app
 

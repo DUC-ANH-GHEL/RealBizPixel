@@ -13,19 +13,19 @@ const WORKLOAD_CRUNCH: int = 2
 const AUDIT_COST: float = 40.0
 const RECRUIT_REFRESH_COST: float = 15.0
 
-const FIRST_NAMES: PackedStringArray = PackedStringArray([
+const FIRST_NAMES: Array[String] = [
 	"Minh", "Linh", "Huy", "Trang", "Tuấn", "Ngọc", "Khánh", "Vy",
 	"Đức", "Thảo", "Nam", "Hà", "Long", "Mai", "Quân", "Nhi",
 	"Hùng", "Phương", "Tài", "Lan"
-])
+]
 
-const LAST_NAMES: PackedStringArray = PackedStringArray([
+const LAST_NAMES: Array[String] = [
 	"Nguyễn", "Trần", "Lê", "Phạm", "Hoàng", "Vũ", "Đặng", "Bùi", "Đỗ", "Hồ"
-])
+]
 
-const TRAITS: PackedStringArray = PackedStringArray([
+const TRAITS: Array[String] = [
 	"Cầu tiến", "Thực dụng", "Ưa sáng tạo", "Nhanh nhẹn", "Ít nói", "Tỉ mỉ", "Tham vọng"
-])
+]
 
 
 class Employee:
