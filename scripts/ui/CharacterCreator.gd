@@ -4,7 +4,7 @@ extends Control
 
 signal creation_completed()
 
-const HAIR_NAMES: Array[String] = ["Đen tự nhiên", "Nâu hạt dẻ", "Vàng sáng", "Xám khói"]
+const HAIR_NAMES: Array[String] = ["Kiểu 1 (Nam trẻ)", "Kiểu 2 (Công sở)", "Kiểu 3 (Nữ năng động)", "Kiểu 4 (Cá tính)"]
 const SHIRT_NAMES: Array[String] = ["Áo xanh ngọc", "Áo xanh dương", "Áo đỏ nổi bật", "Áo cam năng động", "Áo tím sáng tạo"]
 const SKIN_NAMES: Array[String] = ["Da sáng", "Da tự nhiên", "Da bánh mật"]
 
@@ -71,7 +71,7 @@ func _apply_safe_area() -> void:
 
 func _refresh_preview() -> void:
 	preview_rect.texture = PlaceholderArt.get_custom_player_texture(_hair_idx, _shirt_idx, _skin_idx)
-	hair_btn.text = "Tóc: %s" % HAIR_NAMES[_hair_idx]
+	hair_btn.text = "Ngoại hình: %s" % HAIR_NAMES[_hair_idx]
 	shirt_btn.text = "Áo: %s" % SHIRT_NAMES[_shirt_idx]
 	skin_btn.text = "Da: %s" % SKIN_NAMES[_skin_idx]
 

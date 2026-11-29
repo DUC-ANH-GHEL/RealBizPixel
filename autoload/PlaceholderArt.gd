@@ -3,13 +3,49 @@ extends Node
 ## Decoupled via key-based lookup so real SpriteSheets from itch.io can replace
 ## placeholder textures in 1 minute without modifying scene scripts.
 
-## Toggle to true and populate EXTERNAL_ASSET_PATHS when real PNGs are added.
-var use_external_assets: bool = false
+## Toggle to true to use downloaded LimeZu 16x16 SpriteSheets (with automatic procedural fallback).
+var use_external_assets: bool = true
 
-## Optional mapping from art key -> external resource path (e.g. "res://assets/sprites/player.png").
+const LIMEZU_DIR: String = "res://assets/sprites/limezu/Modern tiles_Free"
+const LIMEZU_ROOM_BUILDER: String = LIMEZU_DIR + "/Interiors_free/16x16/Room_Builder_free_16x16.png"
+const LIMEZU_INTERIORS: String = LIMEZU_DIR + "/Interiors_free/16x16/Interiors_free_16x16.png"
+const LIMEZU_CHAR_NAMES: Array[String] = ["Adam", "Alex", "Amelia", "Bob"]
+
+## Optional mapping from art key -> external resource path.
 const EXTERNAL_ASSET_PATHS: Dictionary = {}
 
 var _texture_cache: Dictionary = {}
+var _sheet_image_cache: Dictionary = {}
+
+
+func _get_limezu_region(sheet_path: String, region: Rect2i, cache_key: String) -> ImageTexture:
+	if not use_external_assets:
+		return null
+	if _texture_cache.has(cache_key):
+		return _texture_cache[cache_key] as ImageTexture
+	var sheet_img: Image = _load_sheet_image(sheet_path)
+	if sheet_img == null:
+		return null
+	if region.position.x + region.size.x > sheet_img.get_width() or region.position.y + region.size.y > sheet_img.get_height():
+		return null
+	var sub: Image = sheet_img.get_region(region)
+	return _finalize_texture(cache_key, sub)
+
+
+func _load_sheet_image(sheet_path: String) -> Image:
+	if _sheet_image_cache.has(sheet_path):
+		return _sheet_image_cache[sheet_path] as Image
+	if not ResourceLoader.exists(sheet_path):
+		return null
+	var tex: Resource = load(sheet_path)
+	if tex is Texture2D:
+		var img: Image = (tex as Texture2D).get_image()
+		if img != null:
+			if img.is_compressed():
+				img.decompress()
+			_sheet_image_cache[sheet_path] = img
+			return img
+	return null
 
 
 func _ready() -> void:
@@ -100,8 +136,11 @@ func clear_cache() -> void:
 # ENVIRONMENT TILES (16x16)
 # ==============================================================================
 
-## 16x16 Stardew-style warm wooden floor planks.
+## 16x16 Stardew/LimeZu-style warm wooden floor planks.
 func get_wood_floor() -> ImageTexture:
+	var lz: ImageTexture = _get_limezu_region(LIMEZU_ROOM_BUILDER, Rect2i(176, 208, 16, 16), "lz_wood_floor")
+	if lz != null:
+		return lz
 	var cache_key: String = "wood_floor"
 	if _texture_cache.has(cache_key):
 		return _texture_cache[cache_key] as ImageTexture
@@ -145,6 +184,9 @@ func get_wood_floor() -> ImageTexture:
 
 ## 16x16 red-brown brick wall with mortar lines and shading.
 func get_brick_wall() -> ImageTexture:
+	var lz: ImageTexture = _get_limezu_region(LIMEZU_ROOM_BUILDER, Rect2i(176, 80, 16, 16), "lz_brick_wall")
+	if lz != null:
+		return lz
 	var cache_key: String = "brick_wall"
 	if _texture_cache.has(cache_key):
 		return _texture_cache[cache_key] as ImageTexture
@@ -177,6 +219,9 @@ func get_brick_wall() -> ImageTexture:
 
 ## 16x16 sidewalk stone tile for the street outside the office/shop.
 func get_sidewalk_tile() -> ImageTexture:
+	var lz: ImageTexture = _get_limezu_region(LIMEZU_ROOM_BUILDER, Rect2i(176, 176, 16, 16), "lz_sidewalk")
+	if lz != null:
+		return lz
 	var cache_key: String = "sidewalk_tile"
 	if _texture_cache.has(cache_key):
 		return _texture_cache[cache_key] as ImageTexture
@@ -328,8 +373,11 @@ func get_grass_tile() -> ImageTexture:
 # FURNITURE & PROPS (32x32 & 16x16)
 # ==============================================================================
 
-## 32x32 workspace computer desk with monitor, keyboard, coffee mug, and chair.
+## 32x32 workspace computer desk.
 func get_computer_desk() -> ImageTexture:
+	var lz: ImageTexture = _get_limezu_region(LIMEZU_INTERIORS, Rect2i(80, 576, 32, 32), "lz_computer_desk")
+	if lz != null:
+		return lz
 	var cache_key: String = "computer_desk"
 	if _texture_cache.has(cache_key):
 		return _texture_cache[cache_key] as ImageTexture
@@ -389,6 +437,9 @@ func get_computer_desk() -> ImageTexture:
 
 ## 32x32 stocked retail/warehouse product shelf with colorful goods.
 func get_product_shelf() -> ImageTexture:
+	var lz: ImageTexture = _get_limezu_region(LIMEZU_INTERIORS, Rect2i(160, 1088, 32, 32), "lz_product_shelf")
+	if lz != null:
+		return lz
 	var cache_key: String = "product_shelf"
 	if _texture_cache.has(cache_key):
 		return _texture_cache[cache_key] as ImageTexture
@@ -439,6 +490,9 @@ func get_product_shelf() -> ImageTexture:
 
 ## 32x32 checkout counter with pixel cash register.
 func get_cash_counter() -> ImageTexture:
+	var lz: ImageTexture = _get_limezu_region(LIMEZU_INTERIORS, Rect2i(48, 880, 32, 32), "lz_cash_counter")
+	if lz != null:
+		return lz
 	var cache_key: String = "cash_counter"
 	if _texture_cache.has(cache_key):
 		return _texture_cache[cache_key] as ImageTexture
@@ -477,8 +531,11 @@ func get_shipping_box() -> ImageTexture:
 	return _finalize_texture(cache_key, img)
 
 
-## 32x32 cozy rented-room pixel bed with wooden headboard, pillow & blanket.
+## Cozy rented-room bed (uses LimeZu 48x48 bed when available).
 func get_bed_texture() -> ImageTexture:
+	var lz: ImageTexture = _get_limezu_region(LIMEZU_INTERIORS, Rect2i(160, 16, 48, 48), "lz_bed")
+	if lz != null:
+		return lz
 	var cache_key: String = "bed"
 	if _texture_cache.has(cache_key):
 		return _texture_cache[cache_key] as ImageTexture
@@ -529,8 +586,11 @@ func get_food_stall_texture() -> ImageTexture:
 	return _finalize_texture(cache_key, img)
 
 
-## 32x32 Wholesale market supply booth (Chợ Đầu Mối) stacked with goods.
+## Wholesale market supply booth (uses LimeZu stocked produce stall when available).
 func get_market_stall_texture() -> ImageTexture:
+	var lz: ImageTexture = _get_limezu_region(LIMEZU_INTERIORS, Rect2i(0, 848, 48, 32), "lz_market_stall")
+	if lz != null:
+		return lz
 	var cache_key: String = "market_stall"
 	if _texture_cache.has(cache_key):
 		return _texture_cache[cache_key] as ImageTexture
@@ -553,8 +613,11 @@ func get_market_stall_texture() -> ImageTexture:
 	return _finalize_texture(cache_key, img)
 
 
-## 32x32 Apartment / customer drop-off lobby entrance (Chung Cư Hạnh Phúc).
+## Apartment / customer drop-off lobby entrance (uses LimeZu glass sliding doors).
 func get_apartment_gate_texture() -> ImageTexture:
+	var lz: ImageTexture = _get_limezu_region(LIMEZU_INTERIORS, Rect2i(80, 448, 32, 32), "lz_apt_gate")
+	if lz != null:
+		return lz
 	var cache_key: String = "apartment_gate"
 	if _texture_cache.has(cache_key):
 		return _texture_cache[cache_key] as ImageTexture
@@ -594,7 +657,37 @@ func get_delivery_bag_texture() -> ImageTexture:
 # CHARACTERS (16x16 TOP-DOWN PIXEL SPRITES)
 # ==============================================================================
 
-## 16x16 protagonist sprite customized by hair, shirt, skin, facing ("down"/"up"/"side"), and walk frame (0=idle, 1=stepA, 2=stepB).
+## Returns LimeZu 16x32 animated character frame (Adam, Alex, Amelia, Bob) when available.
+## facing: "right", "up", "left", "down" | walk_frame: -1 = idle, 0..5 = 6-frame run cycle.
+func get_limezu_character_frame(char_idx: int, facing: String = "down", walk_frame: int = -1) -> ImageTexture:
+	if not use_external_assets:
+		return null
+	var idx: int = abs(char_idx) % LIMEZU_CHAR_NAMES.size()
+	var char_name: String = LIMEZU_CHAR_NAMES[idx]
+	var dir_idx: int = 3 # down
+	match facing:
+		"right":
+			dir_idx = 0
+		"up":
+			dir_idx = 1
+		"left":
+			dir_idx = 2
+		_:
+			dir_idx = 3
+
+	if walk_frame < 0:
+		var idle_path: String = "%s/Characters_free/%s_idle_16x16.png" % [LIMEZU_DIR, char_name]
+		var cache_key: String = "lz_char_%s_idle_%d" % [char_name, dir_idx]
+		return _get_limezu_region(idle_path, Rect2i(dir_idx * 16, 0, 16, 32), cache_key)
+
+	var run_path: String = "%s/Characters_free/%s_run_16x16.png" % [LIMEZU_DIR, char_name]
+	var f_i: int = abs(walk_frame) % 6
+	var frame_col: int = dir_idx * 6 + f_i
+	var cache_key_r: String = "lz_char_%s_run_%d" % [char_name, frame_col]
+	return _get_limezu_region(run_path, Rect2i(frame_col * 16, 0, 16, 32), cache_key_r)
+
+
+## 16x16/16x32 protagonist sprite customized by appearance, facing ("down"/"up"/"left"/"right"/"side"), and walk frame.
 func get_custom_player_frame(
 	hair_idx: int = 0,
 	shirt_idx: int = 0,
@@ -602,6 +695,13 @@ func get_custom_player_frame(
 	facing: String = "down",
 	step_frame: int = 0
 ) -> ImageTexture:
+	# Prefer crisp hand-drawn LimeZu character (selected by hair_idx: Adam/Alex/Amelia/Bob)
+	var lz_dir: String = "right" if facing == "side" else facing
+	var lz_walk: int = -1 if step_frame < 0 else step_frame
+	var lz_tex: ImageTexture = get_limezu_character_frame(hair_idx, lz_dir, lz_walk)
+	if lz_tex != null:
+		return lz_tex
+
 	var h_i: int = abs(hair_idx) % 4
 	var c_i: int = abs(shirt_idx) % 5
 	var s_i: int = abs(skin_idx) % 3
@@ -713,7 +813,7 @@ func get_custom_player_frame(
 
 ## 16x16 protagonist sprite customized by hair, shirt, and skin indices (idle front).
 func get_custom_player_texture(hair_idx: int = 0, shirt_idx: int = 0, skin_idx: int = 0) -> ImageTexture:
-	return get_custom_player_frame(hair_idx, shirt_idx, skin_idx, "down", 0)
+	return get_custom_player_frame(hair_idx, shirt_idx, skin_idx, "down", -1)
 
 
 ## 32x16 pixel vehicle sprite (0=Red Car, 1=Blue Car, 2=Yellow Taxi, 3=Green Delivery Scooter).
@@ -793,9 +893,12 @@ func get_player_texture() -> ImageTexture:
 	return get_custom_player_texture(0, 0, 0)
 
 
-## 16x16 employee sprite distinguished by role ("marketing" or "sales_warehouse").
+## Employee sprite distinguished by role ("marketing" or "sales_warehouse").
 func get_employee_texture(role: String = "marketing") -> ImageTexture:
 	var norm_role: String = role.to_lower()
+	var lz_emp: ImageTexture = get_limezu_character_frame(2 if norm_role == "marketing" else 3, "down", -1)
+	if lz_emp != null:
+		return lz_emp
 	var cache_key: String = "employee_%s" % norm_role
 	if _texture_cache.has(cache_key):
 		return _texture_cache[cache_key] as ImageTexture
@@ -833,9 +936,12 @@ func get_employee_texture(role: String = "marketing") -> ImageTexture:
 	return _build_character_sprite(cache_key, palette)
 
 
-## 16x16 customer sprite with 4 distinct color variants (0..3).
+## Customer sprite with 4 distinct character variants (0..3).
 func get_customer_texture(variant: int = 0) -> ImageTexture:
 	var idx: int = abs(variant) % 4
+	var lz_cust: ImageTexture = get_limezu_character_frame(idx, "down", -1)
+	if lz_cust != null:
+		return lz_cust
 	var cache_key: String = "customer_%d" % idx
 	if _texture_cache.has(cache_key):
 		return _texture_cache[cache_key] as ImageTexture
