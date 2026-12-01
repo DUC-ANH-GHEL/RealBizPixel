@@ -1547,6 +1547,8 @@ func _get_zone_action_label(zone_id: String) -> String:
 		"quan_via_he":
 			return "Quán Vỉa Hè (Mua Đồ Ăn)"
 		"cho_dau_moi":
+			if not EconomyEngine.pending_pickups.is_empty():
+				return "Lấy Hàng Tự Chở (%d đơn)" % EconomyEngine.pending_pickups.size()
 			return "Nhập Hàng Chợ Đầu Mối"
 		"chung_cu":
 			return "Chung Cư (Chưa có đơn)"
@@ -1600,8 +1602,13 @@ func trigger_current_interaction() -> void:
 		"quan_co_ba", "quan_via_he":
 			_open_food_menu()
 		"cho_dau_moi":
-			open_dashboard(0)
-			EventBus.notification_pushed.emit("Bạn đang ở Chợ Đầu Mối — hãy chọn nguồn hàng để nhập kho!", "info")
+			if not EconomyEngine.pending_pickups.is_empty():
+				var pick_res: Dictionary = EconomyEngine.collect_pending_pickups()
+				EventBus.notification_pushed.emit(str(pick_res.get("message", "")), "success" if bool(pick_res.get("ok", false)) else "warn")
+				_refresh_active_zone_prompt()
+			else:
+				open_dashboard(1)
+				EventBus.notification_pushed.emit("Bạn đang ở Chợ Đầu Mối — hãy chọn sản phẩm & cách vận chuyển để nhập kho!", "info")
 		"chung_cu":
 			EventBus.notification_pushed.emit("Chung Cư Hạnh Phúc: Hãy mở Điện thoại nhận đơn giao tới đây trước nhé!", "info")
 		"cua_hang":

@@ -7,6 +7,7 @@ extends Control
 signal closed()
 signal open_report_requested()
 
+var _selected_product: String = "ao_phong"
 var _selected_supplier: String = "standard"
 var _selected_buy_qty: int = 10
 var _updating_sliders: bool = false
@@ -24,6 +25,9 @@ var _sidebar_today_label: Label = null
 
 # Tab 0: Cửa Hàng & Giá
 var _price_badge: Label = null
+var _single_price_box: VBoxContainer = null
+var _shelf_scroll: ScrollContainer = null
+var _shelf_vbox: VBoxContainer = null
 var _price_big_label: Label = null
 var _price_detail_label: Label = null
 var _price_margin_label: Label = null
@@ -35,12 +39,17 @@ var _tier_label: Label = null
 var _upgrade_tier_btn: Button = null
 var _model_btns: Dictionary = {}
 
-# Tab 1: Nhập Kho Hàng
+# Tab 1: Nhập Kho Hàng & Radar Thị Trường
+var _radar_btn: Button = null
+var _prod_btns: Dictionary = {}
 var _sup_btns: Dictionary = {}
 var _stock_cap_label: Label = null
 var _stock_cap_bar: ProgressBar = null
+var _pending_logistics_label: Label = null
 var _qty_btns: Dictionary = {}
-var _buy_confirm_btn: Button = null
+var _ship_std_btn: Button = null
+var _ship_exp_btn: Button = null
+var _self_pick_btn: Button = null
 
 # Tab 2: Quảng Cáo (3 Kênh Độc Lập)
 var _ads_total_label: Label = null
@@ -242,21 +251,37 @@ func _build_tab_shop() -> void:
 
 	var h1: HBoxContainer = HBoxContainer.new()
 	v1.add_child(h1)
-	var t1: Label = _make_section_title("1. ĐỊNH GIÁ BÁN")
+	var t1: Label = _make_section_title("1. KỆ HÀNG & GIÁ BÁN")
 	t1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h1.add_child(t1)
 	_price_badge = Label.new()
 	_price_badge.add_theme_font_size_override("font_size", 8)
 	h1.add_child(_price_badge)
 
+	# Kệ hàng Đa Sản Phẩm (hiển thị khi dùng tồn kho)
+	_shelf_scroll = ScrollContainer.new()
+	_shelf_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_shelf_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v1.add_child(_shelf_scroll)
+	_shelf_vbox = VBoxContainer.new()
+	_shelf_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_shelf_vbox.add_theme_constant_override("separation", 5)
+	_shelf_scroll.add_child(_shelf_vbox)
+
+	# Định giá đơn (dùng cho mô hình Dịch vụ không cần kho)
+	_single_price_box = VBoxContainer.new()
+	_single_price_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_single_price_box.add_theme_constant_override("separation", 6)
+	v1.add_child(_single_price_box)
+
 	_price_big_label = Label.new()
 	_price_big_label.add_theme_font_size_override("font_size", 18)
 	_price_big_label.add_theme_color_override("font_color", Color("#ffffff"))
-	v1.add_child(_price_big_label)
+	_single_price_box.add_child(_price_big_label)
 
 	var info_box: PanelContainer = PanelContainer.new()
 	info_box.add_theme_stylebox_override("panel", _make_box(Color("#0e1626"), Color("#2d3c56"), 1, 6, 7, 6))
-	v1.add_child(info_box)
+	_single_price_box.add_child(info_box)
 	var iv: VBoxContainer = VBoxContainer.new()
 	iv.add_theme_constant_override("separation", 3)
 	info_box.add_child(iv)
@@ -271,11 +296,11 @@ func _build_tab_shop() -> void:
 
 	var sp1: Control = Control.new()
 	sp1.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	v1.add_child(sp1)
+	_single_price_box.add_child(sp1)
 
 	var s_row: HBoxContainer = HBoxContainer.new()
 	s_row.add_theme_constant_override("separation", 5)
-	v1.add_child(s_row)
+	_single_price_box.add_child(s_row)
 	var minus_b: Button = Button.new()
 	minus_b.text = "-50k"
 	minus_b.custom_minimum_size = Vector2(40.0, 26.0)
@@ -307,7 +332,7 @@ func _build_tab_shop() -> void:
 	tip.add_theme_font_size_override("font_size", 8)
 	tip.add_theme_color_override("font_color", Color("#94a3b8"))
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v1.add_child(tip)
+	_single_price_box.add_child(tip)
 
 	# CARD 2: NÂNG CẤP & MÔ HÌNH
 	var c2: PanelContainer = _make_card()
@@ -378,59 +403,101 @@ func _build_tab_stock() -> void:
 	grid.add_theme_constant_override("separation", 8)
 	tabs.add_child(grid)
 
-	# CARD 1: CHỌN NGUỒN HÀNG
+	# CARD 1: RADAR THỊ TRƯỜNG & DANH MỤC 12 SẢN PHẨM
 	var c1: PanelContainer = _make_card()
 	grid.add_child(c1)
 	var v1: VBoxContainer = VBoxContainer.new()
-	v1.add_theme_constant_override("separation", 6)
+	v1.add_theme_constant_override("separation", 5)
 	c1.add_child(v1)
-	v1.add_child(_make_section_title("1. CHỌN NGUỒN HÀNG"))
 
+	var top1: HBoxContainer = HBoxContainer.new()
+	top1.add_theme_constant_override("separation", 4)
+	v1.add_child(top1)
+	var t1_lbl: Label = _make_section_title("1. CHỌN SẢN PHẨM")
+	t1_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top1.add_child(t1_lbl)
+
+	_radar_btn = Button.new()
+	_radar_btn.custom_minimum_size = Vector2(105.0, 22.0)
+	_radar_btn.add_theme_font_size_override("font_size", 8)
+	_radar_btn.pressed.connect(func() -> void:
+		_emit_toast(EconomyEngine.buy_market_research())
+		refresh_ui()
+	)
+	top1.add_child(_radar_btn)
+
+	var p_scroll: ScrollContainer = ScrollContainer.new()
+	p_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	p_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v1.add_child(p_scroll)
+	var p_vbox: VBoxContainer = VBoxContainer.new()
+	p_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p_vbox.add_theme_constant_override("separation", 4)
+	p_scroll.add_child(p_vbox)
+
+	for pid: String in EconomyEngine.PRODUCTS.keys():
+		var pb: Button = Button.new()
+		pb.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		pb.custom_minimum_size = Vector2(0.0, 32.0)
+		pb.add_theme_font_size_override("font_size", 8)
+		var target_pid: String = pid
+		pb.pressed.connect(func() -> void:
+			_selected_product = target_pid
+			refresh_ui()
+		)
+		p_vbox.add_child(pb)
+		_prod_btns[pid] = pb
+
+	# CARD 2: NGUỒN HÀNG, SỐ LƯỢNG & VẬN CHUYỂN
+	var c2: PanelContainer = _make_card()
+	grid.add_child(c2)
+	var v2: VBoxContainer = VBoxContainer.new()
+	v2.add_theme_constant_override("separation", 5)
+	c2.add_child(v2)
+	v2.add_child(_make_section_title("2. NGUỒN HÀNG & VẬN CHUYỂN"))
+
+	_stock_cap_label = Label.new()
+	_stock_cap_label.add_theme_font_size_override("font_size", 8)
+	v2.add_child(_stock_cap_label)
+	_stock_cap_bar = ProgressBar.new()
+	_stock_cap_bar.max_value = 100.0
+	_stock_cap_bar.show_percentage = false
+	_stock_cap_bar.custom_minimum_size = Vector2(0.0, 8.0)
+	v2.add_child(_stock_cap_bar)
+
+	_pending_logistics_label = Label.new()
+	_pending_logistics_label.add_theme_font_size_override("font_size", 8)
+	_pending_logistics_label.add_theme_color_override("font_color", Color("#fde047"))
+	_pending_logistics_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v2.add_child(_pending_logistics_label)
+
+	var sup_row: HBoxContainer = HBoxContainer.new()
+	sup_row.add_theme_constant_override("separation", 4)
+	v2.add_child(sup_row)
+	var sup_short: Dictionary = {"budget": "Giá rẻ", "standard": "Tiêu chuẩn", "premium": "Cao cấp"}
 	for sid: String in ["budget", "standard", "premium"]:
-		var sinfo: Dictionary = EconomyEngine.SUPPLIERS[sid] as Dictionary
 		var sb_btn: Button = Button.new()
-		sb_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		sb_btn.custom_minimum_size = Vector2(0.0, 52.0)
-		sb_btn.add_theme_font_size_override("font_size", 9)
-		sb_btn.text = "%s\nGiá vốn: %s | Chất lượng: %.0f/100" % [
-			str(sinfo["name"]),
-			EconomyEngine.format_vnd(float(sinfo["unit_cost"]), true),
-			float(sinfo["quality"]),
-		]
+		sb_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sb_btn.custom_minimum_size = Vector2(0.0, 26.0)
+		sb_btn.add_theme_font_size_override("font_size", 8)
+		sb_btn.text = str(sup_short[sid])
 		var target_sid: String = sid
 		sb_btn.pressed.connect(func() -> void:
 			_selected_supplier = target_sid
 			refresh_ui()
 		)
-		v1.add_child(sb_btn)
+		sup_row.add_child(sb_btn)
 		_sup_btns[sid] = sb_btn
 
-	# CARD 2: SỐ LƯỢNG & THANH TOÁN
-	var c2: PanelContainer = _make_card()
-	grid.add_child(c2)
-	var v2: VBoxContainer = VBoxContainer.new()
-	v2.add_theme_constant_override("separation", 8)
-	c2.add_child(v2)
-	v2.add_child(_make_section_title("2. SỐ LƯỢNG & THANH TOÁN"))
-
-	_stock_cap_label = Label.new()
-	_stock_cap_label.add_theme_font_size_override("font_size", 9)
-	v2.add_child(_stock_cap_label)
-	_stock_cap_bar = ProgressBar.new()
-	_stock_cap_bar.max_value = 100.0
-	_stock_cap_bar.show_percentage = false
-	_stock_cap_bar.custom_minimum_size = Vector2(0.0, 10.0)
-	v2.add_child(_stock_cap_bar)
-
 	var q_row: HBoxContainer = HBoxContainer.new()
-	q_row.add_theme_constant_override("separation", 6)
+	q_row.add_theme_constant_override("separation", 4)
 	v2.add_child(q_row)
-	for q: int in [5, 10, 25]:
+	for q: int in [5, 10, 20]:
 		var qb: Button = Button.new()
 		qb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		qb.custom_minimum_size = Vector2(0.0, 30.0)
-		qb.add_theme_font_size_override("font_size", 9)
-		qb.text = "%d sản phẩm" % q
+		qb.custom_minimum_size = Vector2(0.0, 24.0)
+		qb.add_theme_font_size_override("font_size", 8)
+		qb.text = "%d cái" % q
 		var target_q: int = q
 		qb.pressed.connect(func() -> void:
 			_selected_buy_qty = target_q
@@ -443,15 +510,35 @@ func _build_tab_stock() -> void:
 	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v2.add_child(sp)
 
-	_buy_confirm_btn = Button.new()
-	_buy_confirm_btn.custom_minimum_size = Vector2(0.0, 38.0)
-	_buy_confirm_btn.add_theme_font_size_override("font_size", 10)
-	_style_btn(_buy_confirm_btn, Color("#15803d"), Color("#16a34a"), Color("#166534"), Color("#86efac"))
-	_buy_confirm_btn.pressed.connect(func() -> void:
-		_emit_toast(EconomyEngine.buy_inventory(_selected_supplier, _selected_buy_qty))
+	_ship_std_btn = Button.new()
+	_ship_std_btn.custom_minimum_size = Vector2(0.0, 26.0)
+	_ship_std_btn.add_theme_font_size_override("font_size", 8)
+	_style_btn(_ship_std_btn, Color("#15803d"), Color("#16a34a"), Color("#166534"), Color("#86efac"))
+	_ship_std_btn.pressed.connect(func() -> void:
+		_emit_toast(EconomyEngine.order_product_stock(_selected_product, _selected_supplier, _selected_buy_qty, "ship_standard"))
 		refresh_ui()
 	)
-	v2.add_child(_buy_confirm_btn)
+	v2.add_child(_ship_std_btn)
+
+	_ship_exp_btn = Button.new()
+	_ship_exp_btn.custom_minimum_size = Vector2(0.0, 26.0)
+	_ship_exp_btn.add_theme_font_size_override("font_size", 8)
+	_style_btn(_ship_exp_btn, Color("#0369a1"), Color("#0284c7"), Color("#075985"), Color("#7dd3fc"))
+	_ship_exp_btn.pressed.connect(func() -> void:
+		_emit_toast(EconomyEngine.order_product_stock(_selected_product, _selected_supplier, _selected_buy_qty, "ship_express"))
+		refresh_ui()
+	)
+	v2.add_child(_ship_exp_btn)
+
+	_self_pick_btn = Button.new()
+	_self_pick_btn.custom_minimum_size = Vector2(0.0, 26.0)
+	_self_pick_btn.add_theme_font_size_override("font_size", 8)
+	_style_btn(_self_pick_btn, Color("#b45309"), Color("#d97706"), Color("#92400e"), Color("#fde047"))
+	_self_pick_btn.pressed.connect(func() -> void:
+		_emit_toast(EconomyEngine.order_product_stock(_selected_product, _selected_supplier, _selected_buy_qty, "self_pickup"))
+		refresh_ui()
+	)
+	v2.add_child(_self_pick_btn)
 
 
 func _build_tab_ads() -> void:
@@ -697,43 +784,56 @@ func refresh_ui() -> void:
 
 	var model: Dictionary = EconomyEngine.get_current_model_info()
 	var uses_inv: bool = bool(model["uses_inventory"])
+	var sinfo: Dictionary = EconomyEngine.get_season_info(GameManager.current_day)
+	var ev_name: String = str(sinfo.get("event_name", ""))
+	var season_str: String = "%s • %s" % [str(sinfo["season_name"]), ev_name] if not ev_name.is_empty() else str(sinfo["season_name"])
 
-	_model_badge.text = "(%s)" % str(model["short_name"])
+	_model_badge.text = "(%s | %s)" % [season_str, str(model["short_name"])]
 	_header_cash_label.text = EconomyEngine.format_vnd(EconomyEngine.cash)
 	_header_cash_label.add_theme_color_override("font_color", Color("#f87171") if EconomyEngine.cash < 0.0 else Color("#4ade80"))
 	_header_energy_label.text = "Thể lực: %d%%" % int(roundf(EconomyEngine.player_energy))
-	_sidebar_today_label.text = "Hôm nay đã bán:\n%d đơn (%s)\nTồn kho: %d/%d" % [
+	var used_slots: int = EconomyEngine.get_used_storage_slots()
+	_sidebar_today_label.text = "Hôm nay đã bán:\n%d đơn (%s)\nKho: %d/%d ô (%d cái)" % [
 		EconomyEngine.today_completed_orders,
 		EconomyEngine.format_vnd(EconomyEngine.today_gross_revenue, true),
-		EconomyEngine.inventory_units,
+		used_slots,
 		EconomyEngine.storage_capacity,
+		EconomyEngine.inventory_units,
 	]
 
-	# Tab 0: Cửa Hàng & Giá
-	_updating_sliders = true
-	_price_slider.min_value = float(model["min_price"])
-	_price_slider.max_value = float(model["max_price"])
-	_price_slider.value = EconomyEngine.selling_price
-	_updating_sliders = false
-
-	_price_big_label.text = EconomyEngine.format_vnd(EconomyEngine.selling_price)
-	var unit_cogs: float = (EconomyEngine.inventory_avg_cost * float(model["cogs_mult"])) if uses_inv else 0.0
-	var margin: float = EconomyEngine.selling_price - unit_cogs
-	_price_detail_label.text = "Giá vốn: %s  |  Thị trường: %s" % [
-		EconomyEngine.format_vnd(unit_cogs, true),
-		EconomyEngine.format_vnd(EconomyEngine.market_reference_price, true),
-	]
-	_price_margin_label.text = "Lãi gộp mỗi sản phẩm: %s" % EconomyEngine.format_vnd_signed(margin, true)
-	var ratio: float = EconomyEngine.selling_price / maxf(1000.0, EconomyEngine.market_reference_price)
-	if ratio <= 0.92:
-		_price_badge.text = "Giá rẻ — bán chạy"
-		_price_badge.add_theme_color_override("font_color", Color("#4ade80"))
-	elif ratio <= 1.12:
-		_price_badge.text = "Giá hợp lý"
-		_price_badge.add_theme_color_override("font_color", Color("#38bdf8"))
+	# Tab 0: Cửa Hàng & Giá (Kệ Đa Sản Phẩm khi bán lẻ, hoặc Định giá đơn khi làm dịch vụ)
+	_shelf_scroll.visible = uses_inv
+	_single_price_box.visible = not uses_inv
+	var radar_on: bool = EconomyEngine.is_market_research_active(GameManager.current_day)
+	if uses_inv:
+		_price_badge.text = season_str
+		_price_badge.add_theme_color_override("font_color", Color("#fde047") if not ev_name.is_empty() else Color("#38bdf8"))
+		_rebuild_multi_sku_shelf(radar_on)
 	else:
-		_price_badge.text = "Giá cao — ít khách"
-		_price_badge.add_theme_color_override("font_color", Color("#f87171"))
+		_updating_sliders = true
+		_price_slider.min_value = float(model["min_price"])
+		_price_slider.max_value = float(model["max_price"])
+		_price_slider.value = EconomyEngine.selling_price
+		_updating_sliders = false
+
+		_price_big_label.text = EconomyEngine.format_vnd(EconomyEngine.selling_price)
+		var unit_cogs: float = 0.0
+		var margin: float = EconomyEngine.selling_price - unit_cogs
+		_price_detail_label.text = "Giá vốn: %s  |  Thị trường: %s" % [
+			EconomyEngine.format_vnd(unit_cogs, true),
+			EconomyEngine.format_vnd(EconomyEngine.market_reference_price, true),
+		]
+		_price_margin_label.text = "Lãi gộp mỗi hợp đồng: %s" % EconomyEngine.format_vnd_signed(margin, true)
+		var ratio: float = EconomyEngine.selling_price / maxf(1000.0, EconomyEngine.market_reference_price)
+		if ratio <= 0.92:
+			_price_badge.text = "Giá rẻ — bán chạy"
+			_price_badge.add_theme_color_override("font_color", Color("#4ade80"))
+		elif ratio <= 1.12:
+			_price_badge.text = "Giá hợp lý"
+			_price_badge.add_theme_color_override("font_color", Color("#38bdf8"))
+		else:
+			_price_badge.text = "Giá cao — ít khách"
+			_price_badge.add_theme_color_override("font_color", Color("#f87171"))
 
 	_quality_label.text = "Chất lượng sản phẩm: %.0f/100 (Cấp %d/5)" % [EconomyEngine.product_quality, EconomyEngine.quality_rd_level]
 	_quality_bar.value = EconomyEngine.product_quality
@@ -769,10 +869,49 @@ func refresh_ui() -> void:
 		else:
 			_style_btn(mb, Color("#1e293b"), Color("#334155"), Color("#0f172a"), Color("#475569"))
 
-	# Tab 1: Nhập Kho
-	_stock_cap_label.text = "Sức chứa kho: %d / %d sản phẩm" % [EconomyEngine.inventory_units, EconomyEngine.storage_capacity]
+	# Tab 1: Nhập Kho & Radar Thị Trường
+	if radar_on:
+		_radar_btn.text = "Radar: Đã Mở"
+		_radar_btn.disabled = true
+		_style_btn(_radar_btn, Color("#15803d"), Color("#16a34a"), Color("#166534"), Color("#86efac"))
+	else:
+		_radar_btn.text = "Radar (200k)"
+		_radar_btn.disabled = EconomyEngine.cash < EconomyEngine.MARKET_RESEARCH_COST
+		_style_btn(_radar_btn, Color("#7c3aed"), Color("#8b5cf6"), Color("#6d28d9"), Color("#c4b5fd"))
+
+	for pid: String in _prod_btns.keys():
+		var pb: Button = _prod_btns[pid] as Button
+		var prod: Dictionary = EconomyEngine.PRODUCTS[pid] as Dictionary
+		var d_mult: float = EconomyEngine.get_product_demand_multiplier(pid, GameManager.current_day)
+		var badge: Dictionary = EconomyEngine.get_product_demand_badge(d_mult)
+		var trend_txt: String = str(badge["text"]) if radar_on else "Chưa soi"
+		var u_cost: float = EconomyEngine.get_supplier_product_unit_cost(pid, _selected_supplier)
+		pb.text = "%s (%d ô) • %s\nVốn: %s | %s" % [
+			str(prod["name"]),
+			int(prod["volume"]),
+			trend_txt,
+			EconomyEngine.format_vnd(u_cost, true),
+			str(prod["category"]),
+		]
+		pb.disabled = not uses_inv
+		if pid == _selected_product:
+			_style_btn(pb, Color("#1d4ed8"), Color("#2563eb"), Color("#1e40af"), Color("#93c5fd"))
+		else:
+			_style_btn(pb, Color("#1e293b"), Color("#334155"), Color("#0f172a"), Color("#475569"))
+
+	_stock_cap_label.text = "Sức chứa kho: %d / %d ô (%d sản phẩm)" % [used_slots, EconomyEngine.storage_capacity, EconomyEngine.inventory_units]
 	_stock_cap_bar.max_value = float(maxi(1, EconomyEngine.storage_capacity))
-	_stock_cap_bar.value = float(EconomyEngine.inventory_units)
+	_stock_cap_bar.value = float(used_slots)
+
+	var ship_cnt: int = EconomyEngine.pending_shipments.size()
+	var pick_cnt: int = EconomyEngine.pending_pickups.size()
+	if ship_cnt > 0 or pick_cnt > 0:
+		_pending_logistics_label.text = "Đang vận chuyển: %d đơn | Chờ tự lấy ở Chợ: %d đơn" % [ship_cnt, pick_cnt]
+		_pending_logistics_label.visible = true
+	else:
+		_pending_logistics_label.text = str(sinfo.get("upcoming_hint", ""))
+		_pending_logistics_label.visible = true
+
 	for sid: String in _sup_btns.keys():
 		var sb_b: Button = _sup_btns[sid] as Button
 		sb_b.disabled = not uses_inv
@@ -787,14 +926,46 @@ func refresh_ui() -> void:
 			_style_btn(qb, Color("#1d4ed8"), Color("#2563eb"), Color("#1e40af"), Color("#93c5fd"))
 		else:
 			_style_btn(qb, Color("#1e293b"), Color("#334155"), Color("#0f172a"), Color("#475569"))
+
 	if uses_inv:
-		var sup: Dictionary = EconomyEngine.SUPPLIERS[_selected_supplier] as Dictionary
-		var ocost: float = float(sup["unit_cost"]) * float(_selected_buy_qty)
-		_buy_confirm_btn.text = "Nhập %d sản phẩm — %s" % [_selected_buy_qty, EconomyEngine.format_vnd(ocost)]
-		_buy_confirm_btn.disabled = (EconomyEngine.cash < ocost or EconomyEngine.inventory_units + _selected_buy_qty > EconomyEngine.storage_capacity)
+		var u_cost: float = EconomyEngine.get_supplier_product_unit_cost(_selected_product, _selected_supplier)
+		var goods_cost: float = snappedf(u_cost * float(_selected_buy_qty), 1000.0)
+		var fee_std: float = EconomyEngine.calc_shipping_fee(_selected_product, _selected_buy_qty, "ship_standard")
+		var fee_exp: float = EconomyEngine.calc_shipping_fee(_selected_product, _selected_buy_qty, "ship_express")
+		var vol: int = int((EconomyEngine.PRODUCTS[_selected_product] as Dictionary)["volume"])
+		var need_slots: int = vol * _selected_buy_qty
+		var carry_lim: int = EconomyEngine.get_vehicle_carry_limit()
+		var queued_pick: int = EconomyEngine.get_pending_pickup_slots()
+
+		_ship_std_btn.text = "Ship Thường (2,5h): %s (+%s ship)" % [
+			EconomyEngine.format_vnd(goods_cost + fee_std, true),
+			EconomyEngine.format_vnd(fee_std, true),
+		]
+		_ship_std_btn.disabled = (EconomyEngine.cash < goods_cost + fee_std or used_slots + need_slots > EconomyEngine.storage_capacity)
+
+		_ship_exp_btn.text = "Ship Hỏa Tốc (30p): %s (+%s ship)" % [
+			EconomyEngine.format_vnd(goods_cost + fee_exp, true),
+			EconomyEngine.format_vnd(fee_exp, true),
+		]
+		_ship_exp_btn.disabled = (EconomyEngine.cash < goods_cost + fee_exp or used_slots + need_slots > EconomyEngine.storage_capacity)
+
+		_self_pick_btn.text = "Tự Lấy Chợ Đầu Mối (0đ ship): %s | Xe %d/%d ô" % [
+			EconomyEngine.format_vnd(goods_cost, true),
+			queued_pick + need_slots,
+			carry_lim,
+		]
+		_self_pick_btn.disabled = (
+			EconomyEngine.cash < goods_cost
+			or used_slots + need_slots > EconomyEngine.storage_capacity
+			or queued_pick + need_slots > carry_lim
+		)
 	else:
-		_buy_confirm_btn.text = "Mô hình Dịch vụ không cần nhập kho"
-		_buy_confirm_btn.disabled = true
+		_ship_std_btn.text = "Mô hình Dịch vụ không cần nhập kho"
+		_ship_std_btn.disabled = true
+		_ship_exp_btn.text = "—"
+		_ship_exp_btn.disabled = true
+		_self_pick_btn.text = "—"
+		_self_pick_btn.disabled = true
 
 	# Tab 2: Quảng Cáo 3 Kênh Độc Lập
 	var preview: Dictionary = EconomyEngine.estimate_daily_traffic_preview()
@@ -885,10 +1056,101 @@ func refresh_ui() -> void:
 # HELPERS
 # ==============================================================================
 
+func _rebuild_multi_sku_shelf(radar_on: bool) -> void:
+	if _shelf_vbox == null:
+		return
+	for ch: Node in _shelf_vbox.get_children():
+		ch.queue_free()
+
+	var has_any: bool = false
+	for pid: String in EconomyEngine.sku_inventory.keys():
+		var item: Dictionary = EconomyEngine.sku_inventory[pid] as Dictionary
+		var qty: int = int(item.get("qty", 0))
+		if qty <= 0 or not EconomyEngine.PRODUCTS.has(pid):
+			continue
+		has_any = true
+		var prod: Dictionary = EconomyEngine.PRODUCTS[pid] as Dictionary
+		var price: float = float(item.get("price", prod["ref_price"]))
+		var avg_c: float = float(item.get("avg_cost", prod["base_cost"]))
+		var d_mult: float = EconomyEngine.get_product_demand_multiplier(pid, GameManager.current_day)
+		var badge: Dictionary = EconomyEngine.get_product_demand_badge(d_mult)
+
+		var row_card: PanelContainer = PanelContainer.new()
+		row_card.add_theme_stylebox_override("panel", _make_box(Color("#0e1626"), Color("#2d3c56"), 1, 6, 6, 5))
+		_shelf_vbox.add_child(row_card)
+
+		var rv: VBoxContainer = VBoxContainer.new()
+		rv.add_theme_constant_override("separation", 3)
+		row_card.add_child(rv)
+
+		var top_r: HBoxContainer = HBoxContainer.new()
+		rv.add_child(top_r)
+		var name_l: Label = Label.new()
+		name_l.text = "%s (Tồn: %d)" % [str(prod["name"]), qty]
+		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_l.add_theme_font_size_override("font_size", 8)
+		name_l.add_theme_color_override("font_color", Color("#f8fafc"))
+		top_r.add_child(name_l)
+
+		var b_l: Label = Label.new()
+		b_l.text = str(badge["text"]) if radar_on else str(prod["category"])
+		b_l.add_theme_font_size_override("font_size", 8)
+		b_l.add_theme_color_override("font_color", (badge["color"] as Color) if radar_on else Color("#94a3b8"))
+		top_r.add_child(b_l)
+
+		var bot_r: HBoxContainer = HBoxContainer.new()
+		bot_r.add_theme_constant_override("separation", 4)
+		rv.add_child(bot_r)
+
+		var p_l: Label = Label.new()
+		p_l.text = "Bán: %s (Vốn %s)" % [
+			EconomyEngine.format_vnd(price, true),
+			EconomyEngine.format_vnd(avg_c, true),
+		]
+		p_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		p_l.add_theme_font_size_override("font_size", 8)
+		p_l.add_theme_color_override("font_color", Color("#4ade80") if price > avg_c else Color("#f87171"))
+		bot_r.add_child(p_l)
+
+		var target_pid: String = pid
+		var bm: Button = Button.new()
+		bm.text = "-20k"
+		bm.custom_minimum_size = Vector2(34.0, 20.0)
+		bm.add_theme_font_size_override("font_size", 8)
+		_style_btn(bm, Color("#334155"), Color("#475569"), Color("#1e293b"), Color("#64748b"))
+		bm.pressed.connect(func() -> void: EconomyEngine.set_product_price(target_pid, price - 20000.0))
+		bot_r.add_child(bm)
+
+		var bp: Button = Button.new()
+		bp.text = "+20k"
+		bp.custom_minimum_size = Vector2(34.0, 20.0)
+		bp.add_theme_font_size_override("font_size", 8)
+		_style_btn(bp, Color("#334155"), Color("#475569"), Color("#1e293b"), Color("#64748b"))
+		bp.pressed.connect(func() -> void: EconomyEngine.set_product_price(target_pid, price + 20000.0))
+		bot_r.add_child(bp)
+
+		var bc: Button = Button.new()
+		bc.text = "Xả -40%"
+		bc.custom_minimum_size = Vector2(46.0, 20.0)
+		bc.add_theme_font_size_override("font_size", 8)
+		_style_btn(bc, Color("#9a3412"), Color("#c2410c"), Color("#7c2d12"), Color("#fdba74"))
+		bc.pressed.connect(func() -> void: EconomyEngine.apply_product_clearance(target_pid, 0.40))
+		bot_r.add_child(bc)
+
+	if not has_any:
+		var empty_l: Label = Label.new()
+		empty_l.text = "Kho đang trống! Hãy sang mục 'Nhập Kho Hàng' để nhập sản phẩm theo mùa."
+		empty_l.add_theme_font_size_override("font_size", 9)
+		empty_l.add_theme_color_override("font_color", Color("#fbbf24"))
+		empty_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_shelf_vbox.add_child(empty_l)
+
+
 func _emit_toast(res: Dictionary) -> void:
 	var msg: String = str(res.get("message", ""))
 	if not msg.is_empty():
-		EventBus.notification_pushed.emit(msg, "success" if bool(res.get("success", false)) else "warn")
+		var is_ok: bool = bool(res.get("ok", res.get("success", false)))
+		EventBus.notification_pushed.emit(msg, "success" if is_ok else "warn")
 
 
 func _make_card() -> PanelContainer:

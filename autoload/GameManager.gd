@@ -277,6 +277,10 @@ func _advance_clock_minutes(minutes_to_add: int) -> void:
 	var new_ten_min_bucket: int = int(floorf(float(current_minute) / 10.0))
 	# Tiêu hao nhẹ thể lực theo thời gian thực tế trong ngày (~1,5% mỗi giờ trôi qua)
 	EconomyEngine.drain_energy(float(minutes_to_add) * 0.025)
+	# Kiểm tra đơn nhập kho giao hàng đã về tới nơi chưa
+	var arrived_shipments: Array[String] = EconomyEngine.process_pending_shipments(current_day * 1440 + current_hour * 60 + current_minute)
+	for msg: String in arrived_shipments:
+		EventBus.notification_pushed.emit(msg, "success")
 	if elapsed_before + minutes_to_add >= 24 * 60:
 		current_hour = START_HOUR
 		current_minute = 0

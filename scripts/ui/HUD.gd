@@ -98,7 +98,8 @@ func refresh_stats() -> void:
 	if day_label == null:
 		return
 
-	day_label.text = "%s | %s" % [GameManager.player_name, GameManager.get_formatted_day_clock()]
+	var sinfo: Dictionary = EconomyEngine.get_season_info(GameManager.current_day)
+	day_label.text = "%s | %s • %s" % [GameManager.player_name, str(sinfo["season_name"]), GameManager.get_formatted_day_clock()]
 	cash_label.text = EconomyEngine.format_vnd(EconomyEngine.cash)
 	if EconomyEngine.cash < 0.0:
 		cash_label.add_theme_color_override("font_color", Color("#f87171"))

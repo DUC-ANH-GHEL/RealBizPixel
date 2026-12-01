@@ -202,6 +202,138 @@ const STREET_FOOD_MENU: Dictionary = {
 	},
 }
 
+## Danh mục 12 sản phẩm thực tế theo 6 ngành hàng & 4 mùa (Multi-SKU Online Commerce)
+const PRODUCTS: Dictionary = {
+	"ao_phong": {
+		"name": "Áo phông thoáng mát",
+		"category": "Thời trang",
+		"base_cost": 90000.0,
+		"ref_price": 190000.0,
+		"volume": 1,
+		"best_seasons": ["summer", "spring"],
+		"peak_event": "hot_summer",
+		"return_mod": 1.15,
+	},
+	"ao_khoac_phao": {
+		"name": "Áo khoác phao mùa đông",
+		"category": "Thời trang",
+		"base_cost": 260000.0,
+		"ref_price": 550000.0,
+		"volume": 2,
+		"best_seasons": ["winter"],
+		"peak_event": "cold_winter",
+		"return_mod": 1.15,
+	},
+	"giay_boot": {
+		"name": "Giày thể thao & Boot giữ ấm",
+		"category": "Thời trang",
+		"base_cost": 220000.0,
+		"ref_price": 480000.0,
+		"volume": 2,
+		"best_seasons": ["autumn", "winter"],
+		"peak_event": "cold_winter",
+		"return_mod": 1.25,
+	},
+	"ao_dai_tet": {
+		"name": "Áo dài cách tân",
+		"category": "Thời trang",
+		"base_cost": 320000.0,
+		"ref_price": 720000.0,
+		"volume": 2,
+		"best_seasons": ["spring"],
+		"peak_event": "tet",
+		"return_mod": 1.10,
+	},
+	"tai_nghe": {
+		"name": "Tai nghe không dây",
+		"category": "Công nghệ",
+		"base_cost": 180000.0,
+		"ref_price": 390000.0,
+		"volume": 1,
+		"best_seasons": ["spring", "summer", "autumn", "winter"],
+		"peak_event": "double_day",
+		"return_mod": 0.95,
+	},
+	"quat_mini": {
+		"name": "Quạt cầm tay tích điện",
+		"category": "Công nghệ",
+		"base_cost": 75000.0,
+		"ref_price": 165000.0,
+		"volume": 1,
+		"best_seasons": ["summer"],
+		"peak_event": "hot_summer",
+		"return_mod": 0.90,
+	},
+	"den_hoc": {
+		"name": "Đèn bàn học chống cận",
+		"category": "Công nghệ",
+		"base_cost": 160000.0,
+		"ref_price": 340000.0,
+		"volume": 2,
+		"best_seasons": ["autumn"],
+		"peak_event": "mid_autumn",
+		"return_mod": 0.85,
+	},
+	"cay_thong_noel": {
+		"name": "Cây thông & Đèn LED Noel",
+		"category": "Lễ hội",
+		"base_cost": 110000.0,
+		"ref_price": 290000.0,
+		"volume": 2,
+		"best_seasons": ["winter"],
+		"peak_event": "noel",
+		"return_mod": 0.80,
+	},
+	"long_den_trung_thu": {
+		"name": "Lồng đèn & Quà Trung Thu",
+		"category": "Lễ hội",
+		"base_cost": 80000.0,
+		"ref_price": 210000.0,
+		"volume": 1,
+		"best_seasons": ["autumn"],
+		"peak_event": "mid_autumn",
+		"return_mod": 0.80,
+	},
+	"gio_qua_tet": {
+		"name": "Giỏ quà biếu Tết",
+		"category": "Lễ hội",
+		"base_cost": 350000.0,
+		"ref_price": 780000.0,
+		"volume": 3,
+		"best_seasons": ["spring"],
+		"peak_event": "tet",
+		"return_mod": 0.75,
+	},
+	"kem_chong_nang": {
+		"name": "Kem chống nắng",
+		"category": "Mỹ phẩm",
+		"base_cost": 130000.0,
+		"ref_price": 290000.0,
+		"volume": 1,
+		"best_seasons": ["summer", "spring"],
+		"peak_event": "hot_summer",
+		"return_mod": 0.70,
+	},
+	"may_suoi_mini": {
+		"name": "Máy sưởi mini để bàn",
+		"category": "Gia dụng",
+		"base_cost": 240000.0,
+		"ref_price": 520000.0,
+		"volume": 3,
+		"best_seasons": ["winter"],
+		"peak_event": "cold_winter",
+		"return_mod": 0.90,
+	},
+}
+
+const MARKET_RESEARCH_COST: float = 200000.0
+const VEHICLE_CARRY_LIMITS: Dictionary = {
+	"walk": 6,
+	"bicycle": 14,
+	"motorbike": 30,
+	"car": 75,
+}
+
 const STARTING_CASH: float = 12500000.0
 const RETURN_SHIPPING_FEE: float = 85000.0
 const AGENCY_CANCEL_FEE: float = 450000.0
@@ -277,6 +409,15 @@ var competitor_cpm_pressure: float = 1.0
 var consecutive_profit_days: int = 0
 var cumulative_net_profit: float = 0.0
 
+# Kho hàng Đa Sản Phẩm (Multi-SKU), Nghiên cứu thị trường & Đơn nhập đang vận chuyển/chờ tự lấy
+var sku_inventory: Dictionary = {} # product_id -> {"qty": int, "avg_cost": float, "quality": float, "price": float}
+var pending_shipments: Array[Dictionary] = []
+var pending_pickups: Array[Dictionary] = []
+var market_research_unlocked_day: int = 0
+var viral_product_id: String = ""
+var viral_days_left: int = 0
+var current_sim_day: int = 1
+
 var last_daily_report: Dictionary = {}
 var report_history: Array[Dictionary] = []
 
@@ -286,7 +427,399 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 func _ready() -> void:
 	_rng.randomize()
 	_apply_tier_stats(business_tier)
+	_init_default_sku_inventory()
 	prepare_market_for_day(1)
+
+
+func _init_default_sku_inventory() -> void:
+	sku_inventory.clear()
+	pending_shipments.clear()
+	pending_pickups.clear()
+	market_research_unlocked_day = 0
+	viral_product_id = ""
+	viral_days_left = 0
+	# Khởi đầu với 2 mặt hàng phổ thông dễ bán (Áo phông & Tai nghe)
+	sku_inventory["ao_phong"] = {"qty": 10, "avg_cost": 90000.0, "quality": 72.0, "price": 190000.0}
+	sku_inventory["tai_nghe"] = {"qty": 5, "avg_cost": 180000.0, "quality": 72.0, "price": 390000.0}
+	sync_legacy_inventory_totals()
+
+
+# ==============================================================================
+# HỆ THỐNG MÙA VỤ, ĐA SẢN PHẨM (MULTI-SKU), NGHIÊN CỨU THỊ TRƯỜNG & LOGISTICS
+# ==============================================================================
+
+func sync_legacy_inventory_totals() -> void:
+	var total_qty: int = 0
+	var total_val: float = 0.0
+	var total_qual: float = 0.0
+	var total_price: float = 0.0
+	for pid: String in sku_inventory.keys():
+		var item: Dictionary = sku_inventory[pid] as Dictionary
+		var q: int = int(item.get("qty", 0))
+		if q <= 0:
+			continue
+		total_qty += q
+		total_val += float(q) * float(item.get("avg_cost", 200000.0))
+		total_qual += float(q) * float(item.get("quality", 70.0))
+		total_price += float(q) * float(item.get("price", 300000.0))
+	inventory_units = total_qty
+	if total_qty > 0:
+		inventory_avg_cost = snappedf(total_val / float(total_qty), 1000.0)
+		product_quality = clampf(total_qual / float(total_qty), 20.0, 100.0)
+		selling_price = snappedf(total_price / float(total_qty), 10000.0)
+
+
+func get_used_storage_slots() -> int:
+	var used: int = 0
+	for pid: String in sku_inventory.keys():
+		var item: Dictionary = sku_inventory[pid] as Dictionary
+		var q: int = int(item.get("qty", 0))
+		if q <= 0:
+			continue
+		var vol: int = int((PRODUCTS.get(pid, {}) as Dictionary).get("volume", 1))
+		used += q * vol
+	return used
+
+
+func get_season_info(day_number: int = -1) -> Dictionary:
+	var d: int = current_sim_day if day_number <= 0 else day_number
+	var day_in_year: int = ((maxi(1, d) - 1) % 60) + 1
+	var season_id: String = "spring"
+	var season_name: String = "Mùa Xuân"
+	var season_day: int = day_in_year
+	if day_in_year <= 15:
+		season_id = "spring"
+		season_name = "Mùa Xuân"
+		season_day = day_in_year
+	elif day_in_year <= 30:
+		season_id = "summer"
+		season_name = "Mùa Hè"
+		season_day = day_in_year - 15
+	elif day_in_year <= 45:
+		season_id = "autumn"
+		season_name = "Mùa Thu"
+		season_day = day_in_year - 30
+	else:
+		season_id = "winter"
+		season_name = "Mùa Đông"
+		season_day = day_in_year - 45
+
+	var event_id: String = ""
+	var event_name: String = ""
+	var upcoming_hint: String = ""
+	if day_in_year >= 1 and day_in_year <= 5:
+		event_id = "tet"
+		event_name = "Cao điểm Tết Nguyên Đán"
+	elif day_in_year >= 22 and day_in_year <= 27:
+		event_id = "hot_summer"
+		event_name = "Nắng Nóng Cao Điểm"
+	elif day_in_year >= 36 and day_in_year <= 41:
+		event_id = "mid_autumn"
+		event_name = "Tựu Trường & Trung Thu"
+	elif day_in_year >= 50 and day_in_year <= 55:
+		event_id = "noel"
+		event_name = "Mùa Giáng Sinh (Noel)"
+	elif day_in_year >= 56 and day_in_year <= 60:
+		event_id = "cold_winter"
+		event_name = "Rét Đậm Mùa Đông"
+	elif day_in_year % 10 == 0:
+		event_id = "double_day"
+		event_name = "Siêu Sale Ngày Đôi"
+
+	if day_in_year >= 16 and day_in_year <= 21:
+		upcoming_hint = "Sắp vào đợt Nắng Nóng Cao Điểm (Áo phông, Quạt mini, Kem chống nắng)"
+	elif day_in_year >= 31 and day_in_year <= 35:
+		upcoming_hint = "Sắp tới Tựu Trường & Trung Thu (Đèn học, Lồng đèn)"
+	elif day_in_year >= 45 and day_in_year <= 49:
+		upcoming_hint = "Sắp tới Giáng Sinh Noel (Cây thông Noel, Áo khoác phao)"
+	elif day_in_year >= 56:
+		upcoming_hint = "Sắp sang Năm Mới & Tết Nguyên Đán (Áo dài, Giỏ quà Tết)"
+	else:
+		upcoming_hint = "Theo dõi Radar thị trường để đón đầu mặt hàng đang lên"
+
+	return {
+		"day_in_year": day_in_year,
+		"season_id": season_id,
+		"season_name": season_name,
+		"season_day": season_day,
+		"event_id": event_id,
+		"event_name": event_name,
+		"upcoming_hint": upcoming_hint,
+	}
+
+
+func get_product_demand_multiplier(pid: String, day_number: int = -1) -> float:
+	if not PRODUCTS.has(pid):
+		return 1.0
+	var prod: Dictionary = PRODUCTS[pid] as Dictionary
+	var sinfo: Dictionary = get_season_info(day_number)
+	var season_id: String = str(sinfo["season_id"])
+	var event_id: String = str(sinfo["event_id"])
+	var best_seasons: Array = prod.get("best_seasons", []) as Array
+	var peak_event: String = str(prod.get("peak_event", ""))
+
+	var mult: float = 0.55
+	if best_seasons.size() >= 4:
+		mult = 1.0
+	elif best_seasons.has(season_id):
+		mult = 1.35
+
+	if not event_id.is_empty():
+		if event_id == peak_event:
+			mult *= 1.85
+		elif event_id == "double_day":
+			mult *= 1.35
+
+	if pid == viral_product_id and viral_days_left > 0:
+		mult *= 1.65
+
+	return snappedf(clampf(mult, 0.25, 3.2), 0.05)
+
+
+func get_product_demand_badge(mult: float) -> Dictionary:
+	if mult >= 1.85:
+		return {"text": "BÙNG NỔ", "color": Color(1.0, 0.45, 0.30)}
+	if mult >= 1.25:
+		return {"text": "ĐANG LÊN", "color": Color(0.42, 0.92, 0.55)}
+	if mult >= 0.85:
+		return {"text": "ỔN ĐỊNH", "color": Color(0.60, 0.82, 1.0)}
+	return {"text": "ĐÓNG BĂNG", "color": Color(0.62, 0.68, 0.78)}
+
+
+func is_market_research_active(day_number: int = -1) -> bool:
+	var d: int = current_sim_day if day_number <= 0 else day_number
+	return market_research_unlocked_day >= d
+
+
+func buy_market_research() -> Dictionary:
+	if is_market_research_active():
+		return {"ok": true, "message": "Báo cáo nghiên cứu thị trường hôm nay đã được mở khóa."}
+	if cash < MARKET_RESEARCH_COST:
+		return {"ok": false, "message": "Không đủ tiền mặt! Cần %s để mua báo cáo thị trường." % format_vnd(MARKET_RESEARCH_COST)}
+	cash = snappedf(cash - MARKET_RESEARCH_COST, 1000.0)
+	market_research_unlocked_day = current_sim_day
+	EventBus.cash_changed.emit(cash)
+	EventBus.business_updated.emit()
+	return {"ok": true, "message": "Đã mở khóa Radar Thị Trường hôm nay! Xem ngay sản phẩm nào đang Bùng nổ."}
+
+
+func get_supplier_product_unit_cost(pid: String, supplier_id: String) -> float:
+	if not PRODUCTS.has(pid) or not SUPPLIERS.has(supplier_id):
+		return 200000.0
+	var base_cost: float = float((PRODUCTS[pid] as Dictionary)["base_cost"])
+	var sup_mult: float = 1.0
+	if supplier_id == "budget":
+		sup_mult = 0.78
+	elif supplier_id == "premium":
+		sup_mult = 1.38
+	return snappedf(base_cost * sup_mult, 1000.0)
+
+
+func calc_shipping_fee(pid: String, qty: int, method: String) -> float:
+	if method == "self_pickup":
+		return 0.0
+	var vol: int = int((PRODUCTS.get(pid, {}) as Dictionary).get("volume", 1))
+	var base_fee: float = 35000.0 + 5000.0 * float(vol * qty)
+	if method == "ship_express":
+		return snappedf(base_fee * 2.0, 1000.0)
+	return snappedf(base_fee, 1000.0)
+
+
+func get_vehicle_carry_limit() -> int:
+	var veh: String = str(GameManager.equipped_vehicle) if GameManager != null else "walk"
+	return int(VEHICLE_CARRY_LIMITS.get(veh, 6))
+
+
+func get_pending_pickup_slots() -> int:
+	var total: int = 0
+	for p: Dictionary in pending_pickups:
+		total += int(p.get("slots", 0))
+	return total
+
+
+func order_product_stock(pid: String, supplier_id: String, qty: int, method: String = "ship_standard") -> Dictionary:
+	if not is_inventory_used():
+		return {"ok": false, "message": "Mô hình hiện tại không cần nhập hàng tồn kho."}
+	if not PRODUCTS.has(pid):
+		return {"ok": false, "message": "Sản phẩm không tồn tại."}
+	if not SUPPLIERS.has(supplier_id):
+		return {"ok": false, "message": "Nhà cung cấp không hợp lệ."}
+	if qty <= 0:
+		return {"ok": false, "message": "Số lượng nhập phải lớn hơn 0."}
+
+	var prod: Dictionary = PRODUCTS[pid] as Dictionary
+	var sup: Dictionary = SUPPLIERS[supplier_id] as Dictionary
+	var vol: int = int(prod["volume"])
+	var needed_slots: int = qty * vol
+
+	var used_slots: int = get_used_storage_slots()
+	for s: Dictionary in pending_shipments:
+		used_slots += int(s.get("slots", 0))
+	for p: Dictionary in pending_pickups:
+		used_slots += int(p.get("slots", 0))
+	if used_slots + needed_slots > storage_capacity:
+		return {
+			"ok": false,
+			"message": "Kho không đủ chỗ! Cần %d ô, hiện còn trống %d/%d ô kho." % [
+				needed_slots, maxi(0, storage_capacity - used_slots), storage_capacity
+			]
+		}
+
+	if method == "self_pickup":
+		var carry_limit: int = get_vehicle_carry_limit()
+		var already_queued: int = get_pending_pickup_slots()
+		if already_queued + needed_slots > carry_limit:
+			return {
+				"ok": false,
+				"message": "Quá sức chở phương tiện! Xe hiện tại chở tối đa %d ô (đang chờ lấy %d ô, đơn này cần %d ô). Hãy nâng cấp xe hoặc chọn giao hàng." % [
+					carry_limit, already_queued, needed_slots
+				]
+			}
+
+	var unit_cost: float = get_supplier_product_unit_cost(pid, supplier_id)
+	var goods_cost: float = snappedf(unit_cost * float(qty), 1000.0)
+	var ship_fee: float = calc_shipping_fee(pid, qty, method)
+	var total_cost: float = snappedf(goods_cost + ship_fee, 1000.0)
+	if cash < total_cost:
+		return {
+			"ok": false,
+			"message": "Không đủ tiền mặt! Cần %s (tiền hàng %s + phí vận chuyển %s)." % [
+				format_vnd(total_cost), format_vnd(goods_cost), format_vnd(ship_fee)
+			]
+		}
+
+	cash = snappedf(cash - total_cost, 1000.0)
+	var eff_quality: float = clampf(float(sup["quality"]) + float(quality_rd_level) * 8.0, 20.0, 100.0)
+	var eff_unit_cost: float = snappedf(total_cost / float(qty), 1000.0)
+	var now_total_mins: int = (GameManager.current_day * 1440 + GameManager.current_hour * 60 + GameManager.current_minute) if GameManager != null else (current_sim_day * 1440 + 480)
+
+	if method == "self_pickup":
+		pending_pickups.append({
+			"pid": pid,
+			"name": str(prod["name"]),
+			"qty": qty,
+			"slots": needed_slots,
+			"unit_cost": eff_unit_cost,
+			"quality": eff_quality,
+		})
+		EventBus.cash_changed.emit(cash)
+		EventBus.business_updated.emit()
+		return {
+			"ok": true,
+			"message": "Đã đặt %d %s (%s, phí ship 0đ)! Hãy tới Chợ Đầu Mối để tự lấy hàng về kho." % [
+				qty, str(prod["name"]), format_vnd(total_cost)
+			]
+		}
+
+	var eta_mins: int = 30 if method == "ship_express" else 150
+	pending_shipments.append({
+		"pid": pid,
+		"name": str(prod["name"]),
+		"qty": qty,
+		"slots": needed_slots,
+		"unit_cost": eff_unit_cost,
+		"quality": eff_quality,
+		"arrive_total_mins": now_total_mins + eta_mins,
+		"method": method,
+	})
+	EventBus.cash_changed.emit(cash)
+	EventBus.business_updated.emit()
+	var eta_text: String = "30 phút" if method == "ship_express" else "2 giờ 30 phút"
+	return {
+		"ok": true,
+		"message": "Đã đặt %d %s (%s, gồm phí giao %s). Hàng sẽ về kho sau %s!" % [
+			qty, str(prod["name"]), format_vnd(total_cost), format_vnd(ship_fee), eta_text
+		]
+	}
+
+
+func _add_sku_to_warehouse(pid: String, qty: int, unit_cost: float, quality: float) -> void:
+	if not PRODUCTS.has(pid) or qty <= 0:
+		return
+	var prod: Dictionary = PRODUCTS[pid] as Dictionary
+	if sku_inventory.has(pid):
+		var cur: Dictionary = sku_inventory[pid] as Dictionary
+		var old_qty: int = int(cur.get("qty", 0))
+		var new_qty: int = old_qty + qty
+		var old_val: float = float(old_qty) * float(cur.get("avg_cost", unit_cost))
+		var new_val: float = old_val + float(qty) * unit_cost
+		var old_qual: float = float(old_qty) * float(cur.get("quality", quality))
+		var new_qual: float = old_qual + float(qty) * quality
+		cur["qty"] = new_qty
+		cur["avg_cost"] = snappedf(new_val / float(maxi(1, new_qty)), 1000.0)
+		cur["quality"] = clampf(new_qual / float(maxi(1, new_qty)), 20.0, 100.0)
+		sku_inventory[pid] = cur
+	else:
+		sku_inventory[pid] = {
+			"qty": qty,
+			"avg_cost": snappedf(unit_cost, 1000.0),
+			"quality": clampf(quality, 20.0, 100.0),
+			"price": float(prod["ref_price"]),
+		}
+	sync_legacy_inventory_totals()
+
+
+func process_pending_shipments(current_total_mins: int) -> Array[String]:
+	var arrived_msgs: Array[String] = []
+	if pending_shipments.is_empty():
+		return arrived_msgs
+	var remaining: Array[Dictionary] = []
+	for s: Dictionary in pending_shipments:
+		if current_total_mins >= int(s.get("arrive_total_mins", 0)):
+			_add_sku_to_warehouse(
+				str(s.get("pid", "")),
+				int(s.get("qty", 0)),
+				float(s.get("unit_cost", 100000.0)),
+				float(s.get("quality", 70.0))
+			)
+			arrived_msgs.append("Đã nhận %d %s giao về kho!" % [int(s.get("qty", 0)), str(s.get("name", "hàng"))])
+		else:
+			remaining.append(s)
+	if not arrived_msgs.is_empty():
+		pending_shipments = remaining
+		EventBus.business_updated.emit()
+	return arrived_msgs
+
+
+func collect_pending_pickups() -> Dictionary:
+	if pending_pickups.is_empty():
+		return {"ok": false, "message": "Hiện không có đơn hàng nào đang chờ tự lấy tại Chợ Đầu Mối."}
+	var total_units: int = 0
+	var names: Array[String] = []
+	for p: Dictionary in pending_pickups:
+		var q: int = int(p.get("qty", 0))
+		_add_sku_to_warehouse(
+			str(p.get("pid", "")),
+			q,
+			float(p.get("unit_cost", 100000.0)),
+			float(p.get("quality", 70.0))
+		)
+		total_units += q
+		names.append("%d %s" % [q, str(p.get("name", "hàng"))])
+	pending_pickups.clear()
+	EventBus.business_updated.emit()
+	return {"ok": true, "message": "Đã chở về kho thành công: %s (tiết kiệm 100%% phí ship)!" % ", ".join(names), "units": total_units}
+
+
+func set_product_price(pid: String, new_price: float) -> void:
+	if not sku_inventory.has(pid) or not PRODUCTS.has(pid):
+		return
+	var prod: Dictionary = PRODUCTS[pid] as Dictionary
+	var ref_p: float = float(prod["ref_price"])
+	var clamped: float = snappedf(clampf(new_price, maxf(50000.0, ref_p * 0.40), ref_p * 2.50), 10000.0)
+	var item: Dictionary = sku_inventory[pid] as Dictionary
+	item["price"] = clamped
+	sku_inventory[pid] = item
+	sync_legacy_inventory_totals()
+	EventBus.business_updated.emit()
+
+
+func apply_product_clearance(pid: String, discount_pct: float = 0.40) -> void:
+	if not sku_inventory.has(pid) or not PRODUCTS.has(pid):
+		return
+	var prod: Dictionary = PRODUCTS[pid] as Dictionary
+	var target_price: float = float(prod["ref_price"]) * (1.0 - discount_pct)
+	set_product_price(pid, target_price)
 
 
 func reset_state() -> void:
@@ -307,6 +840,7 @@ func reset_state() -> void:
 	quality_rd_level = 0
 	selling_price = 700000.0
 	brand_reputation = 50.0
+	_init_default_sku_inventory()
 
 	player_energy = max_player_energy
 	today_freelance_income = 0.0
@@ -855,9 +1389,21 @@ func _apply_tier_stats(tier: int) -> void:
 # ==============================================================================
 
 func prepare_market_for_day(day_number: int) -> void:
+	current_sim_day = maxi(1, day_number)
 	player_energy = max_player_energy
 	today_freelance_income = 0.0
 	reset_intraday_counters()
+
+	# Cập nhật xu hướng Viral ngẫu nhiên (3-5 ngày)
+	if viral_days_left > 0:
+		viral_days_left -= 1
+		if viral_days_left <= 0:
+			viral_product_id = ""
+	if viral_days_left <= 0 and day_number >= 2 and _rng.randf() < 0.25:
+		var keys: Array = PRODUCTS.keys()
+		if not keys.is_empty():
+			viral_product_id = str(keys[_rng.randi_range(0, keys.size() - 1)])
+			viral_days_left = _rng.randi_range(3, 5)
 
 	var day_of_week: int = ((day_number - 1) % 7) + 1
 	var cycle_mod: float = 1.0
@@ -1088,15 +1634,58 @@ func process_intraday_order() -> Dictionary:
 		return {"sold": false, "stockout": false, "returned": true, "revenue": -ret_loss}
 
 	# Chốt đơn thành công -> TRỪ KHO NGAY & CỘNG TIỀN MẶT NGAY!
+	var sale_price: float = selling_price
+	var unit_cogs: float = inventory_avg_cost
+	var sold_pid: String = ""
+	var sold_name: String = "sản phẩm"
 	if uses_inv:
-		inventory_units = maxi(0, inventory_units - 1)
-		today_cogs = snappedf(today_cogs + inventory_avg_cost * float(model["cogs_mult"]), 1000.0)
+		# Chọn 1 SKU đang có hàng theo trọng số nhu cầu mùa vụ & độ hấp dẫn của giá
+		var weighted_pids: Array[String] = []
+		var weights: Array[float] = []
+		var total_w: float = 0.0
+		for pid: String in sku_inventory.keys():
+			var item: Dictionary = sku_inventory[pid] as Dictionary
+			var q: int = int(item.get("qty", 0))
+			if q <= 0 or not PRODUCTS.has(pid):
+				continue
+			var prod: Dictionary = PRODUCTS[pid] as Dictionary
+			var d_mult: float = get_product_demand_multiplier(pid, current_sim_day)
+			var p_ref: float = maxf(10000.0, float(prod["ref_price"]))
+			var p_cur: float = maxf(10000.0, float(item.get("price", p_ref)))
+			var p_ratio: float = p_cur / p_ref
+			var price_attr: float = clampf(1.35 - (p_ratio - 0.85) * 1.15, 0.15, 2.2)
+			var w: float = maxf(0.05, d_mult * price_attr)
+			weighted_pids.append(pid)
+			weights.append(w)
+			total_w += w
+
+		if not weighted_pids.is_empty():
+			var roll: float = _rng.randf() * total_w
+			var acc: float = 0.0
+			sold_pid = weighted_pids[0]
+			for idx: int in range(weighted_pids.size()):
+				acc += weights[idx]
+				if roll <= acc:
+					sold_pid = weighted_pids[idx]
+					break
+			var picked: Dictionary = sku_inventory[sold_pid] as Dictionary
+			picked["qty"] = maxi(0, int(picked.get("qty", 0)) - 1)
+			sale_price = float(picked.get("price", selling_price))
+			unit_cogs = float(picked.get("avg_cost", inventory_avg_cost))
+			sold_name = str((PRODUCTS[sold_pid] as Dictionary).get("name", "sản phẩm"))
+			sku_inventory[sold_pid] = picked
+			sync_legacy_inventory_totals()
+		else:
+			inventory_units = maxi(0, inventory_units - 1)
+
+		today_cogs = snappedf(today_cogs + unit_cogs * float(model["cogs_mult"]), 1000.0)
+
 	today_completed_orders += 1
-	today_gross_revenue = snappedf(today_gross_revenue + selling_price, 1000.0)
-	cash = snappedf(cash + selling_price, 1000.0)
+	today_gross_revenue = snappedf(today_gross_revenue + sale_price, 1000.0)
+	cash = snappedf(cash + sale_price, 1000.0)
 	EventBus.cash_changed.emit(cash)
 	EventBus.business_updated.emit()
-	return {"sold": true, "stockout": false, "returned": false, "revenue": selling_price}
+	return {"sold": true, "stockout": false, "returned": false, "revenue": sale_price, "pid": sold_pid, "product_name": sold_name}
 
 
 ## Trừ dần tiền quảng cáo trong ngày theo tiến độ giờ mở cửa.
@@ -1447,6 +2036,13 @@ func serialize() -> Dictionary:
 		"competitor_cpm_pressure": competitor_cpm_pressure,
 		"consecutive_profit_days": consecutive_profit_days,
 		"cumulative_net_profit": cumulative_net_profit,
+		"sku_inventory": sku_inventory.duplicate(true),
+		"pending_shipments": pending_shipments.duplicate(true),
+		"pending_pickups": pending_pickups.duplicate(true),
+		"market_research_unlocked_day": market_research_unlocked_day,
+		"viral_product_id": viral_product_id,
+		"viral_days_left": viral_days_left,
+		"current_sim_day": current_sim_day,
 		"last_daily_report": last_daily_report,
 	}
 
@@ -1525,6 +2121,32 @@ func deserialize(data: Dictionary) -> void:
 
 	var last_rep: Variant = data.get("last_daily_report", {})
 	last_daily_report = (last_rep as Dictionary) if (last_rep is Dictionary) else {}
+
+	current_sim_day = maxi(1, int(data.get("current_sim_day", 1)))
+	market_research_unlocked_day = int(data.get("market_research_unlocked_day", 0))
+	viral_product_id = str(data.get("viral_product_id", ""))
+	viral_days_left = int(data.get("viral_days_left", 0))
+
+	var raw_skus: Variant = data.get("sku_inventory", null)
+	if raw_skus is Dictionary and not (raw_skus as Dictionary).is_empty():
+		sku_inventory = (raw_skus as Dictionary).duplicate(true)
+		sync_legacy_inventory_totals()
+	else:
+		_init_default_sku_inventory()
+
+	pending_shipments.clear()
+	var raw_ships: Variant = data.get("pending_shipments", [])
+	if raw_ships is Array:
+		for s: Variant in (raw_ships as Array):
+			if s is Dictionary:
+				pending_shipments.append((s as Dictionary).duplicate(true))
+
+	pending_pickups.clear()
+	var raw_picks: Variant = data.get("pending_pickups", [])
+	if raw_picks is Array:
+		for p: Variant in (raw_picks as Array):
+			if p is Dictionary:
+				pending_pickups.append((p as Dictionary).duplicate(true))
 
 	EventBus.cash_changed.emit(cash)
 	EventBus.business_updated.emit()
