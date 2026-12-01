@@ -38,6 +38,12 @@ var _mood_check_timer: float = 2.0
 var _bubble_hide_timer: float = 0.0
 var _work_bob_time: float = 0.0
 var _is_slacking_now: bool = false
+var _has_workstation: bool = true
+var _work_seat_pos: Vector2 = Vector2.ZERO
+var _bed_sleep_pos: Vector2 = Vector2(148.0, 154.0)
+var _idle_target_pos: Vector2 = Vector2.ZERO
+var _idle_action_timer: float = 0.0
+var _is_sleeping_on_bed: bool = false
 
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
@@ -94,6 +100,18 @@ func setup_employee(emp_id: String, emp_name: String, role: String, desk_pos: Ve
 		var parts: PackedStringArray = emp_name.split(" ")
 		name_label.text = parts[parts.size() - 1] if parts.size() > 0 else emp_name
 		name_label.visible = true
+
+
+func set_workstation_assignment(has_desk: bool, seat_pos: Vector2, bed_pos: Vector2) -> void:
+	_has_workstation = has_desk
+	_work_seat_pos = seat_pos
+	_bed_sleep_pos = bed_pos
+	if has_desk:
+		_is_sleeping_on_bed = false
+		sprite.rotation = 0.0
+		global_position = seat_pos
+	else:
+		_idle_action_timer = 0.1
 
 
 func _process(delta: float) -> void:
@@ -208,6 +226,43 @@ func _play_angry_shake() -> void:
 # ==============================================================================
 
 func _process_employee(delta: float) -> void:
+	# Nếu KHÔNG CÓ BÀN GHẾ + LAPTOP -> Đi lượn quanh phòng hoặc leo lên giường nằm ngủ suốt ca làm!
+	if not _has_workstation:
+		_idle_action_timer -= delta
+		if _idle_action_timer <= 0.0:
+			if _rng.randf() < 0.55:
+				# Đi ra giường ngủ nằm đánh giấc!
+				_idle_target_pos = _bed_sleep_pos + Vector2(_rng.randf_range(-4.0, 4.0), _rng.randf_range(-3.0, 3.0))
+				_is_sleeping_on_bed = true
+				_idle_action_timer = _rng.randf_range(6.0, 10.0)
+			else:
+				# Đi lượn loanh quanh trong Phòng Trọ
+				_idle_target_pos = Vector2(_rng.randf_range(138.0, 304.0), _rng.randf_range(168.0, 232.0))
+				_is_sleeping_on_bed = false
+				_idle_action_timer = _rng.randf_range(3.5, 6.0)
+
+		var diff: Vector2 = _idle_target_pos - global_position
+		if diff.length() > 3.0:
+			var dir: Vector2 = diff.normalized()
+			global_position += dir * 32.0 * delta
+			_walk_anim_time += delta
+			sprite.rotation = 0.0
+			sprite.position.y = -absf(sin(_walk_anim_time * 9.0)) * 1.2
+			if absf(dir.x) > 0.1:
+				sprite.flip_h = dir.x < 0.0
+		else:
+			sprite.position.y = 0.0
+			if _is_sleeping_on_bed:
+				sprite.rotation = -PI * 0.5 # Nằm ngang ngủ trên giường!
+				if _bubble_hide_timer <= 0.0:
+					_show_emotion("sleepy", 3.2)
+			else:
+				sprite.rotation = 0.0
+				if _bubble_hide_timer <= 0.0:
+					_show_emotion("phone", 2.4)
+		return
+
+	sprite.rotation = 0.0
 	# Subtle typing/working bob when engaged; still when slacking
 	if not _is_slacking_now:
 		_work_bob_time += delta

@@ -327,6 +327,7 @@ const PRODUCTS: Dictionary = {
 }
 
 const MARKET_RESEARCH_COST: float = 200000.0
+const WORKSTATION_COST: float = 2500000.0
 const VEHICLE_CARRY_LIMITS: Dictionary = {
 	"walk": 6,
 	"bicycle": 14,
@@ -361,6 +362,7 @@ var daily_rent: float = 500000.0
 var daily_utilities: float = 125000.0
 var storage_capacity: int = 100
 var max_employees: int = 2
+var employee_workstations: int = 0 # Số bộ Bàn Ghế + Laptop đã mua cho nhân viên
 var base_fulfillment_capacity: int = 15
 
 var inventory_units: int = 15
@@ -413,6 +415,7 @@ var cumulative_net_profit: float = 0.0
 var sku_inventory: Dictionary = {} # product_id -> {"qty": int, "avg_cost": float, "quality": float, "price": float}
 var pending_shipments: Array[Dictionary] = []
 var pending_pickups: Array[Dictionary] = []
+var pending_workstations: Array[int] = [] # Mốc thời gian (tổng phút) bàn ghế + laptop đặt online sẽ giao tới
 var market_research_unlocked_day: int = 0
 var viral_product_id: String = ""
 var viral_days_left: int = 0
@@ -603,6 +606,29 @@ func buy_market_research() -> Dictionary:
 	return {"ok": true, "message": "Đã mở khóa Radar Thị Trường hôm nay! Xem ngay sản phẩm nào đang Bùng nổ."}
 
 
+func buy_employee_workstation(is_online_order: bool = false) -> Dictionary:
+	var total_owned_and_pending: int = employee_workstations + pending_workstations.size()
+	if total_owned_and_pending >= max_employees:
+		return {"ok": false, "message": "Đã mua đủ tối đa %d bộ Bàn Ghế + Laptop cho quy mô hiện tại." % max_employees}
+	var ship_fee: float = 150000.0 if is_online_order else 0.0
+	var total_cost: float = WORKSTATION_COST + ship_fee
+	if cash < total_cost:
+		return {"ok": false, "message": "Không đủ tiền mặt! Cần %s để mua 1 bộ Bàn Ghế + Laptop." % format_vnd(total_cost)}
+	cash = snappedf(cash - total_cost, 1000.0)
+	if is_online_order:
+		var now_total_mins: int = (GameManager.current_day * 1440 + GameManager.current_hour * 60 + GameManager.current_minute) if GameManager != null else (current_sim_day * 1440 + 480)
+		pending_workstations.append(now_total_mins + 120) # Giao tới sau 2 giờ trong game
+		EventBus.cash_changed.emit(cash)
+		EventBus.business_updated.emit()
+		EventBus.hr_updated.emit()
+		return {"ok": true, "message": "Đã đặt online 1 bộ Bàn Ghế + Laptop (%s, gồm 150k phí vận chuyển). Sẽ giao tới sau 2 giờ!" % format_vnd(total_cost)}
+	employee_workstations += 1
+	EventBus.cash_changed.emit(cash)
+	EventBus.business_updated.emit()
+	EventBus.hr_updated.emit()
+	return {"ok": true, "message": "Đã mua trực tiếp 1 bộ Bàn Ghế + Laptop (%d/%d bộ, 0đ phí ship)!" % [employee_workstations, max_employees]}
+
+
 func get_supplier_product_unit_cost(pid: String, supplier_id: String) -> float:
 	if not PRODUCTS.has(pid) or not SUPPLIERS.has(supplier_id):
 		return 200000.0
@@ -761,6 +787,21 @@ func _add_sku_to_warehouse(pid: String, qty: int, unit_cost: float, quality: flo
 
 func process_pending_shipments(current_total_mins: int) -> Array[String]:
 	var arrived_msgs: Array[String] = []
+	if not pending_workstations.is_empty():
+		var rem_ws: Array[int] = []
+		var arrived_ws: int = 0
+		for eta: int in pending_workstations:
+			if current_total_mins >= eta:
+				employee_workstations += 1
+				arrived_ws += 1
+			else:
+				rem_ws.append(eta)
+		if arrived_ws > 0:
+			pending_workstations = rem_ws
+			arrived_msgs.append("Đã giao tới %d bộ Bàn Ghế + Laptop đặt online! Nhân viên có thể vào làm việc." % arrived_ws)
+			EventBus.business_updated.emit()
+			EventBus.hr_updated.emit()
+
 	if pending_shipments.is_empty():
 		return arrived_msgs
 	var remaining: Array[Dictionary] = []
@@ -832,6 +873,7 @@ func reset_state() -> void:
 	business_model = "ecommerce_retail"
 	unlocked_models = ["ecommerce_retail"]
 	business_tier = 1
+	employee_workstations = 0
 	_apply_tier_stats(1)
 
 	inventory_units = 15
@@ -2002,6 +2044,7 @@ func serialize() -> Dictionary:
 		"business_model": business_model,
 		"unlocked_models": unlocked_models,
 		"business_tier": business_tier,
+		"employee_workstations": employee_workstations,
 		"inventory_units": inventory_units,
 		"inventory_avg_cost": inventory_avg_cost,
 		"product_quality": product_quality,
@@ -2070,6 +2113,7 @@ func deserialize(data: Dictionary) -> void:
 	if not unlocked_models.has(business_model):
 		unlocked_models.append(business_model)
 	business_tier = int(data.get("business_tier", 1))
+	employee_workstations = maxi(0, int(data.get("employee_workstations", 0)))
 	_apply_tier_stats(business_tier)
 
 	inventory_units = int(data.get("inventory_units", 15))

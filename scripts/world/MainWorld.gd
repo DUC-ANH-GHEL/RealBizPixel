@@ -93,6 +93,7 @@ var _active_zone_id: String = ""
 var _overlapping_zones: Array[String] = []
 var _zone_prompts: Dictionary = {}
 var _employee_nodes: Dictionary = {}
+var _employee_desk_nodes: Array[Sprite2D] = []
 var _stock_box_sprites: Array[Sprite2D] = []
 var _room_goods_nodes: Array[Node2D] = []
 var _tap_marker_pos: Vector2 = Vector2.ZERO
@@ -1883,23 +1884,41 @@ func _on_customer_spawned(is_happy: bool) -> void:
 
 
 func _sync_employees_to_desks() -> void:
+	# Hiển thị số lượng Bàn Ghế + Laptop đã mua thực tế trong văn phòng/nhà
+	for d: Sprite2D in _employee_desk_nodes:
+		if is_instance_valid(d):
+			d.queue_free()
+	_employee_desk_nodes.clear()
+	var bought_desks: int = mini(EconomyEngine.employee_workstations, EMPLOYEE_DESK_POSITIONS.size())
+	for di: int in range(bought_desks):
+		var desk_spr: Sprite2D = Sprite2D.new()
+		desk_spr.texture = PlaceholderArt.get_computer_desk()
+		desk_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		desk_spr.position = EMPLOYEE_DESK_POSITIONS[di]
+		y_sort_entities.add_child(desk_spr)
+		_employee_desk_nodes.append(desk_spr)
+
 	var active_ids: Dictionary = {}
 	var staff_list: Array[HRManager.Employee] = HRManager.employees
+	var bed_pos: Vector2 = Vector2(148.0, 154.0)
 
 	for i: int in range(staff_list.size()):
 		var emp: HRManager.Employee = staff_list[i]
 		active_ids[emp.id] = true
+		var has_desk: bool = (i < bought_desks)
 		var desk_idx: int = i % EMPLOYEE_DESK_POSITIONS.size()
 		var seat_pos: Vector2 = EMPLOYEE_DESK_POSITIONS[desk_idx] + Vector2(0.0, 12.0)
+		var spawn_pos: Vector2 = seat_pos if has_desk else Vector2(216.0, 198.0)
 
 		if not _employee_nodes.has(emp.id) or not is_instance_valid(_employee_nodes[emp.id]):
 			var emp_npc: WorldNPC = NPC_SCENE.instantiate() as WorldNPC
 			npc_container.add_child(emp_npc)
-			emp_npc.setup_employee(emp.id, emp.emp_name, emp.role, seat_pos)
+			emp_npc.setup_employee(emp.id, emp.emp_name, emp.role, spawn_pos)
+			emp_npc.set_workstation_assignment(has_desk, seat_pos, bed_pos)
 			_employee_nodes[emp.id] = emp_npc
 		else:
 			var existing: WorldNPC = _employee_nodes[emp.id] as WorldNPC
-			existing.global_position = seat_pos
+			existing.set_workstation_assignment(has_desk, seat_pos, bed_pos)
 
 	var to_erase: Array[String] = []
 	for emp_id_var: Variant in _employee_nodes.keys():

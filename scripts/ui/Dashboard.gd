@@ -60,6 +60,8 @@ var _refresh_pro_btn: Button = null
 
 # Tab 3: Nhân Sự & Vốn
 var _hr_title_label: Label = null
+var _buy_desk_online_btn: Button = null
+var _buy_desk_store_btn: Button = null
 var _hr_list_vbox: VBoxContainer = null
 var _fin_summary_label: Label = null
 var _repay_all_btn: Button = null
@@ -693,6 +695,31 @@ func _build_tab_hr_finance() -> void:
 	)
 	h1.add_child(ref_b)
 
+	var desk_row: HBoxContainer = HBoxContainer.new()
+	desk_row.add_theme_constant_override("separation", 4)
+	v1.add_child(desk_row)
+	_buy_desk_online_btn = Button.new()
+	_buy_desk_online_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_buy_desk_online_btn.custom_minimum_size = Vector2(0.0, 24.0)
+	_buy_desk_online_btn.add_theme_font_size_override("font_size", 8)
+	_style_btn(_buy_desk_online_btn, Color("#0369a1"), Color("#0284c7"), Color("#075985"), Color("#7dd3fc"))
+	_buy_desk_online_btn.pressed.connect(func() -> void:
+		_emit_toast(EconomyEngine.buy_employee_workstation(true))
+		refresh_ui()
+	)
+	desk_row.add_child(_buy_desk_online_btn)
+
+	_buy_desk_store_btn = Button.new()
+	_buy_desk_store_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_buy_desk_store_btn.custom_minimum_size = Vector2(0.0, 24.0)
+	_buy_desk_store_btn.add_theme_font_size_override("font_size", 8)
+	_style_btn(_buy_desk_store_btn, Color("#15803d"), Color("#16a34a"), Color("#166534"), Color("#86efac"))
+	_buy_desk_store_btn.pressed.connect(func() -> void:
+		_emit_toast(EconomyEngine.buy_employee_workstation(false))
+		refresh_ui()
+	)
+	desk_row.add_child(_buy_desk_store_btn)
+
 	var sc: ScrollContainer = ScrollContainer.new()
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -1027,11 +1054,31 @@ func refresh_ui() -> void:
 		_style_btn(hbtn, Color("#15803d"), Color("#16a34a"), Color("#166534"), Color("#86efac"))
 		var cid2: String = cand.id
 		hbtn.pressed.connect(func() -> void:
-			_emit_toast(HRManager.hire_candidate(cid2))
+			var res_h: Dictionary = HRManager.hire_candidate(cid2)
+			_emit_toast(res_h)
+			if bool(res_h.get("success", false)) and HRManager.employees.size() > EconomyEngine.employee_workstations:
+				EventBus.notification_pushed.emit(
+					"Cảnh báo: Thiếu Bàn Ghế + Laptop! Nhân viên chưa có chỗ ngồi sẽ đi lượn hoặc nằm ngủ trên giường cả ngày!",
+					"warn"
+				)
 			refresh_ui()
 		)
 		crow.add_child(hbtn)
 		_hr_list_vbox.add_child(crow)
+
+	var pend_ws: int = EconomyEngine.pending_workstations.size()
+	var ws_suffix: String = (" (+%d đang giao)" % pend_ws) if pend_ws > 0 else ""
+	_hr_title_label.text = "NHÂN SỰ: %d/%d | BÀN LAPTOP: %d%s" % [
+		HRManager.employees.size(),
+		EconomyEngine.max_employees,
+		EconomyEngine.employee_workstations,
+		ws_suffix,
+	]
+	var max_ws_reached: bool = (EconomyEngine.employee_workstations + pend_ws >= EconomyEngine.max_employees)
+	_buy_desk_online_btn.text = "Đặt Online Bàn+Laptop (2,65tr)"
+	_buy_desk_online_btn.disabled = max_ws_reached or EconomyEngine.cash < (EconomyEngine.WORKSTATION_COST + 150000.0)
+	_buy_desk_store_btn.text = "Mua Tại Cửa Hàng (2,5tr)"
+	_buy_desk_store_btn.disabled = max_ws_reached or EconomyEngine.cash < EconomyEngine.WORKSTATION_COST
 
 	_fin_summary_label.text = (
 		"• Tiền mặt: %s\n"
