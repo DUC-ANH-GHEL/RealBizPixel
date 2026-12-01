@@ -135,7 +135,7 @@ func show_report(data: Dictionary) -> void:
 
 	if cash_stolen > 0.0 or units_stolen > 0:
 		theft_label.visible = true
-		theft_label.text = "Thất thoát nội bộ: -%s tiền & -%d SP (%s)!" % [
+		theft_label.text = "Thất thoát nội bộ: -%s tiền mặt và -%d sản phẩm (%s)!" % [
 			EconomyEngine.format_vnd(cash_stolen, true), units_stolen, EconomyEngine.format_vnd(stock_theft_val, true)
 		]
 	else:
@@ -149,7 +149,7 @@ func show_report(data: Dictionary) -> void:
 	var rep_delta: float = float(data.get("reputation_change", 0.0))
 	var rep_sign: String = "+" if rep_delta >= 0.0 else ""
 	var stock_txt: String = (
-		"Kho: %d SP (%s)" % [
+		"Kho: %d sản phẩm (%s)" % [
 			int(data.get("inventory_units", 0)),
 			EconomyEngine.format_vnd(float(data.get("inventory_value", 0.0)), true)
 		]

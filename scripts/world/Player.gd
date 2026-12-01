@@ -207,11 +207,12 @@ func _physics_process(delta: float) -> void:
 
 	var prev_pos: Vector2 = global_position
 	var kb_dir: Vector2 = _get_keyboard_direction()
+	var eff_speed: float = move_speed * (0.65 if EconomyEngine.player_energy <= 10.0 else 1.0)
 
 	if kb_dir != Vector2.ZERO:
 		if _has_tap_target:
 			_clear_tap_target()
-		velocity = kb_dir.normalized() * move_speed
+		velocity = kb_dir.normalized() * eff_speed
 		move_and_slide()
 		_clamp_to_world_bounds()
 		_update_visuals(delta, velocity)
@@ -222,10 +223,10 @@ func _physics_process(delta: float) -> void:
 			velocity = Vector2.ZERO
 			_update_visuals(delta, Vector2.ZERO)
 		else:
-			velocity = to_target.normalized() * move_speed
+			velocity = to_target.normalized() * eff_speed
 			move_and_slide()
 			_clamp_to_world_bounds()
-			if global_position.distance_to(prev_pos) < move_speed * delta * 0.15:
+			if global_position.distance_to(prev_pos) < eff_speed * delta * 0.15:
 				_stuck_timer += delta
 				if _stuck_timer >= 0.28:
 					_clear_tap_target()
@@ -237,12 +238,15 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		_update_visuals(delta, Vector2.ZERO)
 
-	# Hoàn thành Bước 1 hướng dẫn ngay khi người chơi thử di chuyển trong phòng trọ
+	# Tiêu hao thể lực thực tế theo quãng đường di chuyển (đi bộ mệt hơn đi xe!)
 	var moved_dist: float = global_position.distance_to(prev_pos)
-	if moved_dist > 0.1 and not GameManager.tutorial_completed and GameManager.tutorial_step == 0:
-		_tutorial_walk_distance += moved_dist
-		if _tutorial_walk_distance >= 28.0:
-			GameManager.advance_tutorial_if_step(0)
+	if moved_dist > 0.1:
+		var veh_en_mult: float = 1.0 if is_indoors else float(GameManager.get_current_vehicle_info().get("energy_mult", 1.0))
+		EconomyEngine.drain_energy((moved_dist / 220.0) * veh_en_mult)
+		if not GameManager.tutorial_completed and GameManager.tutorial_step == 0:
+			_tutorial_walk_distance += moved_dist
+			if _tutorial_walk_distance >= 28.0:
+				GameManager.advance_tutorial_if_step(0)
 
 
 func _get_keyboard_direction() -> Vector2:

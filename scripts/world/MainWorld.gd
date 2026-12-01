@@ -112,6 +112,9 @@ var _night_lights: Array[PointLight2D] = []
 var _vehicles: Array[Dictionary] = []
 var _animated_doors: Array[Dictionary] = []
 var _ambient_particles: CPUParticles2D = null
+var _food_modal: Control = null
+var _food_energy_label: Label = null
+var _food_list_vbox: VBoxContainer = null
 
 @onready var ground_layer: TileMapLayer = $GroundLayer
 @onready var wall_layer: TileMapLayer = $WallLayer
@@ -195,6 +198,7 @@ func _is_any_modal_open() -> bool:
 		or (dashboard != null and dashboard.visible)
 		or (daily_report != null and daily_report.visible)
 		or (phone_ui != null and phone_ui.visible)
+		or (_food_modal != null and _food_modal.visible)
 	)
 
 
@@ -388,6 +392,20 @@ func _setup_furniture_and_zones() -> void:
 		Vector2(0.0, 2.0),
 		44.0,
 		"Chợ Đầu Mối"
+	)
+
+	# 6. Xe Đẩy Đồ Ăn Vỉa Hè gần Công Viên Trung Tâm (Mua bánh mì, trà đá, cà phê, phở hồi thể lực!)
+	var cart_tex: Texture2D = PlaceholderArt.get_kenney_city_tile(34, 14, 2, 2)
+	if cart_tex == null:
+		cart_tex = PlaceholderArt.get_food_stall_texture()
+	_create_interactive_station(
+		"quan_via_he",
+		cart_tex,
+		Vector2(560.0, 338.0),
+		Vector2(26.0, 16.0),
+		Vector2(0.0, 4.0),
+		44.0,
+		"Quán Vỉa Hè (Mua Đồ Ăn)"
 	)
 
 	# Bàn làm việc cho nhân viên trong Cửa Hàng / Văn Phòng
@@ -1252,22 +1270,9 @@ func _connect_signals() -> void:
 
 	if character_creator != null:
 		character_creator.visible = false
-		character_creator.creation_completed.connect(_on_character_creation_completed)
+	if _food_modal != null:
+		_food_modal.visible = false
 
-	EventBus.customer_spawned.connect(_on_customer_spawned)
-	EventBus.hr_updated.connect(_sync_employees_to_desks)
-	EventBus.business_updated.connect(_sync_stock_visuals)
-	EventBus.day_ended.connect(_on_day_ended)
-	EventBus.game_loaded.connect(_on_game_loaded)
-	EventBus.delivery_updated.connect(_refresh_active_zone_prompt)
-	EventBus.freelance_completed.connect(func(_t: String, earned: float, _e: float) -> void:
-		_spawn_floating_cash_text(player.global_position, earned)
-	)
-
-
-# ==============================================================================
-# KHỞI ĐẦU VÁN CHƠI (TẠO NHÂN VẬT -> PHÒNG TRỌ -> HƯỚNG DẪN)
-# ==============================================================================
 
 func _check_initial_flow() -> void:
 	if not GameManager.has_created_character:
@@ -1364,7 +1369,9 @@ func _get_zone_action_label(zone_id: String) -> String:
 		"giuong_ngu":
 			return "Đi Ngủ (Hết Ngày)"
 		"quan_co_ba":
-			return "Quán Cô Ba (Xem Đơn)"
+			return "Quán Ăn Cô Ba (Mua Đồ Ăn)"
+		"quan_via_he":
+			return "Quán Vỉa Hè (Mua Đồ Ăn)"
 		"cho_dau_moi":
 			return "Nhập Hàng Chợ Đầu Mối"
 		"chung_cu":
@@ -1416,8 +1423,8 @@ func trigger_current_interaction() -> void:
 			open_dashboard(0)
 		"giuong_ngu":
 			GameManager.end_day_now()
-		"quan_co_ba":
-			open_phone()
+		"quan_co_ba", "quan_via_he":
+			_open_food_menu()
 		"cho_dau_moi":
 			open_dashboard(0)
 			EventBus.notification_pushed.emit("Bạn đang ở Chợ Đầu Mối — hãy chọn nguồn hàng để nhập kho!", "info")
@@ -1440,6 +1447,144 @@ func _close_all_modals() -> void:
 		daily_report.visible = false
 	if character_creator != null:
 		character_creator.visible = false
+	if _food_modal != null:
+		_food_modal.visible = false
+
+
+func _open_food_menu() -> void:
+	if _food_modal == null:
+		_build_food_menu_modal()
+	_refresh_food_menu()
+	player.cancel_movement()
+	player.can_move = false
+	_food_modal.visible = true
+
+
+func _close_food_menu() -> void:
+	if _food_modal != null:
+		_food_modal.visible = false
+	player.can_move = true
+
+
+func _build_food_menu_modal() -> void:
+	var modal_layer: Node = get_node_or_null("ModalLayer")
+	var parent_node: Node = modal_layer if modal_layer != null else self
+
+	_food_modal = Control.new()
+	_food_modal.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_food_modal.visible = false
+	parent_node.add_child(_food_modal)
+
+	var dim: ColorRect = ColorRect.new()
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.04, 0.06, 0.10, 0.72)
+	_food_modal.add_child(dim)
+
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_food_modal.add_child(center)
+
+	var panel: PanelContainer = PanelContainer.new()
+	panel.custom_minimum_size = Vector2(316.0, 360.0)
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = Color("#161d2df5")
+	sb.border_color = Color("#f59e0b")
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(10)
+	sb.content_margin_left = 12
+	sb.content_margin_right = 12
+	sb.content_margin_top = 10
+	sb.content_margin_bottom = 10
+	panel.add_theme_stylebox_override("panel", sb)
+	center.add_child(panel)
+
+	var vbox: VBoxContainer = VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 8)
+	panel.add_child(vbox)
+
+	var hdr: HBoxContainer = HBoxContainer.new()
+	vbox.add_child(hdr)
+
+	var title_lbl: Label = Label.new()
+	title_lbl.text = "QUÁN ĂN VỈA HÈ — HỒI THỂ LỰC"
+	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_lbl.add_theme_font_size_override("font_size", 11)
+	title_lbl.add_theme_color_override("font_color", Color("#fde047"))
+	hdr.add_child(title_lbl)
+
+	var close_b: Button = Button.new()
+	close_b.text = "Đóng"
+	close_b.custom_minimum_size = Vector2(54.0, 24.0)
+	close_b.add_theme_font_size_override("font_size", 9)
+	close_b.pressed.connect(_close_food_menu)
+	hdr.add_child(close_b)
+
+	_food_energy_label = Label.new()
+	_food_energy_label.add_theme_font_size_override("font_size", 10)
+	_food_energy_label.add_theme_color_override("font_color", Color("#7dd3fc"))
+	vbox.add_child(_food_energy_label)
+
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vbox.add_child(scroll)
+
+	_food_list_vbox = VBoxContainer.new()
+	_food_list_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_food_list_vbox.add_theme_constant_override("separation", 6)
+	scroll.add_child(_food_list_vbox)
+
+
+func _refresh_food_menu() -> void:
+	if _food_energy_label == null or _food_list_vbox == null:
+		return
+	_food_energy_label.text = "Thể lực hiện tại: %d%%  |  Tiền mặt: %s" % [
+		int(roundf(EconomyEngine.player_energy)),
+		EconomyEngine.format_vnd(EconomyEngine.cash),
+	]
+	for c: Node in _food_list_vbox.get_children():
+		c.queue_free()
+
+	var food_order: Array[String] = ["tra_da", "banh_mi", "ca_phe", "com_tam", "pho_bo"]
+	for fid: String in food_order:
+		var item: Dictionary = EconomyEngine.STREET_FOOD_MENU[fid] as Dictionary
+		var price: float = float(item["price"])
+		var card: PanelContainer = PanelContainer.new()
+		var csb: StyleBoxFlat = StyleBoxFlat.new()
+		csb.bg_color = Color("#1e293b")
+		csb.border_color = Color("#475569")
+		csb.set_border_width_all(1)
+		csb.set_corner_radius_all(6)
+		csb.content_margin_left = 8
+		csb.content_margin_right = 8
+		csb.content_margin_top = 6
+		csb.content_margin_bottom = 6
+		card.add_theme_stylebox_override("panel", csb)
+
+		var row: HBoxContainer = HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		card.add_child(row)
+
+		var lbl: Label = Label.new()
+		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lbl.add_theme_font_size_override("font_size", 9)
+		lbl.text = "%s\n%s" % [str(item["name"]), str(item["desc"])]
+		row.add_child(lbl)
+
+		var buy_b: Button = Button.new()
+		buy_b.custom_minimum_size = Vector2(78.0, 28.0)
+		buy_b.add_theme_font_size_override("font_size", 9)
+		buy_b.text = "Ăn (%s)" % EconomyEngine.format_vnd(price, true)
+		buy_b.disabled = (EconomyEngine.cash < price or EconomyEngine.player_energy >= EconomyEngine.max_player_energy - 0.5)
+		var target_fid: String = fid
+		buy_b.pressed.connect(func() -> void:
+			var res: Dictionary = EconomyEngine.buy_street_food(target_fid)
+			EventBus.notification_pushed.emit(str(res.get("message", "")), "success" if bool(res["success"]) else "warn")
+			_refresh_food_menu()
+		)
+		row.add_child(buy_b)
+		_food_list_vbox.add_child(card)
 
 
 func open_dashboard(initial_tab: int = 0) -> void:

@@ -82,7 +82,7 @@ const FREELANCE_JOBS: Dictionary = {
 const BUSINESS_MODELS: Dictionary = {
 	"ecommerce_retail": {
 		"name": "Thương Mại Điện Tử (Bán Lẻ)",
-		"short_name": "TMĐT Bán Lẻ",
+		"short_name": "Bán Lẻ Trực Tuyến",
 		"unlock_cost": 0.0,
 		"switch_fee": 1000000.0,
 		"uses_inventory": true,
@@ -101,7 +101,7 @@ const BUSINESS_MODELS: Dictionary = {
 	},
 	"agency_software": {
 		"name": "Công Ty Dịch Vụ & Phần Mềm",
-		"short_name": "Dịch Vụ / PM",
+		"short_name": "Dịch Vụ & Phần Mềm",
 		"unlock_cost": 8500000.0,
 		"switch_fee": 1500000.0,
 		"uses_inventory": false,
@@ -166,6 +166,39 @@ const BUSINESS_TIERS: Dictionary = {
 		"storage_capacity": 1000,
 		"max_employees": 12,
 		"base_fulfillment": 40,
+	},
+}
+
+const STREET_FOOD_MENU: Dictionary = {
+	"tra_da": {
+		"name": "Trà đá chanh đường",
+		"price": 10000.0,
+		"energy": 12.0,
+		"desc": "Giải khát nhanh ngoài vỉa hè, hồi +12% Thể lực.",
+	},
+	"banh_mi": {
+		"name": "Bánh mì thịt nướng",
+		"price": 20000.0,
+		"energy": 25.0,
+		"desc": "Nhanh gọn, no bụng buổi sáng, hồi +25% Thể lực.",
+	},
+	"ca_phe": {
+		"name": "Cà phê sữa đá Sài Gòn",
+		"price": 25000.0,
+		"energy": 28.0,
+		"desc": "Tỉnh táo làm việc xuyên trưa, hồi +28% Thể lực.",
+	},
+	"com_tam": {
+		"name": "Cơm tấm sườn bì chả",
+		"price": 40000.0,
+		"energy": 45.0,
+		"desc": "Bữa trưa chắc bụng, hồi +45% Thể lực.",
+	},
+	"pho_bo": {
+		"name": "Phở bò tái chín đặc biệt",
+		"price": 45000.0,
+		"energy": 55.0,
+		"desc": "Nóng hổi bổ dưỡng, hồi +55% Thể lực.",
 	},
 }
 
@@ -445,6 +478,53 @@ func try_spend_cash(amount: float, _reason: String = "") -> bool:
 func add_cash(amount: float) -> void:
 	cash = snappedf(cash + amount, 1000.0)
 	EventBus.cash_changed.emit(cash)
+
+
+var _low_energy_warned: bool = false
+
+
+func drain_energy(amount: float) -> void:
+	if amount <= 0.0:
+		return
+	var prev_int: int = int(roundf(player_energy))
+	player_energy = maxf(0.0, player_energy - amount)
+	var new_int: int = int(roundf(player_energy))
+	if new_int != prev_int:
+		EventBus.business_updated.emit()
+	if player_energy <= 15.0 and not _low_energy_warned:
+		_low_energy_warned = true
+		EventBus.notification_pushed.emit(
+			"Bạn đang đói và thấm mệt! Hãy ghé Quán Ăn Cô Ba hoặc xe đẩy vỉa hè mua đồ ăn hồi thể lực.",
+			"warn"
+		)
+	elif player_energy > 25.0:
+		_low_energy_warned = false
+
+
+func buy_street_food(food_id: String) -> Dictionary:
+	if not STREET_FOOD_MENU.has(food_id):
+		return {"success": false, "message": "Món ăn không tồn tại."}
+	if player_energy >= max_player_energy - 0.5:
+		return {"success": false, "message": "Bạn đang no căng rồi (Thể lực 100%), để dành tiền lúc khác ăn nhé!"}
+	var item: Dictionary = STREET_FOOD_MENU[food_id] as Dictionary
+	var price: float = float(item["price"])
+	var gain: float = float(item["energy"])
+	var food_name: String = str(item["name"])
+	if not try_spend_cash(price, "Mua %s" % food_name):
+		return {
+			"success": false,
+			"message": "Không đủ %s tiền mặt để mua %s." % [format_vnd(price), food_name]
+		}
+	player_energy = minf(max_player_energy, player_energy + gain)
+	if player_energy > 25.0:
+		_low_energy_warned = false
+	EventBus.business_updated.emit()
+	return {
+		"success": true,
+		"message": "Thưởng thức %s (-%s) -> Hồi +%.0f%% Thể lực (Hiện tại: %.0f%%)!" % [
+			food_name, format_vnd(price), gain, player_energy
+		]
+	}
 
 
 # ==============================================================================

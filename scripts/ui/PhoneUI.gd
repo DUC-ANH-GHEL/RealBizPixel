@@ -179,6 +179,24 @@ func _refresh_map_tab() -> void:
 	for c: Node in map_list_vbox.get_children():
 		c.queue_free()
 
+	# Bản đồ trực quan toàn thành phố (chạm trực tiếp vào nhà trên bản đồ để chỉ đường!)
+	var map_hint: Label = Label.new()
+	map_hint.text = "Bản đồ toàn thành phố (chấm đỏ: vị trí của bạn — chạm vào nhà để chỉ đường):"
+	map_hint.add_theme_font_size_override("font_size", 9)
+	map_hint.add_theme_color_override("font_color", Color("#fde047"))
+	map_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	map_list_vbox.add_child(map_hint)
+
+	var minimap: CityMinimap = CityMinimap.new()
+	minimap.location_selected.connect(func(loc_id: String) -> void:
+		if GameManager.LOCATIONS.has(loc_id):
+			var loc_info: Dictionary = GameManager.LOCATIONS[loc_id] as Dictionary
+			GameManager.set_navigation_to_location(loc_id)
+			EventBus.notification_pushed.emit("Đã bật mũi tên chỉ đường tới %s." % str(loc_info["name"]), "info")
+			closed.emit()
+	)
+	map_list_vbox.add_child(minimap)
+
 	var ordered_places: Array[String] = [
 		"phong_tro", "cua_hang", "quan_co_ba", "chung_cu", "cho_dau_moi"
 	]
@@ -237,9 +255,9 @@ func _refresh_vehicle_tab() -> void:
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		lbl.add_theme_font_size_override("font_size", 9)
 		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		lbl.text = "%s (Tốc độ: %.0f)\n%s" % [
+		lbl.text = "%s (Tốc độ: %d km/h)\n%s" % [
 			str(info["name"]),
-			float(info["speed"]),
+			int(info.get("speed_kmh", 5)),
 			str(info["desc"]),
 		]
 		hbox.add_child(lbl)

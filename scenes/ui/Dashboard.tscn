@@ -53,7 +53,7 @@ text = "ĐIỀU HÀNH"
 layout_mode = 2
 theme_override_colors/font_color = Color(0.29, 0.87, 0.5, 1)
 theme_override_font_sizes/font_size = 9
-text = "12,5tr | TL 100%"
+text = "12,5 triệu | Thể lực 100%"
 
 [node name="ReportButton" type="Button" parent="WindowPanel/MainVBox/HeaderBar"]
 custom_minimum_size = Vector2(54, 24)
@@ -92,7 +92,7 @@ custom_minimum_size = Vector2(0, 24)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 9
-text = "TMĐT Bán Lẻ"
+text = "Bán Lẻ Trực Tuyến"
 
 [node name="ModelAgencyBtn" type="Button" parent="WindowPanel/MainVBox/Tabs/Kinh doanh & Giá/VBox/ModelRow"]
 custom_minimum_size = Vector2(0, 24)
@@ -119,7 +119,7 @@ autowrap_mode = 3
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.96, 1, 1)
 theme_override_font_sizes/font_size = 10
-text = "Giá bán: 700.000đ | TB Thị trường: 700.000đ | Lãi gộp: 400.000đ"
+text = "Giá bán: 700.000đ | Trung bình thị trường: 700.000đ | Lãi gộp: 400.000đ"
 autowrap_mode = 3
 
 [node name="PriceRow" type="HBoxContainer" parent="WindowPanel/MainVBox/Tabs/Kinh doanh & Giá/VBox"]
@@ -151,7 +151,7 @@ text = "+50k"
 layout_mode = 2
 theme_override_colors/font_color = Color(0.8, 0.86, 0.94, 1)
 theme_override_font_sizes/font_size = 9
-text = "Tồn kho: 15/100 SP | Giá vốn BQ: 300k | Chất lượng: 70/100"
+text = "Tồn kho: 15/100 sản phẩm | Giá vốn bình quân: 300k | Chất lượng: 70/100"
 autowrap_mode = 3
 
 [node name="SupplierRow" type="HBoxContainer" parent="WindowPanel/MainVBox/Tabs/Kinh doanh & Giá/VBox"]
@@ -163,21 +163,21 @@ custom_minimum_size = Vector2(0, 26)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 9
-text = "Giá rẻ (200k | CL 40)"
+text = "Giá rẻ (200k | Chất lượng 40)"
 
 [node name="SupStandardBtn" type="Button" parent="WindowPanel/MainVBox/Tabs/Kinh doanh & Giá/VBox/SupplierRow"]
 custom_minimum_size = Vector2(0, 26)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 9
-text = "Tiêu chuẩn (300k | CL 70)"
+text = "Tiêu chuẩn (300k | Chất lượng 70)"
 
 [node name="SupPremiumBtn" type="Button" parent="WindowPanel/MainVBox/Tabs/Kinh doanh & Giá/VBox/SupplierRow"]
 custom_minimum_size = Vector2(0, 26)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 9
-text = "Cao cấp (500k | CL 92)"
+text = "Cao cấp (500k | Chất lượng 92)"
 
 [node name="BuyRow" type="HBoxContainer" parent="WindowPanel/MainVBox/Tabs/Kinh doanh & Giá/VBox"]
 layout_mode = 2
@@ -187,26 +187,26 @@ theme_override_constants/separation = 5
 custom_minimum_size = Vector2(46, 26)
 layout_mode = 2
 theme_override_font_sizes/font_size = 9
-text = "5 SP"
+text = "5 sản phẩm"
 
 [node name="Qty10Btn" type="Button" parent="WindowPanel/MainVBox/Tabs/Kinh doanh & Giá/VBox/BuyRow"]
 custom_minimum_size = Vector2(52, 26)
 layout_mode = 2
 theme_override_font_sizes/font_size = 9
-text = "10 SP"
+text = "10 sản phẩm"
 
 [node name="Qty25Btn" type="Button" parent="WindowPanel/MainVBox/Tabs/Kinh doanh & Giá/VBox/BuyRow"]
 custom_minimum_size = Vector2(52, 26)
 layout_mode = 2
 theme_override_font_sizes/font_size = 9
-text = "25 SP"
+text = "25 sản phẩm"
 
 [node name="BuyConfirmBtn" type="Button" parent="WindowPanel/MainVBox/Tabs/Kinh doanh & Giá/VBox/BuyRow"]
 custom_minimum_size = Vector2(0, 26)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 10
-text = "Nhập 10 SP (3tr)"
+text = "Nhập 10 sản phẩm (3 triệu)"
 
 [node name="UpgradeRow" type="HBoxContainer" parent="WindowPanel/MainVBox/Tabs/Kinh doanh & Giá/VBox"]
 layout_mode = 2
@@ -327,14 +327,14 @@ custom_minimum_size = Vector2(0, 28)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 9
-text = "Đổi mẫu Tự quay (250k | -25 TL)"
+text = "Đổi mẫu Tự quay (250k | -25 Thể lực)"
 
 [node name="RefreshProBtn" type="Button" parent="WindowPanel/MainVBox/Tabs/Quảng cáo/VBox/CreativeRow"]
 custom_minimum_size = Vector2(0, 28)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 9
-text = "Đổi mẫu Chuyên nghiệp (1,6tr | -10 TL)"
+text = "Đổi mẫu Chuyên nghiệp (1,6 triệu | -10 Thể lực)"
 
 [node name="Nhân sự" type="ScrollContainer" parent="WindowPanel/MainVBox/Tabs"]
 visible = false
@@ -480,7 +480,7 @@ custom_minimum_size = Vector2(0, 26)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 9
-text = "Bán tháo 10 SP cắt lỗ (~50%)"
+text = "Bán tháo 10 sản phẩm cắt lỗ (~50%)"
 
 [node name="LiquidateAllBtn" type="Button" parent="WindowPanel/MainVBox/Tabs/Tài chính & Vay/VBox/LiquidateRow"]
 custom_minimum_size = Vector2(0, 26)

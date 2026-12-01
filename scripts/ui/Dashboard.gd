@@ -166,7 +166,7 @@ func refresh_ui() -> void:
 	if header_cash_label == null:
 		return
 
-	header_cash_label.text = "%s | TL %d%%" % [
+	header_cash_label.text = "%s | Thể lực %d%%" % [
 		EconomyEngine.format_vnd(EconomyEngine.cash, true), int(roundf(EconomyEngine.player_energy))
 	]
 	header_cash_label.add_theme_color_override(
@@ -205,7 +205,7 @@ func _refresh_tab_business() -> void:
 		comp_warn = " [ĐỐI THỦ PHÁ GIÁ: %s!]" % EconomyEngine.format_vnd(EconomyEngine.competitor_price, true)
 
 	var price_word: String = "Giá bán" if uses_inv else "Giá hợp đồng"
-	price_info_label.text = "%s: %s  |  TB Thị trường: %s  |  Lãi gộp: %s%s" % [
+	price_info_label.text = "%s: %s  |  Trung bình thị trường: %s  |  Lãi gộp: %s%s" % [
 		price_word,
 		EconomyEngine.format_vnd(EconomyEngine.selling_price, true),
 		EconomyEngine.format_vnd(EconomyEngine.market_reference_price, true),
@@ -214,7 +214,7 @@ func _refresh_tab_business() -> void:
 	]
 
 	if uses_inv:
-		stock_info_label.text = "Tồn kho: %d/%d SP  |  Giá vốn BQ: %s  |  Chất lượng SP: %.0f/100 (Cải tiến Cấp %d/5)" % [
+		stock_info_label.text = "Tồn kho: %d/%d sản phẩm  |  Giá vốn bình quân: %s  |  Chất lượng sản phẩm: %.0f/100 (Cải tiến Cấp %d/5)" % [
 			EconomyEngine.inventory_units,
 			EconomyEngine.storage_capacity,
 			EconomyEngine.format_vnd(EconomyEngine.inventory_avg_cost, true),
@@ -247,14 +247,14 @@ func _refresh_tab_business() -> void:
 		buy_confirm_btn.text = "Không cần nhập kho (Dịch vụ)"
 		buy_confirm_btn.disabled = true
 	else:
-		buy_confirm_btn.text = "Nhập %d SP (%s)" % [_selected_buy_qty, EconomyEngine.format_vnd(order_cost, true)]
+		buy_confirm_btn.text = "Nhập %d sản phẩm (%s)" % [_selected_buy_qty, EconomyEngine.format_vnd(order_cost, true)]
 		buy_confirm_btn.disabled = (
 			EconomyEngine.cash < order_cost
 			or EconomyEngine.inventory_units + _selected_buy_qty > EconomyEngine.storage_capacity
 		)
 
 	if EconomyEngine.quality_rd_level >= 5:
-		upgrade_quality_btn.text = "Chất lượng SP: Tối đa (5/5)"
+		upgrade_quality_btn.text = "Chất lượng sản phẩm: Tối đa (5/5)"
 		upgrade_quality_btn.disabled = true
 	else:
 		var q_cost: float = EconomyEngine.get_quality_upgrade_cost()
@@ -343,8 +343,8 @@ func _refresh_tab_marketing() -> void:
 	ad_budget_slider.value = cur_ch_budget
 	_updating_sliders = false
 
-	ch_social_btn.text = "MXH (%s)" % EconomyEngine.format_vnd(EconomyEngine.get_channel_ad_budget("social_feed"), true)
-	ch_video_btn.text = "Video (%s)" % EconomyEngine.format_vnd(EconomyEngine.get_channel_ad_budget("short_video"), true)
+	ch_social_btn.text = "Mạng xã hội (%s)" % EconomyEngine.format_vnd(EconomyEngine.get_channel_ad_budget("social_feed"), true)
+	ch_video_btn.text = "Video ngắn (%s)" % EconomyEngine.format_vnd(EconomyEngine.get_channel_ad_budget("short_video"), true)
 	ch_search_btn.text = "Tìm kiếm (%s)" % EconomyEngine.format_vnd(EconomyEngine.get_channel_ad_budget("search_ads"), true)
 
 	_highlight_selected(ch_social_btn, cur_ch == "social_feed")
@@ -372,7 +372,7 @@ func _refresh_tab_marketing() -> void:
 	]
 
 	var fatigue: Dictionary = EconomyEngine.get_ad_fatigue_status()
-	fatigue_status_label.text = "Mẫu hiện tại: %s (CL: %.0f/100) — Đã chạy %d/%.1f ngày -> %s" % [
+	fatigue_status_label.text = "Mẫu hiện tại: %s (Chất lượng: %.0f/100) — Đã chạy %d/%.1f ngày -> %s" % [
 		EconomyEngine.creative_name,
 		EconomyEngine.creative_quality,
 		int(fatigue["age_days"]),
@@ -390,7 +390,7 @@ func _refresh_tab_marketing() -> void:
 	var hr_mkt: Dictionary = HRManager.get_marketing_performance()
 	if bool(hr_mkt["has_marketing_staff"]):
 		var waste_pct: float = float(hr_mkt["ad_waste_ratio"]) * 100.0
-		mkt_staff_label.text = "Đội Tiếp thị (%d NV): Hệ số bấm x%.2f | Kháng bão hòa x%.2f | Lãng phí ngân sách: %.0f%%" % [
+		mkt_staff_label.text = "Đội Tiếp thị (%d nhân viên): Hệ số bấm x%.2f | Kháng bão hòa x%.2f | Lãng phí ngân sách: %.0f%%" % [
 			int(hr_mkt["staff_count"]),
 			float(hr_mkt["ctr_multiplier"]),
 			float(hr_mkt["fatigue_resistance"]),
@@ -404,9 +404,9 @@ func _refresh_tab_marketing() -> void:
 		mkt_staff_label.add_theme_color_override("font_color", Color("#cbd5e1"))
 
 	var pro_cost: float = 1000000.0 if bool(hr_mkt["has_marketing_staff"]) else 1600000.0
-	refresh_diy_btn.text = "Đổi mẫu Tự quay (250k | -25 TL)"
+	refresh_diy_btn.text = "Đổi mẫu Tự quay (250k | -25 Thể lực)"
 	refresh_diy_btn.disabled = (EconomyEngine.cash < 250000.0 or EconomyEngine.player_energy < 25.0)
-	refresh_pro_btn.text = "Đổi mẫu Chuyên nghiệp (%s | -10 TL)" % EconomyEngine.format_vnd(pro_cost, true)
+	refresh_pro_btn.text = "Đổi mẫu Chuyên nghiệp (%s | -10 Thể lực)" % EconomyEngine.format_vnd(pro_cost, true)
 	refresh_pro_btn.disabled = (EconomyEngine.cash < pro_cost or EconomyEngine.player_energy < 10.0)
 
 
@@ -614,7 +614,7 @@ func _refresh_tab_finance() -> void:
 
 	burn_rate_label.text = (
 		"CHI PHÍ CỐ ĐỊNH MỖI NGÀY: %s/ngày\n"
-		+ "• Thuê mặt bằng: %s  |  Điện nước: %s  |  Lương NV: %s  |  Lãi vay: %s"
+		+ "• Thuê mặt bằng: %s  |  Điện nước: %s  |  Lương nhân viên: %s  |  Lãi vay: %s"
 	) % [
 		EconomyEngine.format_vnd(burn_rate),
 		EconomyEngine.format_vnd(EconomyEngine.get_effective_daily_rent(), true),

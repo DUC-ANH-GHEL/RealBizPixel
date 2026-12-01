@@ -169,7 +169,7 @@ text = "LỜI / LỖ THỰC TẾ: +625.000đ"
 layout_mode = 2
 theme_override_colors/font_color = Color(0.8, 0.86, 0.94, 1)
 theme_override_font_sizes/font_size = 8
-text = "Tiền mặt: 13,1tr | Kho: 10 SP (3tr) | Uy tín: 50"
+text = "Tiền mặt: 13,1 triệu | Kho: 10 sản phẩm (3 triệu) | Uy tín: 50"
 autowrap_mode = 3
 
 [node name="AnalysisPanel" type="PanelContainer" parent="ReportPanel/MainVBox"]

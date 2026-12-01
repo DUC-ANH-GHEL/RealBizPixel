@@ -57,33 +57,37 @@ const VEHICLES: Dictionary = {
 		"name": "Đi bộ",
 		"price": 0.0,
 		"speed": 62.0,
+		"speed_kmh": 5,
 		"energy_mult": 1.0,
 		"pay_mult": 1.0,
-		"desc": "Miễn phí, di chuyển chậm (62 px/s) — chỉ tiện chạy đơn gần.",
+		"desc": "Miễn phí, di chuyển chậm (5 km/h) — chỉ tiện chạy đơn gần.",
 	},
 	"bicycle": {
 		"name": "Xe Đạp Thành Phố",
 		"price": 1500000.0,
 		"speed": 108.0,
+		"speed_kmh": 18,
 		"energy_mult": 0.75,
 		"pay_mult": 1.25,
-		"desc": "Nhanh gần gấp đôi đi bộ, giảm 25% thể lực giao hàng & tăng 25% thưởng đơn.",
+		"desc": "Nhanh hơn nhiều so với đi bộ (18 km/h), giảm 25% thể lực giao hàng và tăng 25% thưởng đơn.",
 	},
 	"motorbike": {
 		"name": "Xe Máy Tay Ga",
 		"price": 18000000.0,
 		"speed": 168.0,
+		"speed_kmh": 45,
 		"energy_mult": 0.50,
 		"pay_mult": 1.65,
-		"desc": "Phóng nhanh khắp phố, giảm 50% thể lực & mở khóa đơn giao xa trả cao hơn.",
+		"desc": "Phóng nhanh khắp phố (45 km/h), giảm 50% thể lực và mở khóa đơn giao xa trả cao hơn.",
 	},
 	"car": {
 		"name": "Ô Tô 4 Chỗ",
 		"price": 120000000.0,
 		"speed": 225.0,
+		"speed_kmh": 65,
 		"energy_mult": 0.20,
 		"pay_mult": 2.40,
-		"desc": "Tốc độ tối đa, gần như không tốn thể lực & nhận đơn giao sỉ thu nhập cao!",
+		"desc": "Tốc độ tối đa (65 km/h), gần như không tốn thể lực và nhận đơn giao sỉ thu nhập cao!",
 	},
 }
 
@@ -93,21 +97,21 @@ const ORIGINS: Dictionary = {
 		"cash": 4500000.0,
 		"stock": 5,
 		"reputation": 40.0,
-		"desc": "Vốn ít (4,5 triệu, 5 SP), nên mở điện thoại đi giao hàng tích vốn trước rồi mới đốt quảng cáo.",
+		"desc": "Vốn ít (4,5 triệu, 5 sản phẩm), nên mở điện thoại đi giao hàng tích vốn trước rồi mới đốt quảng cáo.",
 	},
 	"office_worker": {
 		"title": "Nhân viên văn phòng khởi nghiệp",
 		"cash": 9000000.0,
 		"stock": 10,
 		"reputation": 52.0,
-		"desc": "Vốn khá (9 triệu, 10 SP), có sẵn mối quan hệ và uy tín khởi đầu 52.",
+		"desc": "Vốn khá (9 triệu, 10 sản phẩm), có sẵn mối quan hệ và uy tín khởi đầu 52.",
 	},
 	"merchant": {
 		"title": "Con nhà buôn bán nhỏ",
 		"cash": 12500000.0,
 		"stock": 15,
 		"reputation": 50.0,
-		"desc": "Vốn tốt (12,5 triệu, 15 SP sẵn kho), có thể kinh doanh ngay nhưng cẩn thận cháy quảng cáo!",
+		"desc": "Vốn tốt (12,5 triệu, 15 sản phẩm sẵn kho), có thể kinh doanh ngay nhưng cẩn thận cháy quảng cáo!",
 	},
 }
 
@@ -266,6 +270,8 @@ func _advance_clock_minutes(minutes_to_add: int) -> void:
 		current_hour = (current_hour + 1) % 24
 
 	var new_ten_min_bucket: int = int(floorf(float(current_minute) / 10.0))
+	# Tiêu hao nhẹ thể lực theo thời gian thực tế trong ngày (~1,5% mỗi giờ trôi qua)
+	EconomyEngine.drain_energy(float(minutes_to_add) * 0.025)
 	if elapsed_before + minutes_to_add >= 24 * 60:
 		current_hour = START_HOUR
 		current_minute = 0
