@@ -28,8 +28,12 @@ var _toast_style: StyleBoxFlat = null
 @onready var toast_panel: PanelContainer = $Root/ToastPanel
 @onready var toast_label: Label = $Root/ToastPanel/ToastLabel
 
-@onready var interact_button: Button = $Root/BottomRightBar/InteractButton
-@onready var phone_button: Button = $Root/BottomRightBar/PhoneButton
+@onready var interact_slot: VBoxContainer = $Root/BottomRightBar/InteractSlot
+@onready var interact_button: Button = $Root/BottomRightBar/InteractSlot/InteractButton
+@onready var interact_caption: Label = $Root/BottomRightBar/InteractSlot/InteractCaption
+@onready var phone_button: Button = $Root/BottomRightBar/PhoneSlot/PhoneButton
+
+var _interact_pulse_tween: Tween = null
 
 
 func _ready() -> void:
@@ -43,7 +47,7 @@ func _ready() -> void:
 
 	_connect_event_bus()
 	toast_panel.visible = false
-	interact_button.visible = false
+	interact_slot.visible = false
 	refresh_stats()
 	refresh_mission_card()
 
@@ -132,9 +136,71 @@ func refresh_mission_card() -> void:
 
 
 func _on_interactable_changed(prompt_text: String, active: bool) -> void:
-	interact_button.visible = active and not prompt_text.is_empty()
-	if interact_button.visible:
-		interact_button.text = "%s [E]" % prompt_text
+	var should_show: bool = active and not prompt_text.is_empty()
+	var was_visible: bool = interact_slot.visible
+	interact_slot.visible = should_show
+	if not should_show:
+		if _interact_pulse_tween != null and _interact_pulse_tween.is_valid():
+			_interact_pulse_tween.kill()
+		interact_button.scale = Vector2.ONE
+		return
+
+	var icon_key: String = _resolve_interact_icon(prompt_text)
+	interact_button.icon = PlaceholderArt.get_hud_icon_texture(icon_key)
+	interact_button.text = ""
+	interact_button.tooltip_text = prompt_text
+	interact_caption.text = _shorten_interact_caption(prompt_text)
+
+	if not was_visible:
+		if _interact_pulse_tween != null and _interact_pulse_tween.is_valid():
+			_interact_pulse_tween.kill()
+		interact_button.pivot_offset = Vector2(27.0, 27.0)
+		interact_button.scale = Vector2(0.72, 0.72)
+		_interact_pulse_tween = create_tween()
+		_interact_pulse_tween.tween_property(interact_button, "scale", Vector2(1.06, 1.06), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_interact_pulse_tween.tween_property(interact_button, "scale", Vector2.ONE, 0.10)
+
+
+func _resolve_interact_icon(prompt_text: String) -> String:
+	var low: String = prompt_text.to_lower()
+	if low.contains("ngủ"):
+		return "sleep"
+	if low.contains("điều hành") or low.contains("máy tính"):
+		return "desk"
+	if low.contains("lấy hàng"):
+		return "pickup"
+	if low.contains("giao hàng"):
+		return "dropoff"
+	if low.contains("cô ba") or low.contains("quán"):
+		return "food"
+	if low.contains("chợ") or low.contains("nhập hàng"):
+		return "market"
+	if low.contains("chung cư"):
+		return "apartment"
+	if low.contains("cửa hàng"):
+		return "shop"
+	return "hand"
+
+
+func _shorten_interact_caption(prompt_text: String) -> String:
+	var low: String = prompt_text.to_lower()
+	if low.contains("ngủ"):
+		return "Đi ngủ"
+	if low.contains("điều hành"):
+		return "Điều hành"
+	if low.contains("lấy hàng"):
+		return "Lấy hàng"
+	if low.contains("giao hàng"):
+		return "Giao hàng"
+	if low.contains("cô ba"):
+		return "Quán Cô Ba"
+	if low.contains("chợ") or low.contains("nhập hàng"):
+		return "Nhập hàng"
+	if low.contains("chung cư"):
+		return "Chung cư"
+	if low.contains("cửa hàng"):
+		return "Cửa hàng"
+	return prompt_text.left(12)
 
 
 # ==============================================================================
@@ -231,9 +297,21 @@ func _apply_styles() -> void:
 	_toast_style = _make_box(Color("#132238ee"), Color("#38bdf8"), 2, 4, 8, 5)
 	toast_panel.add_theme_stylebox_override("panel", _toast_style)
 
-	_style_button(interact_button, Color("#15803d"), Color("#16a34a"), Color("#166534"), Color("#86efac"))
-	_style_button(phone_button, Color("#1d4ed8"), Color("#2563eb"), Color("#1e40af"), Color("#93c5fd"))
+	_style_icon_medallion(interact_button, Color("#3b2514e8"), Color("#52331cf0"), Color("#29190df5"), Color("#fbbf24"))
+	_style_icon_medallion(phone_button, Color("#17253fe8"), Color("#1e355cf0"), Color("#0f1a2ef5"), Color("#7dd3fc"))
+	phone_button.icon = PlaceholderArt.get_hud_icon_texture("phone")
+	phone_button.text = ""
+	phone_button.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	interact_button.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_style_button(skip_tutorial_btn, Color("#334155"), Color("#475569"), Color("#1e293b"), Color("#64748b"))
+
+
+func _style_icon_medallion(btn: Button, normal_col: Color, hover_col: Color, press_col: Color, border_col: Color) -> void:
+	btn.add_theme_stylebox_override("normal", _make_box(normal_col, border_col, 2, 27, 9, 9))
+	btn.add_theme_stylebox_override("hover", _make_box(hover_col, border_col.lightened(0.15), 2, 27, 9, 9))
+	btn.add_theme_stylebox_override("pressed", _make_box(press_col, border_col, 2, 27, 10, 10))
+	btn.add_theme_stylebox_override("focus", _make_box(normal_col, border_col, 2, 27, 9, 9))
+	btn.add_theme_stylebox_override("disabled", _make_box(Color("#1f2937aa"), Color("#475569"), 2, 27, 9, 9))
 
 
 func _make_box(bg: Color, border: Color, border_w: int, radius: int, pad_x: int, pad_y: int) -> StyleBoxFlat:

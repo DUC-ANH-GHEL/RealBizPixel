@@ -1315,7 +1315,7 @@ func _refresh_active_zone_prompt() -> void:
 		var lbl: Label = _zone_prompts[zid] as Label
 		if zid == _active_zone_id:
 			var act_text: String = _get_zone_action_label(zid)
-			lbl.text = "[E] %s" % act_text
+			lbl.text = act_text
 			lbl.visible = not act_text.is_empty()
 		else:
 			lbl.visible = false

@@ -1656,3 +1656,151 @@ func _get_fallback_texture() -> ImageTexture:
 			var is_a: bool = (((x >> 2) + (y >> 2)) % 2) == 0
 			img.set_pixel(x, y, Color("#ff00ff") if is_a else Color("#222222"))
 	return _finalize_texture(cache_key, img)
+
+
+## 32x32 crisp pixel-art HUD action icons (phone, desk, sleep, pickup, dropoff, food, market, shop, apartment).
+func get_hud_icon_texture(icon_id: String) -> ImageTexture:
+	var key: String = icon_id.to_lower()
+	var cache_key: String = "hud_icon_%s" % key
+	if _texture_cache.has(cache_key):
+		return _texture_cache[cache_key] as ImageTexture
+
+	var img: Image = Image.create_empty(32, 32, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.0, 0.0, 0.0, 0.0))
+	var out: Color = Color("#1b1512")
+
+	match key:
+		"phone":
+			# Smartphone sắc nét có màn hình sáng xanh + icon ứng dụng + chấm thông báo
+			_fill_rect(img, 8, 3, 16, 26, out)
+			_fill_rect(img, 9, 4, 14, 24, Color("#334155"))
+			_fill_rect(img, 10, 5, 12, 22, Color("#475569"))
+			_fill_rect(img, 10, 6, 12, 18, Color("#0ea5e9"))
+			_fill_rect(img, 11, 7, 10, 16, Color("#38bdf8"))
+			_fill_rect(img, 11, 7, 4, 12, Color("#7dd3fc")) # Phản chiếu kính
+			# Các icon app nhỏ trên màn hình
+			_fill_rect(img, 12, 9, 3, 3, Color("#facc15"))
+			_fill_rect(img, 17, 9, 3, 3, Color("#4ade80"))
+			_fill_rect(img, 12, 14, 3, 3, Color("#fb7185"))
+			_fill_rect(img, 17, 14, 3, 3, Color("#fef08a"))
+			# Nút home & loa thoại
+			_fill_rect(img, 14, 4, 4, 1, Color("#94a3b8"))
+			_fill_rect(img, 14, 25, 4, 2, Color("#e2e8f0"))
+			# Chấm thông báo đỏ góc trên phải
+			_fill_rect(img, 21, 3, 5, 5, out)
+			_fill_rect(img, 22, 4, 3, 3, Color("#ef4444"))
+
+		"desk":
+			# Máy tính điều hành doanh nghiệp với biểu đồ tăng trưởng màu xanh
+			_fill_rect(img, 4, 5, 24, 17, out)
+			_fill_rect(img, 5, 6, 22, 15, Color("#334155"))
+			_fill_rect(img, 6, 7, 20, 12, Color("#0f172a"))
+			# Biểu đồ cột tăng trưởng trên màn hình
+			_fill_rect(img, 8, 14, 3, 4, Color("#38bdf8"))
+			_fill_rect(img, 13, 11, 3, 7, Color("#4ade80"))
+			_fill_rect(img, 18, 9, 3, 9, Color("#facc15"))
+			# Chân đế màn hình & bàn phím
+			_fill_rect(img, 13, 22, 6, 3, out)
+			_fill_rect(img, 14, 22, 4, 3, Color("#64748b"))
+			_fill_rect(img, 9, 25, 14, 3, out)
+			_fill_rect(img, 10, 26, 12, 1, Color("#94a3b8"))
+
+		"sleep":
+			# Mặt trăng lưỡi liềm vàng ấm + chữ Zzz (Đi ngủ hết ngày)
+			_fill_rect(img, 7, 6, 12, 20, out)
+			_fill_rect(img, 6, 9, 14, 14, out)
+			_fill_rect(img, 8, 7, 10, 18, Color("#f59e0b"))
+			_fill_rect(img, 7, 10, 12, 12, Color("#facc15"))
+			_fill_rect(img, 9, 8, 6, 16, Color("#fef08a"))
+			# Khoét lòng trăng khuyết
+			_fill_rect(img, 13, 8, 8, 15, Color(0.0, 0.0, 0.0, 0.0))
+			_fill_rect(img, 12, 10, 6, 11, Color(0.0, 0.0, 0.0, 0.0))
+			# Ngôi sao & Zzz lấp lánh
+			_fill_rect(img, 20, 7, 6, 2, Color("#fef08a"))
+			_fill_rect(img, 23, 9, 2, 2, Color("#fef08a"))
+			_fill_rect(img, 20, 11, 6, 2, Color("#fef08a"))
+			_fill_rect(img, 22, 17, 4, 2, Color("#bae6fd"))
+			_fill_rect(img, 23, 19, 2, 2, Color("#bae6fd"))
+			_fill_rect(img, 22, 21, 4, 2, Color("#bae6fd"))
+
+		"pickup":
+			# Thùng hàng giao đồ màu cam nổi bật có băng keo & mũi tên lấy hàng
+			_fill_rect(img, 5, 8, 22, 19, out)
+			_fill_rect(img, 6, 9, 20, 17, Color("#ea580c"))
+			_fill_rect(img, 6, 9, 20, 5, Color("#fb923c"))
+			_fill_rect(img, 14, 9, 4, 17, Color("#fed7aa"))
+			_fill_rect(img, 6, 14, 20, 2, Color("#9a3412"))
+			# Mũi tên xanh lá đi lên ở góc
+			_fill_rect(img, 19, 3, 9, 9, out)
+			_fill_rect(img, 20, 4, 7, 7, Color("#22c55e"))
+			_fill_rect(img, 23, 5, 1, 5, Color("#ffffff"))
+			_fill_rect(img, 22, 6, 3, 1, Color("#ffffff"))
+
+		"dropoff":
+			# Thùng hàng + đồng tiền vàng VNĐ (Giao hàng nhận tiền)
+			_fill_rect(img, 4, 11, 18, 16, out)
+			_fill_rect(img, 5, 12, 16, 14, Color("#d97706"))
+			_fill_rect(img, 5, 12, 16, 4, Color("#fbbf24"))
+			_fill_rect(img, 11, 12, 4, 14, Color("#fef3c7"))
+			# Đồng tiền vàng nổi bật góc phải
+			_fill_rect(img, 16, 4, 12, 12, out)
+			_fill_rect(img, 17, 5, 10, 10, Color("#f59e0b"))
+			_fill_rect(img, 18, 6, 8, 8, Color("#fde047"))
+			_fill_rect(img, 21, 7, 2, 6, Color("#92400e"))
+			_fill_rect(img, 20, 8, 4, 1, Color("#92400e"))
+
+		"food":
+			# Tô phở nóng bốc khói (Quán Ăn Cô Ba)
+			_fill_rect(img, 5, 14, 22, 10, out)
+			_fill_rect(img, 7, 22, 18, 4, out)
+			_fill_rect(img, 6, 15, 20, 8, Color("#dc2626"))
+			_fill_rect(img, 8, 22, 16, 3, Color("#991b1b"))
+			_fill_rect(img, 7, 13, 18, 4, Color("#fef3c7")) # Nước phở & bánh phở
+			_fill_rect(img, 10, 14, 4, 2, Color("#22c55e")) # Hành lá
+			_fill_rect(img, 16, 14, 5, 2, Color("#92400e")) # Thịt bò
+			# Khói trắng bay lên
+			_fill_rect(img, 10, 7, 2, 5, Color("#f8fafc"))
+			_fill_rect(img, 15, 5, 2, 6, Color("#f8fafc"))
+			_fill_rect(img, 20, 7, 2, 5, Color("#f8fafc"))
+
+		"market":
+			# Sạp thùng gỗ đầy rau quả tươi (Chợ Đầu Mối)
+			_fill_rect(img, 5, 13, 22, 14, out)
+			_fill_rect(img, 6, 14, 20, 12, Color("#b45309"))
+			_fill_rect(img, 6, 18, 20, 2, Color("#78350f"))
+			_fill_rect(img, 6, 22, 20, 2, Color("#78350f"))
+			# Hoa quả đầy ắp bên trên
+			_fill_rect(img, 7, 8, 6, 6, Color("#ef4444"))
+			_fill_rect(img, 13, 7, 6, 7, Color("#22c55e"))
+			_fill_rect(img, 19, 8, 6, 6, Color("#facc15"))
+			_fill_rect(img, 9, 9, 2, 2, Color("#fecaca"))
+			_fill_rect(img, 15, 8, 2, 2, Color("#bbf7d0"))
+
+		"shop":
+			# Cửa hàng mái hiên sọc xinh xắn
+			_fill_rect(img, 5, 6, 22, 21, out)
+			_fill_rect(img, 6, 13, 20, 13, Color("#f5ebd4"))
+			# Mái hiên sọc đỏ-trắng
+			for sx: int in range(6, 26, 4):
+				var col_s: Color = Color("#dc2626") if (((sx - 6) / 4) % 2 == 0) else Color("#fffbeb")
+				_fill_rect(img, sx, 7, 4, 6, col_s)
+			_fill_rect(img, 8, 16, 7, 7, Color("#38bdf8")) # Cửa sổ trưng bày
+			_fill_rect(img, 17, 16, 7, 10, Color("#92400e")) # Cửa ra vào
+
+		"apartment":
+			# Tòa chung cư ấm áp nhiều ô cửa sáng
+			_fill_rect(img, 7, 4, 18, 24, out)
+			_fill_rect(img, 8, 5, 16, 22, Color("#64748b"))
+			_fill_rect(img, 8, 5, 16, 3, Color("#94a3b8"))
+			for wy: int in [10, 15, 20]:
+				_fill_rect(img, 10, wy, 4, 3, Color("#fde047"))
+				_fill_rect(img, 18, wy, 4, 3, Color("#fde047"))
+			_fill_rect(img, 14, 22, 4, 5, Color("#38bdf8"))
+
+		_:
+			# Bàn tay chạm tương tác thân thiện
+			_fill_rect(img, 9, 6, 14, 20, out)
+			_fill_rect(img, 10, 7, 12, 18, Color("#fde68a"))
+			_fill_rect(img, 13, 10, 6, 6, Color("#f59e0b"))
+
+	return _finalize_texture(cache_key, img)
