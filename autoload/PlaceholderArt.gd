@@ -1892,3 +1892,103 @@ func get_hud_icon_texture(icon_id: String) -> ImageTexture:
 			_fill_rect(img, 13, 10, 6, 6, Color("#f59e0b"))
 
 	return _finalize_texture(cache_key, img)
+
+
+## Thùng hàng tồn kho hiển thị ngay trong Phòng Trọ (18x18 pixel art: đế thùng carton/gỗ + hình sản phẩm đặc trưng bên trên).
+func get_product_sprite_texture(pid: String) -> ImageTexture:
+	var cache_key: String = "sku_crate_%s" % pid
+	if _texture_cache.has(cache_key):
+		return _texture_cache[cache_key] as ImageTexture
+
+	var img: Image = Image.create(18, 18, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var out: Color = Color("#1e1b24")
+
+	# Đế thùng hàng carton/gỗ phía dưới (y: 10..17)
+	_fill_rect(img, 1, 10, 16, 8, out)
+	_fill_rect(img, 2, 11, 14, 6, Color("#b9834b"))
+	_fill_rect(img, 2, 11, 14, 2, Color("#d4a36a"))
+	_fill_rect(img, 8, 11, 2, 6, Color("#e8cfa6")) # Băng keo dán thùng
+
+	# Hình sản phẩm đặc trưng đặt nổi bật trên thùng (y: 1..11)
+	match pid:
+		"ao_phong":
+			# Áo phông xanh da trời
+			_fill_rect(img, 4, 2, 10, 9, out)
+			_fill_rect(img, 5, 3, 8, 7, Color("#38bdf8"))
+			_fill_rect(img, 2, 3, 3, 4, Color("#38bdf8"))
+			_fill_rect(img, 13, 3, 3, 4, Color("#38bdf8"))
+			_fill_rect(img, 7, 3, 4, 2, Color("#e0f2fe"))
+		"ao_khoac_phao":
+			# Áo khoác phao đỏ sọc ngang
+			_fill_rect(img, 4, 2, 10, 9, out)
+			_fill_rect(img, 5, 3, 8, 7, Color("#ef4444"))
+			_fill_rect(img, 5, 5, 8, 1, Color("#b91c1c"))
+			_fill_rect(img, 5, 8, 8, 1, Color("#b91c1c"))
+			_fill_rect(img, 8, 3, 2, 7, Color("#fca5a5"))
+		"giay_boot":
+			# Đôi giày Boot nâu viền lông trắng
+			_fill_rect(img, 4, 2, 10, 9, out)
+			_fill_rect(img, 5, 3, 5, 2, Color("#f8fafc"))
+			_fill_rect(img, 5, 5, 5, 5, Color("#92400e"))
+			_fill_rect(img, 5, 8, 8, 2, Color("#78350f"))
+		"ao_dai_tet":
+			# Áo dài đỏ vàng Tết
+			_fill_rect(img, 5, 1, 8, 10, out)
+			_fill_rect(img, 6, 2, 6, 8, Color("#dc2626"))
+			_fill_rect(img, 8, 4, 2, 2, Color("#facc15"))
+			_fill_rect(img, 7, 7, 4, 2, Color("#fde047"))
+		"tai_nghe":
+			# Tai nghe chụp tai xanh đen
+			_fill_rect(img, 4, 2, 10, 2, Color("#334155"))
+			_fill_rect(img, 3, 4, 3, 6, Color("#0ea5e9"))
+			_fill_rect(img, 12, 4, 3, 6, Color("#0ea5e9"))
+			_fill_rect(img, 4, 5, 1, 4, Color("#e0f2fe"))
+			_fill_rect(img, 13, 5, 1, 4, Color("#e0f2fe"))
+		"quat_mini":
+			# Quạt cầm tay xanh bạc hà
+			_fill_rect(img, 5, 1, 8, 7, out)
+			_fill_rect(img, 6, 2, 6, 5, Color("#34d399"))
+			_fill_rect(img, 8, 4, 2, 2, Color("#ecfdf5"))
+			_fill_rect(img, 8, 8, 2, 3, Color("#10b981"))
+		"den_hoc":
+			# Đèn bàn học chống cận vàng trắng
+			_fill_rect(img, 5, 2, 8, 4, Color("#facc15"))
+			_fill_rect(img, 6, 3, 6, 2, Color("#fef9c3"))
+			_fill_rect(img, 10, 6, 2, 5, Color("#94a3b8"))
+			_fill_rect(img, 6, 9, 6, 2, Color("#475569"))
+		"cay_thong_noel":
+			# Cây thông Noel mini + ngôi sao vàng
+			_fill_rect(img, 8, 1, 2, 2, Color("#fde047"))
+			_fill_rect(img, 6, 3, 6, 3, Color("#16a34a"))
+			_fill_rect(img, 4, 6, 10, 4, Color("#15803d"))
+			_fill_rect(img, 7, 5, 1, 1, Color("#ef4444"))
+			_fill_rect(img, 10, 7, 1, 1, Color("#38bdf8"))
+			_fill_rect(img, 6, 8, 1, 1, Color("#facc15"))
+		"long_den_trung_thu":
+			# Lồng đèn Trung Thu đỏ vàng phát sáng
+			_fill_rect(img, 5, 2, 8, 8, out)
+			_fill_rect(img, 6, 3, 6, 6, Color("#ef4444"))
+			_fill_rect(img, 7, 4, 4, 4, Color("#facc15"))
+			_fill_rect(img, 8, 1, 2, 1, Color("#f59e0b"))
+		"gio_qua_tet":
+			# Giỏ quà Tết nơ đỏ sang trọng
+			_fill_rect(img, 4, 3, 10, 8, out)
+			_fill_rect(img, 5, 4, 8, 6, Color("#f59e0b"))
+			_fill_rect(img, 8, 4, 2, 6, Color("#dc2626"))
+			_fill_rect(img, 6, 2, 6, 2, Color("#ef4444"))
+		"kem_chong_nang":
+			# Tuýp kem chống nắng vàng trắng
+			_fill_rect(img, 6, 2, 6, 9, out)
+			_fill_rect(img, 7, 3, 4, 6, Color("#fde047"))
+			_fill_rect(img, 7, 9, 4, 1, Color("#f8fafc"))
+		"may_suoi_mini":
+			# Máy sưởi mini tỏa nhiệt cam ấm
+			_fill_rect(img, 4, 3, 10, 8, out)
+			_fill_rect(img, 5, 4, 8, 6, Color("#e2e8f0"))
+			_fill_rect(img, 6, 5, 6, 4, Color("#f97316"))
+			_fill_rect(img, 7, 6, 4, 2, Color("#fde047"))
+		_:
+			_fill_rect(img, 5, 3, 8, 7, Color("#38bdf8"))
+
+	return _finalize_texture(cache_key, img)

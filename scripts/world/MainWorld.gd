@@ -94,6 +94,7 @@ var _overlapping_zones: Array[String] = []
 var _zone_prompts: Dictionary = {}
 var _employee_nodes: Dictionary = {}
 var _stock_box_sprites: Array[Sprite2D] = []
+var _room_goods_nodes: Array[Node2D] = []
 var _tap_marker_pos: Vector2 = Vector2.ZERO
 var _tap_marker_active: bool = false
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -597,11 +598,8 @@ func _setup_furniture_and_zones() -> void:
 	pond_hi.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(pond_hi)
 
-	# Các thùng hàng tồn kho đặt ngay trong Phòng Trọ & Cửa Hàng
+	# Các thùng hàng tồn kho phụ tại Cửa Hàng / Văn Phòng (còn trong Phòng Trọ sẽ hiển thị từng mặt hàng thực tế!)
 	var box_positions: Array[Vector2] = [
-		Vector2(140.0, 240.0),
-		Vector2(158.0, 244.0),
-		Vector2(294.0, 238.0),
 		Vector2(752.0, 248.0),
 		Vector2(772.0, 254.0),
 	]
@@ -1916,14 +1914,69 @@ func _sync_employees_to_desks() -> void:
 
 
 func _sync_stock_visuals() -> void:
+	# Xóa các kiện hàng cũ trong Phòng Trọ để vẽ lại đúng số lượng & loại hàng hiện có trong kho
+	for n: Node2D in _room_goods_nodes:
+		if is_instance_valid(n):
+			n.queue_free()
+	_room_goods_nodes.clear()
+
 	if not EconomyEngine.is_inventory_used():
 		for box: Sprite2D in _stock_box_sprites:
 			box.visible = false
 		return
+
 	var units: int = EconomyEngine.inventory_units
-	var visible_boxes: int = mini(_stock_box_sprites.size(), int(ceilf(float(units) / 8.0)))
+	var visible_boxes: int = mini(_stock_box_sprites.size(), int(ceilf(float(units) / 10.0)))
 	for i: int in range(_stock_box_sprites.size()):
 		_stock_box_sprites[i].visible = (i < visible_boxes)
+
+	# Các vị trí đặt hàng hóa tồn kho gọn gàng trong Phòng Trọ (góc trái dưới & góc phải dưới, không chắn cửa ra vào)
+	var room_slots: Array[Vector2] = [
+		Vector2(130.0, 242.0),
+		Vector2(154.0, 242.0),
+		Vector2(178.0, 242.0),
+		Vector2(130.0, 262.0),
+		Vector2(154.0, 262.0),
+		Vector2(178.0, 262.0),
+		Vector2(268.0, 242.0),
+		Vector2(292.0, 242.0),
+		Vector2(316.0, 242.0),
+		Vector2(268.0, 262.0),
+		Vector2(292.0, 262.0),
+		Vector2(316.0, 262.0),
+	]
+
+	var slot_idx: int = 0
+	for pid: String in EconomyEngine.sku_inventory.keys():
+		if slot_idx >= room_slots.size():
+			break
+		var item: Dictionary = EconomyEngine.sku_inventory[pid] as Dictionary
+		var qty: int = int(item.get("qty", 0))
+		if qty <= 0:
+			continue
+
+		var holder: Node2D = Node2D.new()
+		holder.position = room_slots[slot_idx]
+		y_sort_entities.add_child(holder)
+		_room_goods_nodes.append(holder)
+
+		var spr: Sprite2D = Sprite2D.new()
+		spr.texture = PlaceholderArt.get_product_sprite_texture(pid)
+		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		holder.add_child(spr)
+
+		var qty_lbl: Label = Label.new()
+		qty_lbl.text = "x%d" % qty
+		qty_lbl.position = Vector2(-12.0, 4.0)
+		qty_lbl.custom_minimum_size = Vector2(24.0, 10.0)
+		qty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		qty_lbl.add_theme_font_size_override("font_size", 7)
+		qty_lbl.add_theme_color_override("font_color", Color("#fef08a"))
+		qty_lbl.add_theme_color_override("font_outline_color", Color("#0f172a"))
+		qty_lbl.add_theme_constant_override("outline_size", 2)
+		holder.add_child(qty_lbl)
+
+		slot_idx += 1
 
 
 # ==============================================================================
