@@ -281,6 +281,22 @@ func _advance_clock_minutes(minutes_to_add: int) -> void:
 	var arrived_shipments: Array[String] = EconomyEngine.process_pending_shipments(current_day * 1440 + current_hour * 60 + current_minute)
 	for msg: String in arrived_shipments:
 		EventBus.notification_pushed.emit(msg, "success")
+
+	# Thực thi các nhiệm vụ tự động của nhân viên (có đủ bàn laptop & đã được giao việc)
+	if HRManager.has_active_task("market_radar") and not EconomyEngine.is_market_research_active(current_day):
+		EconomyEngine.market_research_unlocked_day = current_day
+		EventBus.business_updated.emit()
+		EventBus.notification_pushed.emit("Nhân viên Nghiên cứu Thị trường đã mở khóa miễn phí Radar hôm nay!", "success")
+	if HRManager.has_active_task("auto_pickup") and not EconomyEngine.pending_pickups.is_empty():
+		var auto_pick: Dictionary = EconomyEngine.collect_pending_pickups()
+		if bool(auto_pick.get("ok", false)):
+			EventBus.notification_pushed.emit("Nhân viên Kho vừa tự ra Chợ Đầu Mối ôm hàng về: %s" % str(auto_pick.get("message", "")), "success")
+	if HRManager.has_active_task("create_content") and EconomyEngine.creative_age_days >= 3:
+		EconomyEngine.creative_age_days = 0
+		EconomyEngine.creative_quality = clampf(EconomyEngine.creative_quality + 12.0, 65.0, 96.0)
+		EconomyEngine.creative_name = "Mẫu QC Nhân viên thiết kế #%d" % current_day
+		EventBus.business_updated.emit()
+		EventBus.notification_pushed.emit("Nhân viên Tiếp thị vừa tự thiết kế mẫu quảng cáo mới miễn phí!", "success")
 	if elapsed_before + minutes_to_add >= 24 * 60:
 		current_hour = START_HOUR
 		current_minute = 0

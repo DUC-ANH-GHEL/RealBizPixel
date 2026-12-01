@@ -12,6 +12,52 @@ const WORKLOAD_CRUNCH: int = 2
 
 const AUDIT_COST: float = 1000000.0
 const RECRUIT_REFRESH_COST: float = 350000.0
+const BONUS_COST: float = 150000.0
+const TRAIN_COST: float = 800000.0
+
+## Danh mục nhiệm vụ có thể giao cho từng nhân viên
+const TASKS: Dictionary = {
+	"none": {
+		"name": "Chưa giao việc",
+		"pref_role": "",
+		"desc": "Đang ngồi rảnh rỗi, chưa đóng góp năng suất.",
+	},
+	"pack_orders": {
+		"name": "Đóng gói & Xử lý đơn",
+		"pref_role": ROLE_SALES_WAREHOUSE,
+		"desc": "Tăng công suất đóng gói và giảm tỷ lệ hoàn đơn.",
+	},
+	"auto_pickup": {
+		"name": "Chạy Chợ lấy hàng (0đ ship)",
+		"pref_role": ROLE_SALES_WAREHOUSE,
+		"desc": "Tự động đi Chợ Đầu Mối ôm hàng tự lấy về kho thay chủ.",
+	},
+	"optimize_ads": {
+		"name": "Tối ưu Quảng cáo 3 kênh",
+		"pref_role": ROLE_MARKETING,
+		"desc": "Tăng tỷ lệ bấm (CTR) và chống cháy ngân sách quảng cáo.",
+	},
+	"create_content": {
+		"name": "Làm mẫu Quảng cáo mới",
+		"pref_role": ROLE_MARKETING,
+		"desc": "Tự động đổi mẫu quảng cáo mới miễn phí khi bị bão hòa.",
+	},
+	"market_radar": {
+		"name": "Nghiên cứu Thị trường",
+		"pref_role": ROLE_MARKETING,
+		"desc": "Tự động mở khóa Radar Thị Trường miễn phí (tiết kiệm 200k/ngày).",
+	},
+	"cs_sales": {
+		"name": "Tư vấn & Chốt đơn (CSKH)",
+		"pref_role": ROLE_SALES_WAREHOUSE,
+		"desc": "Tăng tỷ lệ chốt đơn và tăng Uy tín thương hiệu.",
+	},
+	"livestream": {
+		"name": "Livestream xả hàng",
+		"pref_role": ROLE_MARKETING,
+		"desc": "Đẩy mạnh tốc độ ra đơn (+30% chốt đơn), tốn thêm tinh thần.",
+	},
+}
 
 const FIRST_NAMES: Array[String] = [
 	"Minh", "Linh", "Huy", "Trang", "Tuấn", "Ngọc", "Khánh", "Vy",
@@ -39,6 +85,7 @@ class Employee:
 	var daily_salary: float = 850000.0      # Lương ngày thực trả (VNĐ)
 	var market_fair_salary: float = 850000.0
 	var workload: int = WORKLOAD_NORMAL
+	var assigned_task: String = "none"
 	var days_employed: int = 0
 	var low_morale_streak: int = 0
 	var honesty_revealed: bool = false
@@ -66,6 +113,7 @@ class Employee:
 			"daily_salary": snappedf(daily_salary, 1000.0),
 			"market_fair_salary": snappedf(market_fair_salary, 1000.0),
 			"workload": workload,
+			"assigned_task": assigned_task,
 			"days_employed": days_employed,
 			"suspicion_score": roundf(suspicion_score),
 			"trait": trait_label,
@@ -83,6 +131,7 @@ class Employee:
 			"daily_salary": daily_salary,
 			"market_fair_salary": market_fair_salary,
 			"workload": workload,
+			"assigned_task": assigned_task,
 			"days_employed": days_employed,
 			"low_morale_streak": low_morale_streak,
 			"honesty_revealed": honesty_revealed,
@@ -102,6 +151,9 @@ class Employee:
 		emp.daily_salary = float(d.get("daily_salary", 850000.0))
 		emp.market_fair_salary = float(d.get("market_fair_salary", 850000.0))
 		emp.workload = int(d.get("workload", WORKLOAD_NORMAL))
+		emp.assigned_task = str(d.get("assigned_task", "none"))
+		if not TASKS.has(emp.assigned_task):
+			emp.assigned_task = "none"
 		emp.days_employed = int(d.get("days_employed", 0))
 		emp.low_morale_streak = int(d.get("low_morale_streak", 0))
 		emp.honesty_revealed = bool(d.get("honesty_revealed", false))
@@ -407,15 +459,24 @@ func get_marketing_performance() -> Dictionary:
 ## Computes how Sales / Warehouse staff affect Conversion, Packing Capacity, Returns & Reputation.
 func get_operations_performance() -> Dictionary:
 	var ops_staff: Array[Employee] = []
-	for emp: Employee in employees:
-		if emp.role == ROLE_SALES_WAREHOUSE:
+	var livestream_bonus: float = 0.0
+	var bought_desks: int = EconomyEngine.employee_workstations if EconomyEngine != null else 0
+	for idx: int in range(employees.size()):
+		if idx >= bought_desks:
+			continue # Không có bàn laptop -> đi lượn/ngủ trên giường, 0% năng suất!
+		var emp: Employee = employees[idx]
+		if emp.assigned_task == "none":
+			continue # Chưa giao việc -> ngồi chơi, 0% năng suất!
+		if emp.assigned_task == "livestream":
+			livestream_bonus += 0.30
+		if emp.role == ROLE_SALES_WAREHOUSE or emp.assigned_task in ["pack_orders", "cs_sales", "auto_pickup"]:
 			ops_staff.append(emp)
 
 	if ops_staff.is_empty():
 		return {
 			"has_ops_staff": false,
 			"staff_count": 0,
-			"conversion_bonus": 0.0,
+			"conversion_bonus": livestream_bonus,
 			"return_rate_delta": 0.0,
 			"fulfillment_capacity_bonus": 0,
 			"reputation_delta": 0.0,
@@ -444,7 +505,7 @@ func get_operations_performance() -> Dictionary:
 	var avg_morale: float = total_morale / count_f
 
 	# Good sales staff improve conversion up to +0.25 multiplier; bitter staff scare customers away
-	var conv_bonus: float = clampf(((avg_skill - 45.0) * 0.004) + ((avg_morale - 50.0) * 0.003), -0.22, 0.28)
+	var conv_bonus: float = clampf(((avg_skill - 45.0) * 0.004) + ((avg_morale - 50.0) * 0.003), -0.22, 0.28) + livestream_bonus
 
 	# Low skill or low morale causes packing mistakes -> higher return/cancel rate
 	var return_delta: float = 0.0
@@ -746,3 +807,49 @@ func deserialize(data: Dictionary) -> void:
 		refresh_candidates(4, false)
 
 	EventBus.hr_updated.emit()
+
+
+# ==============================================================================
+# GIAO VIỆC, THƯỞNG NÓNG & ĐÀO TẠO NHÂN VIÊN
+# ==============================================================================
+
+func assign_employee_task(emp_id: String, task_id: String) -> Dictionary:
+	if not TASKS.has(task_id):
+		return {"success": false, "message": "Nhiệm vụ không hợp lệ."}
+	var emp: Employee = find_employee(emp_id)
+	if emp == null:
+		return {"success": false, "message": "Không tìm thấy nhân viên."}
+	emp.assigned_task = task_id
+	var tinfo: Dictionary = TASKS[task_id] as Dictionary
+	EventBus.hr_updated.emit()
+	EventBus.business_updated.emit()
+	return {
+		"success": true,
+		"message": "Đã giao việc '%s' cho %s!" % [str(tinfo["name"]), emp.emp_name],
+	}
+
+
+func bonus_employee(emp_id: String) -> Dictionary:
+	var emp: Employee = find_employee(emp_id)
+	if emp == null:
+		return {"success": false, "message": "Không tìm thấy nhân viên."}
+	if EconomyEngine.cash < BONUS_COST:
+		return {"success": false, "message": "Không đủ tiền mặt! Cần %s để thưởng nóng." % EconomyEngine.format_vnd(BONUS_COST)}
+	EconomyEngine.cash = snappedf(EconomyEngine.cash - BONUS_COST, 1000.0)
+	emp.morale = clampf(emp.morale + 25.0, 0.0, 100.0)
+	EventBus.cash_changed.emit(EconomyEngine.cash)
+	EventBus.hr_updated.emit()
+	return {
+		"success": true,
+		"message": "Đã thưởng nóng %s cho %s (+25%% Tinh thần)!" % [EconomyEngine.format_vnd(BONUS_COST, true), emp.emp_name],
+	}
+
+
+func has_active_task(task_id: String) -> bool:
+	var bought_desks: int = EconomyEngine.employee_workstations if EconomyEngine != null else 0
+	for idx: int in range(employees.size()):
+		if idx >= bought_desks:
+			continue
+		if employees[idx].assigned_task == task_id:
+			return true
+	return false

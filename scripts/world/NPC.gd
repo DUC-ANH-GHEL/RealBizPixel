@@ -279,6 +279,13 @@ func _process_employee(delta: float) -> void:
 		queue_free()
 		return
 
+	# Có bàn laptop nhưng CHƯA ĐƯỢC GIAO VIỆC -> Ngồi bấm điện thoại rảnh rỗi!
+	if emp.assigned_task == "none":
+		_mood_check_timer = 3.5
+		_is_slacking_now = true
+		_show_emotion("phone", 2.8)
+		return
+
 	# Check morale & laziness -> show sleepy or scrolling-phone icon overhead
 	if emp.morale < 35.0:
 		_mood_check_timer = _rng.randf_range(3.2, 5.2)

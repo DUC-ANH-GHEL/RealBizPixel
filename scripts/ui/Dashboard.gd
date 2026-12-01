@@ -1021,24 +1021,77 @@ func refresh_ui() -> void:
 	]
 	for c: Node in _hr_list_vbox.get_children():
 		c.queue_free()
-	for emp: HRManager.Employee in HRManager.employees:
-		var erow: HBoxContainer = HBoxContainer.new()
+	var task_keys: Array[String] = [
+		"none", "pack_orders", "auto_pickup", "optimize_ads",
+		"create_content", "market_radar", "cs_sales", "livestream"
+	]
+	for emp_idx: int in range(HRManager.employees.size()):
+		var emp: HRManager.Employee = HRManager.employees[emp_idx]
+		var has_desk: bool = (emp_idx < EconomyEngine.employee_workstations)
+		var ecard: PanelContainer = PanelContainer.new()
+		ecard.add_theme_stylebox_override("panel", _make_box(Color("#0e1626"), Color("#2d3c56"), 1, 5, 5, 4))
+		_hr_list_vbox.add_child(ecard)
+
+		var ev: VBoxContainer = VBoxContainer.new()
+		ev.add_theme_constant_override("separation", 3)
+		ecard.add_child(ev)
+
+		var erow1: HBoxContainer = HBoxContainer.new()
+		ev.add_child(erow1)
 		var el: Label = Label.new()
 		el.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		el.add_theme_font_size_override("font_size", 8)
 		var role_vi: String = "Tiếp thị" if emp.role == HRManager.ROLE_MARKETING else "Bán hàng & Kho"
-		el.text = "%s (%s) — Lương %s" % [emp.emp_name, role_vi, EconomyEngine.format_vnd(emp.daily_salary, true)]
-		erow.add_child(el)
-		var fbtn: Button = Button.new()
-		fbtn.text = "Sa thải"
-		fbtn.add_theme_font_size_override("font_size", 8)
-		var eid: String = emp.id
-		fbtn.pressed.connect(func() -> void:
-			_emit_toast(HRManager.fire_employee(eid))
+		var desk_tag: String = "" if has_desk else " [THIẾU BÀN!]"
+		el.text = "%s (%s)%s — Kỹ năng %.0f | Tinh thần %.0f%%" % [emp.emp_name, role_vi, desk_tag, emp.skill, emp.morale]
+		el.add_theme_color_override("font_color", Color("#f87171") if not has_desk else Color("#f8fafc"))
+		erow1.add_child(el)
+
+		var erow2: HBoxContainer = HBoxContainer.new()
+		erow2.add_theme_constant_override("separation", 4)
+		ev.add_child(erow2)
+
+		var task_opt: OptionButton = OptionButton.new()
+		task_opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		task_opt.custom_minimum_size = Vector2(0.0, 20.0)
+		task_opt.add_theme_font_size_override("font_size", 8)
+		var sel_idx: int = 0
+		for ti: int in range(task_keys.size()):
+			var tk: String = task_keys[ti]
+			var tinfo: Dictionary = HRManager.TASKS[tk] as Dictionary
+			task_opt.add_item(str(tinfo["name"]), ti)
+			if emp.assigned_task == tk:
+				sel_idx = ti
+		task_opt.select(sel_idx)
+		var eid_t: String = emp.id
+		task_opt.item_selected.connect(func(idx: int) -> void:
+			_emit_toast(HRManager.assign_employee_task(eid_t, task_keys[idx]))
 			refresh_ui()
 		)
-		erow.add_child(fbtn)
-		_hr_list_vbox.add_child(erow)
+		erow2.add_child(task_opt)
+
+		var bbtn: Button = Button.new()
+		bbtn.text = "Thưởng 150k"
+		bbtn.custom_minimum_size = Vector2(62.0, 20.0)
+		bbtn.add_theme_font_size_override("font_size", 8)
+		_style_btn(bbtn, Color("#b45309"), Color("#d97706"), Color("#92400e"), Color("#fde047"))
+		bbtn.disabled = EconomyEngine.cash < HRManager.BONUS_COST
+		bbtn.pressed.connect(func() -> void:
+			_emit_toast(HRManager.bonus_employee(eid_t))
+			refresh_ui()
+		)
+		erow2.add_child(bbtn)
+
+		var fbtn: Button = Button.new()
+		fbtn.text = "Sa thải"
+		fbtn.custom_minimum_size = Vector2(44.0, 20.0)
+		fbtn.add_theme_font_size_override("font_size", 8)
+		_style_btn(fbtn, Color("#991b1b"), Color("#b91c1c"), Color("#7f1d1d"), Color("#fca5a5"))
+		fbtn.pressed.connect(func() -> void:
+			_emit_toast(HRManager.fire_employee(eid_t))
+			refresh_ui()
+		)
+		erow2.add_child(fbtn)
 
 	for cand: HRManager.Employee in HRManager.candidates:
 		var crow: HBoxContainer = HBoxContainer.new()
