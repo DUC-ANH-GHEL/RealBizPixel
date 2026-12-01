@@ -5,6 +5,7 @@ extends Control
 ## vị trí hiện tại của người chơi (nhấp nháy) và đường dẫn mục tiêu đang chọn!
 
 signal location_selected(location_id: String)
+signal point_pinned(world_pos: Vector2, label: String)
 
 const WORLD_SIZE: Vector2 = Vector2(1536.0, 1152.0)
 
@@ -17,6 +18,14 @@ const MAP_BUILDINGS: Array[Dictionary] = [
 ]
 
 var _pulse: float = 0.0
+var _has_pin: bool = false
+var _pin_world_pos: Vector2 = Vector2.ZERO
+var _pin_label: String = ""
+
+
+func clear_pin() -> void:
+	_has_pin = false
+	queue_redraw()
 
 
 func _ready() -> void:
@@ -47,13 +56,31 @@ func _gui_input(event: InputEvent) -> void:
 
 	var sx: float = size.x / WORLD_SIZE.x
 	var sy: float = size.y / WORLD_SIZE.y
+	var world_p: Vector2 = Vector2(
+		clampf(click_pos.x / sx, 24.0, WORLD_SIZE.x - 24.0),
+		clampf(click_pos.y / sy, 24.0, WORLD_SIZE.y - 24.0)
+	)
+	var pinned_label: String = "Điểm đã ghim trên bản đồ"
 	for b: Dictionary in MAP_BUILDINGS:
 		var r: Rect2 = b["rect"] as Rect2
-		var scaled: Rect2 = Rect2(r.position.x * sx, r.position.y * sy, r.size.x * sx, r.size.y * sy).grow(6.0)
+		var scaled: Rect2 = Rect2(r.position.x * sx, r.position.y * sy, r.size.x * sx, r.size.y * sy).grow(4.0)
 		if scaled.has_point(click_pos):
-			location_selected.emit(str(b["id"]))
-			accept_event()
-			return
+			var bid: String = str(b["id"])
+			if GameManager.LOCATIONS.has(bid):
+				world_p = (GameManager.LOCATIONS[bid] as Dictionary)["pos"] as Vector2
+				pinned_label = str((GameManager.LOCATIONS[bid] as Dictionary)["name"])
+			break
+
+	if click_pos.distance_to(Vector2(560.0 * sx, 338.0 * sy)) <= 10.0 and GameManager.LOCATIONS.has("quan_via_he"):
+		world_p = (GameManager.LOCATIONS["quan_via_he"] as Dictionary)["pos"] as Vector2
+		pinned_label = str((GameManager.LOCATIONS["quan_via_he"] as Dictionary)["name"])
+
+	_has_pin = true
+	_pin_world_pos = world_p
+	_pin_label = pinned_label
+	point_pinned.emit(world_p, pinned_label)
+	queue_redraw()
+	accept_event()
 
 
 func _draw() -> void:
@@ -111,6 +138,18 @@ func _draw() -> void:
 		)
 		draw_line(pp, tp, Color("#facc15"), 2.0)
 		draw_circle(tp, 4.5, Color("#facc15"))
+
+	# Ghim điểm người chơi vừa chọn trên bản đồ (màu xanh ngọc nổi bật)
+	if _has_pin:
+		var pin_p: Vector2 = Vector2(
+			clampf(_pin_world_pos.x * sx, 4.0, size.x - 4.0),
+			clampf(_pin_world_pos.y * sy, 4.0, size.y - 4.0)
+		)
+		draw_line(pp, pin_p, Color("#38bdf8"), 2.0)
+		draw_circle(pin_p, 5.0, Color("#38bdf8"))
+		draw_arc(pin_p, 7.5 + sin(_pulse) * 2.0, 0.0, TAU, 16, Color("#e0f2fe"), 1.5)
+		if font != null:
+			draw_string(font, pin_p + Vector2(-36.0, -9.0), "Điểm chọn", HORIZONTAL_ALIGNMENT_CENTER, 72.0, 8, Color("#7dd3fc"))
 
 	# Ghim nhấp nháy "Bạn đang ở đây"
 	var ring_r: float = 6.5 + sin(_pulse) * 2.5

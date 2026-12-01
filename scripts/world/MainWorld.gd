@@ -332,10 +332,16 @@ func _build_pathfinding_grid() -> void:
 
 
 func auto_walk_to_location(location_id: String) -> void:
-	if _astar == null or player == null or not GameManager.LOCATIONS.has(location_id):
+	if not GameManager.LOCATIONS.has(location_id):
 		return
 	var loc: Dictionary = GameManager.LOCATIONS[location_id] as Dictionary
-	var target_world: Vector2 = loc["pos"] as Vector2
+	GameManager.set_navigation_to_location(location_id)
+	auto_walk_to_world_point(loc["pos"] as Vector2, str(loc["name"]))
+
+
+func auto_walk_to_world_point(target_world: Vector2, label: String) -> void:
+	if _astar == null or player == null:
+		return
 	var start_cell: Vector2i = Vector2i(
 		clampi(int(player.global_position.x / float(TILE_SIZE)), 0, MAP_COLS - 1),
 		clampi(int(player.global_position.y / float(TILE_SIZE)), 0, MAP_ROWS - 1)
@@ -345,12 +351,20 @@ func auto_walk_to_location(location_id: String) -> void:
 		clampi(int(target_world.y / float(TILE_SIZE)), 0, MAP_ROWS - 1)
 	)
 
-	# Nếu ô đích lỡ trùng vật cản thì chọn ô trống gần nhất xung quanh
+	# Nếu điểm người chơi ghim trúng tường hoặc hồ nước -> tìm ô đi được gần nhất xung quanh
 	if _astar.is_point_solid(end_cell):
-		for off: Vector2i in [Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 2)]:
-			var cand: Vector2i = end_cell + off
-			if _astar.is_in_boundsv(cand) and not _astar.is_point_solid(cand):
-				end_cell = cand
+		var found: bool = false
+		for radius: int in range(1, 8):
+			for dy: int in range(-radius, radius + 1):
+				for dx: int in range(-radius, radius + 1):
+					var cand: Vector2i = end_cell + Vector2i(dx, dy)
+					if _astar.is_in_boundsv(cand) and not _astar.is_point_solid(cand):
+						end_cell = cand
+						found = true
+						break
+				if found:
+					break
+			if found:
 				break
 
 	var raw_path: PackedVector2Array = _astar.get_point_path(start_cell, end_cell)
@@ -360,11 +374,14 @@ func auto_walk_to_location(location_id: String) -> void:
 	if waypoints.is_empty():
 		waypoints.append(target_world)
 
-	GameManager.set_navigation_to_location(location_id)
+	GameManager.nav_active = true
+	GameManager.nav_target_pos = target_world
+	GameManager.nav_label = label
+	EventBus.navigation_target_changed.emit(target_world, label, true)
 	player.can_move = true
 	player.follow_path(waypoints)
 	EventBus.notification_pushed.emit(
-		"Nhân vật đang tự di chuyển tới %s... (Chạm màn hình nếu muốn dừng)" % str(loc["name"]),
+		"Nhân vật đang tự di chuyển tới %s... (Chạm màn hình nếu muốn dừng)" % label,
 		"info"
 	)
 
@@ -1307,6 +1324,7 @@ func _setup_player() -> void:
 
 func _connect_signals() -> void:
 	EventBus.auto_walk_requested.connect(auto_walk_to_location)
+	EventBus.auto_walk_point_requested.connect(auto_walk_to_world_point)
 	desk_interact_area.body_entered.connect(func(b: Node) -> void: _on_zone_entered("ban_dieu_hanh", b))
 	desk_interact_area.body_exited.connect(func(b: Node) -> void: _on_zone_exited("ban_dieu_hanh", b))
 	desk_interact_area.input_event.connect(func(_vp: Node, ev: InputEvent, _idx: int) -> void: _on_station_clicked("ban_dieu_hanh", ev))

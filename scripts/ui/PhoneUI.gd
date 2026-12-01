@@ -179,21 +179,63 @@ func _refresh_map_tab() -> void:
 	for c: Node in map_list_vbox.get_children():
 		c.queue_free()
 
-	# Bản đồ trực quan toàn thành phố (chạm trực tiếp vào nhà trên bản đồ để nhân vật tự di chuyển tới!)
+	# Bản đồ trực quan toàn thành phố (chạm bất kỳ vị trí nào để ghim -> bấm nút 'Đi' để nhân vật di chuyển!)
 	var map_hint: Label = Label.new()
-	map_hint.text = "Bản đồ toàn thành phố (chấm đỏ: vị trí của bạn — chạm vào tòa nhà hoặc bấm 'Tự đi tới' để nhân vật tự di chuyển):"
+	map_hint.text = "Chạm vào bất kỳ điểm nào trên bản đồ để ghim vị trí, rồi bấm nút 'Đi' để nhân vật tự di chuyển:"
 	map_hint.add_theme_font_size_override("font_size", 9)
 	map_hint.add_theme_color_override("font_color", Color("#fde047"))
 	map_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	map_list_vbox.add_child(map_hint)
 
 	var minimap: CityMinimap = CityMinimap.new()
-	minimap.location_selected.connect(func(loc_id: String) -> void:
-		if GameManager.LOCATIONS.has(loc_id):
-			closed.emit()
-			EventBus.auto_walk_requested.emit(loc_id)
-	)
 	map_list_vbox.add_child(minimap)
+
+	# Thanh xác nhận "Đi" chỉ hiện ra sau khi người chơi chạm ghim 1 điểm trên bản đồ
+	var pin_bar: PanelContainer = PanelContainer.new()
+	pin_bar.visible = false
+	pin_bar.add_theme_stylebox_override("panel", _make_box(Color("#13253b"), Color("#38bdf8"), 1, 5, 8, 5))
+	var pin_hbox: HBoxContainer = HBoxContainer.new()
+	pin_hbox.add_theme_constant_override("separation", 6)
+	pin_bar.add_child(pin_hbox)
+
+	var pin_lbl: Label = Label.new()
+	pin_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pin_lbl.add_theme_font_size_override("font_size", 9)
+	pin_lbl.add_theme_color_override("font_color", Color("#e0f2fe"))
+	pin_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	pin_hbox.add_child(pin_lbl)
+
+	var pinned_state: Dictionary = {"pos": Vector2.ZERO, "label": ""}
+
+	var cancel_pin_btn: Button = Button.new()
+	cancel_pin_btn.text = "Hủy"
+	cancel_pin_btn.custom_minimum_size = Vector2(48.0, 26.0)
+	cancel_pin_btn.add_theme_font_size_override("font_size", 9)
+	_style_button(cancel_pin_btn, Color("#475569"), Color("#64748b"), Color("#334155"), Color("#94a3b8"))
+	cancel_pin_btn.pressed.connect(func() -> void:
+		minimap.clear_pin()
+		pin_bar.visible = false
+	)
+	pin_hbox.add_child(cancel_pin_btn)
+
+	var confirm_go_btn: Button = Button.new()
+	confirm_go_btn.text = "Đi"
+	confirm_go_btn.custom_minimum_size = Vector2(64.0, 26.0)
+	confirm_go_btn.add_theme_font_size_override("font_size", 10)
+	_style_button(confirm_go_btn, Color("#15803d"), Color("#16a34a"), Color("#166534"), Color("#86efac"))
+	confirm_go_btn.pressed.connect(func() -> void:
+		closed.emit()
+		EventBus.auto_walk_point_requested.emit(pinned_state["pos"] as Vector2, str(pinned_state["label"]))
+	)
+	pin_hbox.add_child(confirm_go_btn)
+	map_list_vbox.add_child(pin_bar)
+
+	minimap.point_pinned.connect(func(world_pos: Vector2, label: String) -> void:
+		pinned_state["pos"] = world_pos
+		pinned_state["label"] = label
+		pin_lbl.text = "Đã chọn: %s" % label
+		pin_bar.visible = true
+	)
 
 	var ordered_places: Array[String] = [
 		"phong_tro", "cua_hang", "quan_co_ba", "quan_via_he", "chung_cu", "cho_dau_moi"
