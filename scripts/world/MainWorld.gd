@@ -1078,7 +1078,6 @@ func _create_interactive_station(
 
 	area.body_entered.connect(func(b: Node) -> void: _on_zone_entered(zone_id, b))
 	area.body_exited.connect(func(b: Node) -> void: _on_zone_exited(zone_id, b))
-	area.input_event.connect(func(_vp: Node, ev: InputEvent, _idx: int) -> void: _on_station_clicked(zone_id, ev))
 
 
 func _create_zone_trigger_only(zone_id: String, pos: Vector2, radius: float, prompt_text: String) -> void:
@@ -1327,7 +1326,6 @@ func _connect_signals() -> void:
 	EventBus.auto_walk_point_requested.connect(auto_walk_to_world_point)
 	desk_interact_area.body_entered.connect(func(b: Node) -> void: _on_zone_entered("ban_dieu_hanh", b))
 	desk_interact_area.body_exited.connect(func(b: Node) -> void: _on_zone_exited("ban_dieu_hanh", b))
-	desk_interact_area.input_event.connect(func(_vp: Node, ev: InputEvent, _idx: int) -> void: _on_station_clicked("ban_dieu_hanh", ev))
 
 	player.tap_target_changed.connect(_on_player_tap_target_changed)
 
