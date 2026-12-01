@@ -74,10 +74,10 @@ func _apply_safe_area() -> void:
 		return
 	var insets: Dictionary = GameManager.get_safe_area_insets()
 	var vp_size: Vector2 = get_viewport_rect().size
-	var avail_w: float = maxf(300.0, vp_size.x - float(insets["left"]) - float(insets["right"]) - 18.0)
-	var avail_h: float = maxf(480.0, vp_size.y - float(insets["top"]) - float(insets["bottom"]) - 24.0)
-	var half_w: float = minf(168.0, avail_w * 0.5)
-	var half_h: float = minf(276.0, avail_h * 0.5)
+	var avail_w: float = maxf(440.0, vp_size.x - float(insets["left"]) - float(insets["right"]) - 20.0)
+	var avail_h: float = maxf(280.0, vp_size.y - float(insets["top"]) - float(insets["bottom"]) - 16.0)
+	var half_w: float = minf(286.0, avail_w * 0.5)
+	var half_h: float = minf(166.0, avail_h * 0.5)
 	phone_panel.offset_left = -half_w
 	phone_panel.offset_right = half_w
 	phone_panel.offset_top = -half_h
@@ -179,9 +179,9 @@ func _refresh_map_tab() -> void:
 	for c: Node in map_list_vbox.get_children():
 		c.queue_free()
 
-	# Bản đồ trực quan toàn thành phố (chạm trực tiếp vào nhà trên bản đồ để chỉ đường!)
+	# Bản đồ trực quan toàn thành phố (chạm trực tiếp vào nhà trên bản đồ để nhân vật tự di chuyển tới!)
 	var map_hint: Label = Label.new()
-	map_hint.text = "Bản đồ toàn thành phố (chấm đỏ: vị trí của bạn — chạm vào nhà để chỉ đường):"
+	map_hint.text = "Bản đồ toàn thành phố (chấm đỏ: vị trí của bạn — chạm vào tòa nhà hoặc bấm 'Tự đi tới' để nhân vật tự di chuyển):"
 	map_hint.add_theme_font_size_override("font_size", 9)
 	map_hint.add_theme_color_override("font_color", Color("#fde047"))
 	map_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -190,15 +190,13 @@ func _refresh_map_tab() -> void:
 	var minimap: CityMinimap = CityMinimap.new()
 	minimap.location_selected.connect(func(loc_id: String) -> void:
 		if GameManager.LOCATIONS.has(loc_id):
-			var loc_info: Dictionary = GameManager.LOCATIONS[loc_id] as Dictionary
-			GameManager.set_navigation_to_location(loc_id)
-			EventBus.notification_pushed.emit("Đã bật mũi tên chỉ đường tới %s." % str(loc_info["name"]), "info")
 			closed.emit()
+			EventBus.auto_walk_requested.emit(loc_id)
 	)
 	map_list_vbox.add_child(minimap)
 
 	var ordered_places: Array[String] = [
-		"phong_tro", "cua_hang", "quan_co_ba", "chung_cu", "cho_dau_moi"
+		"phong_tro", "cua_hang", "quan_co_ba", "quan_via_he", "chung_cu", "cho_dau_moi"
 	]
 	for loc_id: String in ordered_places:
 		var info: Dictionary = GameManager.LOCATIONS[loc_id] as Dictionary
@@ -217,14 +215,13 @@ func _refresh_map_tab() -> void:
 		hbox.add_child(lbl)
 
 		var go_btn: Button = Button.new()
-		go_btn.text = "Chỉ đường"
-		go_btn.custom_minimum_size = Vector2(74.0, 26.0)
+		go_btn.text = "Tự đi tới"
+		go_btn.custom_minimum_size = Vector2(78.0, 26.0)
 		go_btn.add_theme_font_size_override("font_size", 9)
-		_style_button(go_btn, Color("#1d4ed8"), Color("#2563eb"), Color("#1e40af"), Color("#93c5fd"))
+		_style_button(go_btn, Color("#15803d"), Color("#16a34a"), Color("#166534"), Color("#86efac"))
 		go_btn.pressed.connect(func() -> void:
-			GameManager.set_navigation_to_location(loc_id)
-			EventBus.notification_pushed.emit("Đã bật mũi tên chỉ đường tới %s." % str(info["name"]), "info")
 			closed.emit()
+			EventBus.auto_walk_requested.emit(loc_id)
 		)
 		hbox.add_child(go_btn)
 		map_list_vbox.add_child(card)

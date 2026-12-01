@@ -49,6 +49,11 @@ const LOCATIONS: Dictionary = {
 		"pos": Vector2(1312.0, 624.0),
 		"desc": "Khu Chợ Sỉ Phía Đông (khá xa — có xe đạp/xe máy đi rất nhanh!).",
 	},
+	"quan_via_he": {
+		"name": "Quán Ăn Vỉa Hè (Công Viên)",
+		"pos": Vector2(560.0, 360.0),
+		"desc": "Xe đẩy bánh mì, trà đá, cà phê, phở bò ngay cạnh Công Viên giúp hồi thể lực nhanh.",
+	},
 }
 
 ## Hệ thống Phương tiện Di chuyển thực tế (Đi bộ chậm hơn ô tô nhiều -> động lực mua xe!)

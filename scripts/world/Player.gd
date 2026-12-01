@@ -14,6 +14,7 @@ var is_indoors: bool = true
 
 var _has_tap_target: bool = false
 var _tap_target: Vector2 = Vector2.ZERO
+var _path_queue: Array[Vector2] = []
 var _stuck_timer: float = 0.0
 var _walk_time: float = 0.0
 var _facing: String = "down"
@@ -165,12 +166,29 @@ func cancel_movement() -> void:
 func move_to_world_point(world_pos: Vector2) -> void:
 	if not can_move:
 		return
+	_path_queue.clear()
 	var clamped_x: float = clampf(world_pos.x, _world_bounds.position.x + 8.0, _world_bounds.end.x - 8.0)
 	var clamped_y: float = clampf(world_pos.y, _world_bounds.position.y + 8.0, _world_bounds.end.y - 8.0)
 	_tap_target = Vector2(clamped_x, clamped_y)
 	_has_tap_target = true
 	_stuck_timer = 0.0
 	tap_target_changed.emit(_tap_target, true)
+
+
+## Tự động di chuyển (đi bộ hoặc lái xe) theo chuỗi điểm đường đi A* tới địa điểm đã chọn trên Bản Đồ.
+func follow_path(points: Array[Vector2]) -> void:
+	if points.is_empty():
+		return
+	_path_queue.clear()
+	for pt: Vector2 in points:
+		if pt.distance_to(global_position) > 6.0:
+			_path_queue.append(pt)
+	if _path_queue.is_empty():
+		return
+	_tap_target = _path_queue.pop_front() as Vector2
+	_has_tap_target = true
+	_stuck_timer = 0.0
+	tap_target_changed.emit(_path_queue[_path_queue.size() - 1] if not _path_queue.is_empty() else _tap_target, true)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -218,19 +236,28 @@ func _physics_process(delta: float) -> void:
 		_update_visuals(delta, velocity)
 	elif _has_tap_target:
 		var to_target: Vector2 = _tap_target - global_position
-		if to_target.length() <= arrive_threshold:
-			_clear_tap_target()
-			velocity = Vector2.ZERO
-			_update_visuals(delta, Vector2.ZERO)
+		var thresh: float = 8.0 if not _path_queue.is_empty() else arrive_threshold
+		if to_target.length() <= thresh:
+			if not _path_queue.is_empty():
+				_tap_target = _path_queue.pop_front() as Vector2
+				_stuck_timer = 0.0
+			else:
+				_clear_tap_target()
+				velocity = Vector2.ZERO
+				_update_visuals(delta, Vector2.ZERO)
 		else:
 			velocity = to_target.normalized() * eff_speed
 			move_and_slide()
 			_clamp_to_world_bounds()
 			if global_position.distance_to(prev_pos) < eff_speed * delta * 0.15:
 				_stuck_timer += delta
-				if _stuck_timer >= 0.28:
-					_clear_tap_target()
-					velocity = Vector2.ZERO
+				if _stuck_timer >= 0.35:
+					if not _path_queue.is_empty():
+						_tap_target = _path_queue.pop_front() as Vector2
+						_stuck_timer = 0.0
+					else:
+						_clear_tap_target()
+						velocity = Vector2.ZERO
 			else:
 				_stuck_timer = 0.0
 			_update_visuals(delta, velocity)
@@ -298,6 +325,7 @@ func _clamp_to_world_bounds() -> void:
 
 
 func _clear_tap_target() -> void:
+	_path_queue.clear()
 	if _has_tap_target:
 		_has_tap_target = false
 		_stuck_timer = 0.0

@@ -20,7 +20,7 @@ var _pulse: float = 0.0
 
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(300.0, 220.0)
+	custom_minimum_size = Vector2(460.0, 172.0)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 

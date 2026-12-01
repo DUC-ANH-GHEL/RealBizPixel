@@ -47,8 +47,8 @@ const SHOP_DOORWAY_POS: Vector2 = Vector2(928.0, 316.0)
 const COUNTER_SERVICE_POS: Vector2 = Vector2(840.0, 256.0)
 const ROOM_SPAWN_POS: Vector2 = Vector2(216.0, 208.0)
 
-const INDOOR_CAMERA_ZOOM: Vector2 = Vector2(1.32, 1.32)
-const OUTDOOR_CAMERA_ZOOM: Vector2 = Vector2(1.02, 1.02)
+const INDOOR_CAMERA_ZOOM: Vector2 = Vector2(1.55, 1.55)
+const OUTDOOR_CAMERA_ZOOM: Vector2 = Vector2(1.15, 1.15)
 
 ## Danh sách 5 tòa nhà phân bố quanh co theo 5 khu vực riêng biệt quanh Công Viên Trung Tâm
 const BUILDINGS: Dictionary = {
@@ -115,6 +115,7 @@ var _ambient_particles: CPUParticles2D = null
 var _food_modal: Control = null
 var _food_energy_label: Label = null
 var _food_list_vbox: VBoxContainer = null
+var _astar: AStarGrid2D = null
 
 @onready var ground_layer: TileMapLayer = $GroundLayer
 @onready var wall_layer: TileMapLayer = $WallLayer
@@ -137,6 +138,7 @@ var _food_list_vbox: VBoxContainer = null
 func _ready() -> void:
 	_rng.randomize()
 	_build_neighborhood_tilemap()
+	_build_pathfinding_grid()
 	_setup_furniture_and_zones()
 	_setup_atmosphere_and_traffic()
 	_setup_building_roofs_and_mask()
@@ -304,6 +306,65 @@ func _build_neighborhood_tilemap() -> void:
 
 	# 5. CHỢ ĐẦU MỐI NHẬP HÀNG (Khu Chợ Sỉ Phía Đông: cols 74..90, rows 32..46)
 	_build_room_footprint(source_id, 74, 90, 32, 46, 81, 83, "top", TILE_WOOD, TILE_BRICK)
+
+
+func _build_pathfinding_grid() -> void:
+	_astar = AStarGrid2D.new()
+	_astar.region = Rect2i(0, 0, MAP_COLS, MAP_ROWS)
+	_astar.cell_size = Vector2(float(TILE_SIZE), float(TILE_SIZE))
+	_astar.offset = Vector2(float(TILE_SIZE) * 0.5, float(TILE_SIZE) * 0.5)
+	_astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	_astar.update()
+
+	# Đánh dấu tất cả tường nhà là vật cản (cửa ra vào vẫn đi qua được!)
+	for cell: Vector2i in wall_layer.get_used_cells():
+		if _astar.is_in_boundsv(cell):
+			_astar.set_point_solid(cell, true)
+
+	# Đánh dấu Hồ Nước Công Viên Trung Tâm là vật cản để nhân vật đi vòng quanh hồ
+	for py: int in range(35, 42):
+		for px: int in range(44, 55):
+			var pcell: Vector2i = Vector2i(px, py)
+			if _astar.is_in_boundsv(pcell):
+				_astar.set_point_solid(pcell, true)
+
+
+func auto_walk_to_location(location_id: String) -> void:
+	if _astar == null or player == null or not GameManager.LOCATIONS.has(location_id):
+		return
+	var loc: Dictionary = GameManager.LOCATIONS[location_id] as Dictionary
+	var target_world: Vector2 = loc["pos"] as Vector2
+	var start_cell: Vector2i = Vector2i(
+		clampi(int(player.global_position.x / float(TILE_SIZE)), 0, MAP_COLS - 1),
+		clampi(int(player.global_position.y / float(TILE_SIZE)), 0, MAP_ROWS - 1)
+	)
+	var end_cell: Vector2i = Vector2i(
+		clampi(int(target_world.x / float(TILE_SIZE)), 0, MAP_COLS - 1),
+		clampi(int(target_world.y / float(TILE_SIZE)), 0, MAP_ROWS - 1)
+	)
+
+	# Nếu ô đích lỡ trùng vật cản thì chọn ô trống gần nhất xung quanh
+	if _astar.is_point_solid(end_cell):
+		for off: Vector2i in [Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 2)]:
+			var cand: Vector2i = end_cell + off
+			if _astar.is_in_boundsv(cand) and not _astar.is_point_solid(cand):
+				end_cell = cand
+				break
+
+	var raw_path: PackedVector2Array = _astar.get_point_path(start_cell, end_cell)
+	var waypoints: Array[Vector2] = []
+	for pt: Vector2 in raw_path:
+		waypoints.append(pt)
+	if waypoints.is_empty():
+		waypoints.append(target_world)
+
+	GameManager.set_navigation_to_location(location_id)
+	player.can_move = true
+	player.follow_path(waypoints)
+	EventBus.notification_pushed.emit(
+		"Nhân vật đang tự di chuyển tới %s... (Chạm màn hình nếu muốn dừng)" % str(loc["name"]),
+		"info"
+	)
 
 
 func _build_room_footprint(
@@ -1243,6 +1304,7 @@ func _setup_player() -> void:
 
 
 func _connect_signals() -> void:
+	EventBus.auto_walk_requested.connect(auto_walk_to_location)
 	desk_interact_area.body_entered.connect(func(b: Node) -> void: _on_zone_entered("ban_dieu_hanh", b))
 	desk_interact_area.body_exited.connect(func(b: Node) -> void: _on_zone_exited("ban_dieu_hanh", b))
 	desk_interact_area.input_event.connect(func(_vp: Node, ev: InputEvent, _idx: int) -> void: _on_station_clicked("ban_dieu_hanh", ev))
@@ -1485,7 +1547,7 @@ func _build_food_menu_modal() -> void:
 	_food_modal.add_child(center)
 
 	var panel: PanelContainer = PanelContainer.new()
-	panel.custom_minimum_size = Vector2(316.0, 360.0)
+	panel.custom_minimum_size = Vector2(440.0, 290.0)
 	var sb: StyleBoxFlat = StyleBoxFlat.new()
 	sb.bg_color = Color("#161d2df5")
 	sb.border_color = Color("#f59e0b")
