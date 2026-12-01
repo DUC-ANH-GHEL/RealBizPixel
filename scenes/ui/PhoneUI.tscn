@@ -149,6 +149,12 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 9
 text = "Xem Báo Cáo Ngày Gần Nhất"
 
+[node name="CheckUpdateBtn" type="Button" parent="PhonePanel/MainVBox/Tabs/Hồ Sơ/VBox"]
+custom_minimum_size = Vector2(0, 26)
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+text = "Kiểm Tra Cập Nhật Trong Game"
+
 [node name="ReplayTutorialBtn" type="Button" parent="PhonePanel/MainVBox/Tabs/Hồ Sơ/VBox"]
 custom_minimum_size = Vector2(0, 26)
 layout_mode = 2

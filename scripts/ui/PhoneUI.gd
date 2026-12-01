@@ -24,6 +24,7 @@ signal open_report_requested()
 
 @onready var profile_info_label: Label = $"PhonePanel/MainVBox/Tabs/Hồ Sơ/VBox/ProfileInfoLabel"
 @onready var view_report_btn: Button = $"PhonePanel/MainVBox/Tabs/Hồ Sơ/VBox/ViewReportBtn"
+@onready var check_update_btn: Button = $"PhonePanel/MainVBox/Tabs/Hồ Sơ/VBox/CheckUpdateBtn"
 @onready var replay_tutorial_btn: Button = $"PhonePanel/MainVBox/Tabs/Hồ Sơ/VBox/ReplayTutorialBtn"
 @onready var new_char_btn: Button = $"PhonePanel/MainVBox/Tabs/Hồ Sơ/VBox/NewCharBtn"
 
@@ -37,6 +38,10 @@ func _ready() -> void:
 	view_report_btn.pressed.connect(func() -> void:
 		closed.emit()
 		open_report_requested.emit()
+	)
+	check_update_btn.pressed.connect(func() -> void:
+		closed.emit()
+		OTAUpdater.check_for_updates(true)
 	)
 	cancel_job_btn.pressed.connect(func() -> void:
 		GameManager.cancel_active_delivery()
