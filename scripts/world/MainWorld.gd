@@ -137,6 +137,8 @@ var _astar: AStarGrid2D = null
 
 func _ready() -> void:
 	_rng.randomize()
+	# Đảm bảo Nhân vật, NPC & Nội thất Y-Sort luôn nằm TRÊN thảm trải sàn (z=1), cửa sổ tường (z=2) & hồ nước (z=1)!
+	y_sort_entities.z_index = 5
 	_build_neighborhood_tilemap()
 	_build_pathfinding_grid()
 	_setup_furniture_and_zones()
@@ -525,9 +527,9 @@ func _setup_furniture_and_zones() -> void:
 	_place_ysort_decor("dining_table", Vector2(162.0, 706.0))
 	_place_ysort_decor("dining_table", Vector2(240.0, 728.0))
 	_place_ysort_decor("dining_table", Vector2(316.0, 706.0))
-	_place_floor_decor("food_plate_1", Vector2(156.0, 698.0), 4)
-	_place_floor_decor("food_plate_2", Vector2(240.0, 720.0), 4)
-	_place_floor_decor("food_plate_3", Vector2(316.0, 698.0), 4)
+	_place_floor_decor("food_plate_1", Vector2(156.0, 698.0), 6)
+	_place_floor_decor("food_plate_2", Vector2(240.0, 720.0), 6)
+	_place_floor_decor("food_plate_3", Vector2(316.0, 698.0), 6)
 	_place_ysort_decor("chair_wood", Vector2(140.0, 710.0))
 	_place_ysort_decor("chair_wood", Vector2(338.0, 710.0))
 	_place_ysort_decor("potted_plant", Vector2(124.0, 636.0))
