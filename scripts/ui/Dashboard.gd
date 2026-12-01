@@ -118,6 +118,7 @@ func _switch_tab(idx: int) -> void:
 # ==============================================================================
 
 func _build_dashboard_ui() -> void:
+	window_panel.clip_contents = true
 	window_panel.add_theme_stylebox_override("panel", _make_box(Color("#0f172afa"), Color("#38bdf8"), 2, 10, 0, 0))
 
 	var root_vbox: VBoxContainer = VBoxContainer.new()
@@ -143,6 +144,8 @@ func _build_dashboard_ui() -> void:
 	_model_badge.add_theme_font_size_override("font_size", 9)
 	_model_badge.add_theme_color_override("font_color", Color("#bae6fd"))
 	_model_badge.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_model_badge.clip_text = true
+	_model_badge.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	hdr.add_child(_model_badge)
 
 	_header_cash_label = Label.new()
@@ -179,8 +182,8 @@ func _build_dashboard_ui() -> void:
 
 	# SIDEBAR TRÁI
 	var sidebar: PanelContainer = PanelContainer.new()
-	sidebar.custom_minimum_size = Vector2(138.0, 0.0)
-	sidebar.add_theme_stylebox_override("panel", _make_box(Color("#131c2e"), Color("#26354d"), 1, 0, 7, 8))
+	sidebar.custom_minimum_size = Vector2(122.0, 0.0)
+	sidebar.add_theme_stylebox_override("panel", _make_box(Color("#131c2e"), Color("#26354d"), 1, 0, 6, 8))
 	body_hbox.add_child(sidebar)
 
 	var side_vbox: VBoxContainer = VBoxContainer.new()
@@ -669,8 +672,10 @@ func _build_tab_hr_finance() -> void:
 	var h1: HBoxContainer = HBoxContainer.new()
 	h1.add_theme_constant_override("separation", 4)
 	v1.add_child(h1)
-	_hr_title_label = _make_section_title("ĐỘI NGŨ NHÂN SỰ")
+	_hr_title_label = _make_section_title("NHÂN SỰ")
 	_hr_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_hr_title_label.clip_text = true
+	_hr_title_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	h1.add_child(_hr_title_label)
 
 	var audit_b: Button = Button.new()
@@ -700,6 +705,7 @@ func _build_tab_hr_finance() -> void:
 	v1.add_child(desk_row)
 	_buy_desk_online_btn = Button.new()
 	_buy_desk_online_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_buy_desk_online_btn.clip_text = true
 	_buy_desk_online_btn.custom_minimum_size = Vector2(0.0, 24.0)
 	_buy_desk_online_btn.add_theme_font_size_override("font_size", 8)
 	_style_btn(_buy_desk_online_btn, Color("#0369a1"), Color("#0284c7"), Color("#075985"), Color("#7dd3fc"))
@@ -711,6 +717,7 @@ func _build_tab_hr_finance() -> void:
 
 	_buy_desk_store_btn = Button.new()
 	_buy_desk_store_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_buy_desk_store_btn.clip_text = true
 	_buy_desk_store_btn.custom_minimum_size = Vector2(0.0, 24.0)
 	_buy_desk_store_btn.add_theme_font_size_override("font_size", 8)
 	_style_btn(_buy_desk_store_btn, Color("#15803d"), Color("#16a34a"), Color("#166534"), Color("#86efac"))
@@ -777,7 +784,8 @@ func _build_tab_hr_finance() -> void:
 	liq_row.add_theme_constant_override("separation", 5)
 	v2.add_child(liq_row)
 	_liq_10_btn = Button.new()
-	_liq_10_btn.text = "Bán tháo 10 sản phẩm"
+	_liq_10_btn.text = "Bán tháo 10 cái"
+	_liq_10_btn.clip_text = true
 	_liq_10_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_liq_10_btn.custom_minimum_size = Vector2(0.0, 26.0)
 	_liq_10_btn.add_theme_font_size_override("font_size", 8)
@@ -789,7 +797,8 @@ func _build_tab_hr_finance() -> void:
 	liq_row.add_child(_liq_10_btn)
 
 	_liq_all_btn = Button.new()
-	_liq_all_btn.text = "Bán tháo hết kho"
+	_liq_all_btn.text = "Bán tháo hết"
+	_liq_all_btn.clip_text = true
 	_liq_all_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_liq_all_btn.custom_minimum_size = Vector2(0.0, 26.0)
 	_liq_all_btn.add_theme_font_size_override("font_size", 8)
@@ -1120,15 +1129,15 @@ func refresh_ui() -> void:
 		_hr_list_vbox.add_child(crow)
 
 	var pend_ws: int = EconomyEngine.pending_workstations.size()
-	var ws_suffix: String = (" (+%d đang giao)" % pend_ws) if pend_ws > 0 else ""
-	_hr_title_label.text = "NHÂN SỰ: %d/%d | BÀN LAPTOP: %d%s" % [
+	var ws_suffix: String = ("+%d" % pend_ws) if pend_ws > 0 else ""
+	_hr_title_label.text = "NHÂN SỰ %d/%d | BÀN %d%s" % [
 		HRManager.employees.size(),
 		EconomyEngine.max_employees,
 		EconomyEngine.employee_workstations,
 		ws_suffix,
 	]
 	var max_ws_reached: bool = (EconomyEngine.employee_workstations + pend_ws >= EconomyEngine.max_employees)
-	_buy_desk_online_btn.text = "Đặt Online Bàn+Laptop (2,65tr)"
+	_buy_desk_online_btn.text = "Đặt Bàn Online (2,65tr)"
 	_buy_desk_online_btn.disabled = max_ws_reached or EconomyEngine.cash < (EconomyEngine.WORKSTATION_COST + 150000.0)
 	_buy_desk_store_btn.text = "Mua Tại Cửa Hàng (2,5tr)"
 	_buy_desk_store_btn.disabled = max_ws_reached or EconomyEngine.cash < EconomyEngine.WORKSTATION_COST
@@ -1257,7 +1266,8 @@ func _make_card() -> PanelContainer:
 	var p: PanelContainer = PanelContainer.new()
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	p.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	p.add_theme_stylebox_override("panel", _make_box(Color("#152033"), Color("#2c3e5a"), 1, 8, 9, 8))
+	p.clip_contents = true
+	p.add_theme_stylebox_override("panel", _make_box(Color("#152033"), Color("#2c3e5a"), 1, 8, 7, 7))
 	return p
 
 
