@@ -1658,7 +1658,37 @@ func _get_fallback_texture() -> ImageTexture:
 	return _finalize_texture(cache_key, img)
 
 
-## 32x32 crisp pixel-art HUD action icons (phone, desk, sleep, pickup, dropoff, food, market, shop, apartment).
+## 32x20 pixel vehicle sprite shown under the player when riding outdoors (bicycle / motorbike / car).
+func get_player_vehicle_texture(vehicle_id: String) -> ImageTexture:
+	if vehicle_id == "walk" or vehicle_id.is_empty():
+		return null
+	if vehicle_id == "car":
+		return get_vehicle_texture(2) # Xe ô tô cam Kenney sắc nét
+	if vehicle_id == "motorbike":
+		return get_vehicle_texture(3) # Xe máy giao hàng Việt Nam
+	# Xe đạp thành phố 24x16 gọn xinh
+	var cache_key: String = "player_bicycle"
+	if _texture_cache.has(cache_key):
+		return _texture_cache[cache_key] as ImageTexture
+	var img: Image = Image.create_empty(24, 16, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.0, 0.0, 0.0, 0.0))
+	var wheel: Color = Color("#1e293b")
+	var rim: Color = Color("#cbd5e1")
+	var frame: Color = Color("#0ea5e9")
+	var seat: Color = Color("#78350f")
+	# Bánh trước & bánh sau
+	_fill_rect(img, 2, 9, 6, 6, wheel)
+	_fill_rect(img, 4, 11, 2, 2, rim)
+	_fill_rect(img, 16, 9, 6, 6, wheel)
+	_fill_rect(img, 18, 11, 2, 2, rim)
+	# Khung xe đạp xanh sáng + yên + ghi-đông
+	_fill_rect(img, 5, 11, 14, 2, frame)
+	_fill_rect(img, 9, 6, 2, 6, frame)
+	_fill_rect(img, 15, 5, 2, 7, frame)
+	_fill_rect(img, 10, 7, 6, 2, frame)
+	_fill_rect(img, 7, 5, 5, 2, seat)
+	_fill_rect(img, 14, 4, 5, 2, Color("#334155"))
+	return _finalize_texture(cache_key, img)
 func get_hud_icon_texture(icon_id: String) -> ImageTexture:
 	var key: String = icon_id.to_lower()
 	var cache_key: String = "hud_icon_%s" % key

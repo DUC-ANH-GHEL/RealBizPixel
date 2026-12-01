@@ -5,10 +5,12 @@ extends CharacterBody2D
 
 signal tap_target_changed(world_pos: Vector2, active: bool)
 
-@export var move_speed: float = 112.0
+@export var walk_speed: float = 62.0
+@export var move_speed: float = 62.0
 @export var arrive_threshold: float = 4.0
 
 var can_move: bool = true
+var is_indoors: bool = true
 
 var _has_tap_target: bool = false
 var _tap_target: Vector2 = Vector2.ZERO
@@ -20,8 +22,9 @@ var _hair_idx: int = 0
 var _shirt_idx: int = 0
 var _skin_idx: int = 0
 var _tutorial_walk_distance: float = 0.0
-var _world_bounds: Rect2 = Rect2(0.0, 0.0, 1024.0, 640.0)
+var _world_bounds: Rect2 = Rect2(0.0, 0.0, 1536.0, 1152.0)
 var _cam_zoom_tween: Tween = null
+var _vehicle_sprite: Sprite2D = null
 
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var carry_bag: Sprite2D = $CarryBag
@@ -37,10 +40,42 @@ func _ready() -> void:
 	apply_appearance(GameManager.hair_index, GameManager.shirt_index, GameManager.skin_index)
 	camera.make_current()
 
+	_vehicle_sprite = Sprite2D.new()
+	_vehicle_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_vehicle_sprite.position = Vector2(0.0, 4.0)
+	_vehicle_sprite.z_index = -1
+	_vehicle_sprite.visible = false
+	add_child(_vehicle_sprite)
+
 	EventBus.character_created.connect(_on_character_created)
 	EventBus.game_loaded.connect(_on_refresh_appearance)
 	EventBus.delivery_updated.connect(_refresh_carry_bag)
+	EventBus.business_updated.connect(_refresh_vehicle_visual)
 	EventBus.navigation_target_changed.connect(func(_p: Vector2, _l: String, _a: bool) -> void: queue_redraw())
+	_refresh_vehicle_visual()
+
+
+func set_indoor_state(indoor: bool) -> void:
+	if is_indoors == indoor:
+		return
+	is_indoors = indoor
+	_refresh_vehicle_visual()
+
+
+func _refresh_vehicle_visual() -> void:
+	var veh_id: String = GameManager.equipped_vehicle
+	if is_indoors or veh_id == "walk":
+		move_speed = walk_speed
+		if _vehicle_sprite != null:
+			_vehicle_sprite.visible = false
+		return
+
+	move_speed = GameManager.get_outdoor_move_speed()
+	if _vehicle_sprite != null:
+		var vtex: ImageTexture = PlaceholderArt.get_player_vehicle_texture(veh_id)
+		_vehicle_sprite.texture = vtex
+		_vehicle_sprite.visible = (vtex != null)
+		_vehicle_sprite.scale = Vector2(0.75, 0.75) if veh_id == "car" else Vector2.ONE
 
 
 func apply_appearance(hair_idx: int, shirt_idx: int, skin_idx: int) -> void:
@@ -242,6 +277,8 @@ func _update_visuals(delta: float, move_vel: Vector2) -> void:
 		_apply_current_frame(frame_idx)
 
 		sprite.position.y = 0.0
+		if _vehicle_sprite != null and _vehicle_sprite.visible:
+			_vehicle_sprite.flip_h = (_facing == "left")
 		carry_bag.position.y = 1.0 - absf(sin(_walk_time * 10.0)) * 1.0
 		carry_bag.position.x = -7.0 if _facing == "left" else 7.0
 	else:

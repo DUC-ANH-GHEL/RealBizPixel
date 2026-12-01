@@ -20,6 +20,7 @@ signal open_report_requested()
 @onready var job_list_vbox: VBoxContainer = $"PhonePanel/MainVBox/Tabs/Giao Hàng/VBox/JobListVBox"
 
 @onready var map_list_vbox: VBoxContainer = $"PhonePanel/MainVBox/Tabs/Bản Đồ/VBox/MapListVBox"
+@onready var vehicle_list_vbox: VBoxContainer = $"PhonePanel/MainVBox/Tabs/Xe Cộ/VBox/VehicleListVBox"
 
 @onready var profile_info_label: Label = $"PhonePanel/MainVBox/Tabs/Hồ Sơ/VBox/ProfileInfoLabel"
 @onready var view_report_btn: Button = $"PhonePanel/MainVBox/Tabs/Hồ Sơ/VBox/ViewReportBtn"
@@ -97,6 +98,7 @@ func refresh_ui() -> void:
 	_update_header()
 	_refresh_delivery_tab()
 	_refresh_map_tab()
+	_refresh_vehicle_tab()
 	_refresh_profile_tab()
 
 
@@ -203,6 +205,64 @@ func _refresh_map_tab() -> void:
 		)
 		hbox.add_child(go_btn)
 		map_list_vbox.add_child(card)
+
+
+func _refresh_vehicle_tab() -> void:
+	if vehicle_list_vbox == null:
+		return
+	for c: Node in vehicle_list_vbox.get_children():
+		c.queue_free()
+
+	var order: Array[String] = ["walk", "bicycle", "motorbike", "car"]
+	for vid: String in order:
+		var info: Dictionary = GameManager.VEHICLES[vid] as Dictionary
+		var owned: bool = GameManager.owned_vehicles.has(vid)
+		var equipped: bool = (GameManager.equipped_vehicle == vid)
+		var price: float = float(info["price"])
+
+		var card: PanelContainer = PanelContainer.new()
+		var border_c: Color = Color("#4ade80") if equipped else Color("#334155")
+		card.add_theme_stylebox_override("panel", _make_box(Color("#192334"), border_c, 1, 4, 6, 5))
+
+		var hbox: HBoxContainer = HBoxContainer.new()
+		hbox.add_theme_constant_override("separation", 6)
+		card.add_child(hbox)
+
+		var lbl: Label = Label.new()
+		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lbl.add_theme_font_size_override("font_size", 9)
+		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lbl.text = "%s (Tốc độ: %.0f)\n%s" % [
+			str(info["name"]),
+			float(info["speed"]),
+			str(info["desc"]),
+		]
+		hbox.add_child(lbl)
+
+		var btn: Button = Button.new()
+		btn.custom_minimum_size = Vector2(78.0, 28.0)
+		btn.add_theme_font_size_override("font_size", 9)
+		if equipped:
+			btn.text = "Đang dùng"
+			btn.disabled = true
+			_style_button(btn, Color("#15803d"), Color("#16a34a"), Color("#166534"), Color("#86efac"))
+		elif owned:
+			btn.text = "Sử dụng"
+			_style_button(btn, Color("#1d4ed8"), Color("#2563eb"), Color("#1e40af"), Color("#93c5fd"))
+		else:
+			btn.text = "Mua %s" % EconomyEngine.format_vnd(price, true)
+			btn.disabled = EconomyEngine.cash < price
+			_style_button(btn, Color("#b45309"), Color("#d97706"), Color("#92400e"), Color("#fde047"))
+
+		var target_id: String = vid
+		btn.pressed.connect(func() -> void:
+			var res: Dictionary = GameManager.buy_or_equip_vehicle(target_id)
+			var ok: bool = bool(res.get("success", false))
+			EventBus.notification_pushed.emit(str(res.get("message", "")), "success" if ok else "warn")
+			refresh_ui()
+		)
+		hbox.add_child(btn)
+		vehicle_list_vbox.add_child(card)
 
 
 func _refresh_profile_tab() -> void:

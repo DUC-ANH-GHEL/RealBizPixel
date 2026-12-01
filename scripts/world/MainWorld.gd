@@ -9,8 +9,8 @@ extends Node2D
 signal dashboard_requested()
 
 const TILE_SIZE: int = 16
-const MAP_COLS: int = 64
-const MAP_ROWS: int = 40
+const MAP_COLS: int = 96
+const MAP_ROWS: int = 72
 const MAP_PIXEL_SIZE: Vector2i = Vector2i(MAP_COLS * TILE_SIZE, MAP_ROWS * TILE_SIZE)
 
 const TILE_WOOD: int = 0
@@ -29,59 +29,59 @@ const TILE_WALL_SLATE: int = 11
 const NPC_SCENE: PackedScene = preload("res://scenes/world/NPC.tscn")
 
 const EMPLOYEE_DESK_POSITIONS: Array[Vector2] = [
-	Vector2(456.0, 76.0),
-	Vector2(520.0, 76.0),
-	Vector2(584.0, 76.0),
-	Vector2(648.0, 76.0),
-	Vector2(712.0, 76.0),
-	Vector2(776.0, 76.0),
+	Vector2(768.0, 140.0),
+	Vector2(832.0, 140.0),
+	Vector2(896.0, 140.0),
+	Vector2(960.0, 140.0),
+	Vector2(1024.0, 140.0),
+	Vector2(1088.0, 140.0),
 ]
 
 const SHELF_POSITIONS: Array[Vector2] = [
-	Vector2(752.0, 168.0),
-	Vector2(800.0, 168.0),
-	Vector2(848.0, 168.0),
+	Vector2(1008.0, 236.0),
+	Vector2(1056.0, 236.0),
+	Vector2(1104.0, 236.0),
 ]
 
-const SHOP_DOORWAY_POS: Vector2 = Vector2(656.0, 216.0)
-const COUNTER_SERVICE_POS: Vector2 = Vector2(544.0, 184.0)
-const ROOM_SPAWN_POS: Vector2 = Vector2(168.0, 144.0)
+const SHOP_DOORWAY_POS: Vector2 = Vector2(928.0, 316.0)
+const COUNTER_SERVICE_POS: Vector2 = Vector2(840.0, 256.0)
+const ROOM_SPAWN_POS: Vector2 = Vector2(216.0, 208.0)
 
 const INDOOR_CAMERA_ZOOM: Vector2 = Vector2(1.32, 1.32)
-const OUTDOOR_CAMERA_ZOOM: Vector2 = Vector2(1.08, 1.08)
+const OUTDOOR_CAMERA_ZOOM: Vector2 = Vector2(1.02, 1.02)
 
-## Danh sách 5 tòa nhà: tọa độ nội thất (Rect2), màu mái nhà khi nhìn từ ngoài đường, và tên biển hiệu
+## Danh sách 5 tòa nhà phân bố quanh co theo 5 khu vực riêng biệt quanh Công Viên Trung Tâm
 const BUILDINGS: Dictionary = {
 	"phong_tro": {
-		"rect": Rect2(48.0, 32.0, 256.0, 192.0),
+		"rect": Rect2(96.0, 96.0, 256.0, 192.0),
 		"roof_color": Color("#8c4435"),
 		"trim_color": Color("#c46d53"),
 		"sign_text": "PHÒNG TRỌ CỦA BẠN",
 		"sign_color": Color("#86efac"),
 	},
 	"cua_hang": {
-		"rect": Rect2(384.0, 32.0, 560.0, 192.0),
+		"rect": Rect2(704.0, 96.0, 464.0, 224.0),
 		"roof_color": Color("#2d4f73"),
 		"trim_color": Color("#4a7ab0"),
 		"sign_text": "CỬA HÀNG / VĂN PHÒNG",
 		"sign_color": Color("#93c5fd"),
 	},
 	"quan_co_ba": {
-		"rect": Rect2(48.0, 384.0, 288.0, 208.0),
+		"rect": Rect2(96.0, 576.0, 288.0, 208.0),
 		"roof_color": Color("#a8322d"),
 		"trim_color": Color("#e05a47"),
 		"sign_text": "QUÁN ĂN CÔ BA (Lấy Đồ)",
 		"sign_color": Color("#fca5a5"),
 	},
 	"chung_cu": {
-		"rect": Rect2(384.0, 384.0, 288.0, 208.0),
+		"rect": Rect2(608.0, 896.0, 304.0, 208.0),
 		"roof_color": Color("#475569"),
 		"trim_color": Color("#64748b"),
 		"sign_text": "CHUNG CƯ HẠNH PHÚC",
 		"sign_color": Color("#fde047"),
 	},
 	"cho_dau_moi": {
-		"rect": Rect2(720.0, 384.0, 256.0, 208.0),
+		"rect": Rect2(1184.0, 512.0, 272.0, 240.0),
 		"roof_color": Color("#1e40af"),
 		"trim_color": Color("#3b82f6"),
 		"sign_text": "CHỢ ĐẦU MỐI NHẬP HÀNG",
@@ -249,33 +249,57 @@ func _build_neighborhood_tilemap() -> void:
 	ground_layer.clear()
 	wall_layer.clear()
 
-	# Nền cỏ & đường phố trung tâm (vạch vàng chỉ kẻ ở làn giữa row 18 cho gọn mắt!)
+	# Bản đồ thị trấn quanh co rộng lớn 96x72 ô: Đại lộ Bắc + Đường nhánh Tây & Đông + Vòng Nam + Công Viên Hồ Nước Trung Tâm!
 	for y: int in range(MAP_ROWS):
 		for x: int in range(MAP_COLS):
 			var cell: Vector2i = Vector2i(x, y)
-			if y == 18:
+			var is_h_north: bool = (y >= 22 and y <= 24)
+			var is_v_west: bool = (x >= 28 and x <= 30 and y >= 22 and y <= 54)
+			var is_v_east: bool = (x >= 68 and x <= 70 and y >= 22 and y <= 54)
+			var is_h_south: bool = (y >= 51 and y <= 53 and x >= 28 and x <= 70)
+			var is_h_food: bool = (y >= 32 and y <= 33 and x >= 6 and x <= 30)
+			var is_h_market: bool = (y >= 28 and y <= 29 and x >= 68 and x <= 90)
+			var is_road_center: bool = (
+				(y == 23)
+				or (y == 52 and x >= 30 and x <= 68)
+			)
+			var is_road: bool = is_h_north or is_v_west or is_v_east or is_h_south or is_h_food or is_h_market
+			# Vỉa hè đá ấm lượn dọc các trục đường & lối đi bộ quanh Công Viên Trung Tâm
+			var is_sidewalk: bool = (
+				(y >= 19 and y <= 26 and x >= 4 and x <= 92)
+				or (x >= 26 and x <= 32 and y >= 19 and y <= 56)
+				or (x >= 66 and x <= 72 and y >= 19 and y <= 56)
+				or (y >= 49 and y <= 56 and x >= 26 and x <= 72)
+				or (y >= 30 and y <= 36 and x >= 5 and x <= 32)
+				or (y >= 26 and y <= 32 and x >= 66 and x <= 91)
+				# Lối đi bộ hình dấu + và vòng quảng trường giữa Công Viên Trung Tâm
+				or (x >= 47 and x <= 50 and y >= 25 and y <= 51)
+				or (y >= 38 and y <= 40 and x >= 31 and x <= 67)
+				or (x >= 42 and x <= 55 and y >= 34 and y <= 44)
+			)
+			if is_road_center:
 				ground_layer.set_cell(cell, source_id, Vector2i(TILE_ROAD, 0))
-			elif y == 17 or y == 19:
+			elif is_road:
 				ground_layer.set_cell(cell, source_id, Vector2i(TILE_ROAD_PLAIN, 0))
-			elif (y >= 14 and y <= 16) or (y >= 20 and y <= 23):
+			elif is_sidewalk:
 				ground_layer.set_cell(cell, source_id, Vector2i(TILE_SIDEWALK, 0))
 			else:
 				ground_layer.set_cell(cell, source_id, Vector2i(TILE_GRASS, 0))
 
-	# 1. PHÒNG TRỌ CỦA BẠN (Sàn gỗ xương cá + Tường gỗ ấm)
-	_build_room_footprint(source_id, 3, 18, 2, 13, 10, 12, "bottom", TILE_WOOD, TILE_WALL_WOOD)
+	# 1. PHÒNG TRỌ CỦA BẠN (Ngõ Tây Bắc: cols 6..21, rows 6..17)
+	_build_room_footprint(source_id, 6, 21, 6, 17, 13, 14, "bottom", TILE_WOOD, TILE_WALL_WOOD)
 
-	# 2. CỬA HÀNG / VĂN PHÒNG (Sàn gạch kem sáng + Tường gỗ)
-	_build_room_footprint(source_id, 24, 58, 2, 13, 39, 42, "bottom", TILE_FLOOR_CREAM, TILE_WALL_WOOD)
+	# 2. CỬA HÀNG / VĂN PHÒNG (Đại lộ Đông Bắc: cols 44..72, rows 6..19)
+	_build_room_footprint(source_id, 44, 72, 6, 19, 57, 59, "bottom", TILE_FLOOR_CREAM, TILE_WALL_WOOD)
 
-	# 3. QUÁN ĂN CÔ BA (Sàn gạch hoa xanh ngọc + Tường kem ấm)
-	_build_room_footprint(source_id, 3, 20, 24, 36, 10, 13, "top", TILE_FLOOR_MINT, TILE_WALL_CREAM)
+	# 3. QUÁN ĂN CÔ BA (Góc Phố Ẩm Thực Tây Nam: cols 6..23, rows 36..48)
+	_build_room_footprint(source_id, 6, 23, 36, 48, 13, 15, "top", TILE_FLOOR_MINT, TILE_WALL_CREAM)
 
-	# 4. CHUNG CƯ HẠNH PHÚC (Sàn đá xám sang trọng + Tường xám xanh)
-	_build_room_footprint(source_id, 24, 41, 24, 36, 31, 34, "top", TILE_SIDEWALK, TILE_WALL_SLATE)
+	# 4. CHUNG CƯ HẠNH PHÚC (Quảng Trường Nam: cols 38..56, rows 56..68)
+	_build_room_footprint(source_id, 38, 56, 56, 68, 46, 48, "top", TILE_SIDEWALK, TILE_WALL_SLATE)
 
-	# 5. CHỢ ĐẦU MỐI NHẬP HÀNG (Sàn gỗ kho + Tường gạch đỏ)
-	_build_room_footprint(source_id, 45, 60, 24, 36, 51, 54, "top", TILE_WOOD, TILE_BRICK)
+	# 5. CHỢ ĐẦU MỐI NHẬP HÀNG (Khu Chợ Sỉ Phía Đông: cols 74..90, rows 32..46)
+	_build_room_footprint(source_id, 74, 90, 32, 46, 81, 83, "top", TILE_WOOD, TILE_BRICK)
 
 
 func _build_room_footprint(
@@ -310,6 +334,10 @@ func _build_room_footprint(
 # ==============================================================================
 
 func _setup_furniture_and_zones() -> void:
+	boss_desk.position = Vector2(268.0, 146.0)
+	var cash_counter_node: Node2D = cash_counter_sprite.get_parent() as Node2D
+	if cash_counter_node != null:
+		cash_counter_node.position = Vector2(840.0, 232.0)
 	boss_desk_sprite.texture = PlaceholderArt.get_computer_desk()
 	cash_counter_sprite.texture = PlaceholderArt.get_cash_counter()
 	desk_prompt.visible = false
@@ -319,47 +347,47 @@ func _setup_furniture_and_zones() -> void:
 	_create_interactive_station(
 		"giuong_ngu",
 		PlaceholderArt.get_bed_texture(),
-		Vector2(104.0, 104.0),
+		Vector2(148.0, 154.0),
 		Vector2(22.0, 24.0),
 		Vector2(0.0, 2.0),
 		36.0,
-		"[E] Đi Ngủ (Hết Ngày)"
+		"Đi Ngủ (Hết Ngày)"
 	)
 
 	# 2. Vùng nhận giao hàng tại Cửa Hàng / Văn Phòng
-	_create_zone_trigger_only("cua_hang", Vector2(656.0, 176.0), 44.0, "[E] Giao Hàng Văn Phòng")
+	_create_zone_trigger_only("cua_hang", Vector2(928.0, 240.0), 48.0, "Giao Hàng Văn Phòng")
 
 	# 3. Quán Ăn Cô Ba (Lấy đơn giao đồ ăn)
 	_create_interactive_station(
 		"quan_co_ba",
 		PlaceholderArt.get_food_stall_texture(),
-		Vector2(192.0, 448.0),
+		Vector2(232.0, 660.0),
 		Vector2(28.0, 16.0),
 		Vector2(0.0, 2.0),
 		44.0,
-		"[E] Quán Ăn Cô Ba"
+		"Quán Ăn Cô Ba"
 	)
 
 	# 4. Sảnh Chung Cư Hạnh Phúc (Điểm giao hàng cho khách)
 	_create_interactive_station(
 		"chung_cu",
 		PlaceholderArt.get_apartment_gate_texture(),
-		Vector2(528.0, 448.0),
+		Vector2(752.0, 960.0),
 		Vector2(26.0, 16.0),
 		Vector2(0.0, 2.0),
 		44.0,
-		"[E] Chung Cư Hạnh Phúc"
+		"Chung Cư Hạnh Phúc"
 	)
 
 	# 5. Chợ Đầu Mối Nhập Hàng (Nhập hàng tận gốc / Lấy đơn giao vật tư)
 	_create_interactive_station(
 		"cho_dau_moi",
 		PlaceholderArt.get_market_stall_texture(),
-		Vector2(848.0, 448.0),
+		Vector2(1312.0, 624.0),
 		Vector2(28.0, 16.0),
 		Vector2(0.0, 2.0),
 		44.0,
-		"[E] Chợ Đầu Mối"
+		"Chợ Đầu Mối"
 	)
 
 	# Bàn làm việc cho nhân viên trong Cửa Hàng / Văn Phòng
@@ -377,80 +405,105 @@ func _setup_furniture_and_zones() -> void:
 		_create_static_prop(stex, SHELF_POSITIONS[si], Vector2(26.0, 14.0), Vector2(0.0, 6.0))
 
 	# === 1. CỬA RA VÀO LIMEZU CÓ HIỆU ỨNG ĐÓNG/MỞ TỰ ĐỘNG CHO CẢ 5 TÒA NHÀ ===
-	_create_animated_door("phong_tro", "swing_wood", Vector2(184.0, 212.0))         # Cửa gỗ đôi mở bản lề (Phòng Trọ)
-	_create_animated_door("cua_hang", "slide_glass", Vector2(656.0, 212.0))         # Cửa kính trượt tự động (Cửa Hàng)
-	_create_animated_door("quan_co_ba", "swing_wood_glass", Vector2(192.0, 392.0))  # Cửa gỗ kính mở bản lề (Quán Cô Ba)
-	_create_animated_door("chung_cu", "slide_lobby", Vector2(528.0, 392.0))         # Cửa kính trượt sảnh (Chung Cư)
-	_create_animated_door("cho_dau_moi", "shutter", Vector2(848.0, 392.0))          # Cửa cuốn kim loại kéo lên (Chợ Đầu Mối)
+	_create_animated_door("phong_tro", "swing_wood", Vector2(224.0, 276.0))          # Cửa gỗ đôi mở bản lề (Phòng Trọ)
+	_create_animated_door("cua_hang", "slide_glass", Vector2(936.0, 308.0))          # Cửa kính trượt tự động (Cửa Hàng)
+	_create_animated_door("quan_co_ba", "swing_wood_glass", Vector2(232.0, 584.0))   # Cửa gỗ kính mở bản lề (Quán Cô Ba)
+	_create_animated_door("chung_cu", "slide_lobby", Vector2(760.0, 904.0))          # Cửa kính trượt sảnh (Chung Cư)
+	_create_animated_door("cho_dau_moi", "shutter", Vector2(1320.0, 520.0))          # Cửa cuốn kim loại kéo lên (Chợ Đầu Mối)
 
 	# === 2. FULL NỘI THẤT PHÒNG TRỌ CỦA BẠN ===
-	_place_floor_decor("rug_red", Vector2(168.0, 148.0), 1)
-	_place_floor_decor("window_curtain", Vector2(168.0, 44.0), 2)
-	_place_floor_decor("painting_land", Vector2(260.0, 44.0), 2)
-	_place_floor_decor("pinboard", Vector2(224.0, 52.0), 2)
-	_place_ysort_decor("wardrobe", Vector2(76.0, 74.0))
-	_place_ysort_decor("lamp_red", Vector2(138.0, 88.0))
-	_place_ysort_decor("chair_wood", Vector2(224.0, 118.0))
-	_place_ysort_decor("potted_plant", Vector2(278.0, 78.0))
-	_place_ysort_decor("bookshelf", Vector2(268.0, 144.0))
-	_place_ysort_decor("tv_wall", Vector2(82.0, 142.0))
+	_place_floor_decor("rug_red", Vector2(216.0, 212.0), 1)
+	_place_floor_decor("window_curtain", Vector2(216.0, 108.0), 2)
+	_place_floor_decor("painting_land", Vector2(308.0, 108.0), 2)
+	_place_floor_decor("pinboard", Vector2(272.0, 116.0), 2)
+	_place_ysort_decor("wardrobe", Vector2(124.0, 138.0))
+	_place_ysort_decor("lamp_red", Vector2(186.0, 152.0))
+	_place_ysort_decor("chair_wood", Vector2(272.0, 182.0))
+	_place_ysort_decor("potted_plant", Vector2(326.0, 142.0))
+	_place_ysort_decor("bookshelf", Vector2(316.0, 208.0))
+	_place_ysort_decor("tv_wall", Vector2(130.0, 206.0))
 
 	# === 3. FULL NỘI THẤT CỬA HÀNG / VĂN PHÒNG ===
-	_place_floor_decor("rug_blue", Vector2(656.0, 148.0), 1)
-	_place_floor_decor("rug_green", Vector2(884.0, 144.0), 1)
-	_place_floor_decor("window_glass", Vector2(490.0, 44.0), 2)
-	_place_floor_decor("window_glass", Vector2(656.0, 44.0), 2)
-	_place_floor_decor("window_glass", Vector2(820.0, 44.0), 2)
-	_place_floor_decor("world_map", Vector2(584.0, 48.0), 2)
-	_place_floor_decor("whiteboard", Vector2(736.0, 48.0), 2)
-	_place_ysort_decor("locker", Vector2(414.0, 76.0))
-	_place_ysort_decor("potted_plant", Vector2(436.0, 84.0))
-	_place_ysort_decor("potted_plant", Vector2(912.0, 84.0))
-	_place_ysort_decor("store_fridge", Vector2(468.0, 152.0))
-	_place_ysort_decor("sofa_pink", Vector2(886.0, 128.0))
+	_place_floor_decor("rug_blue", Vector2(928.0, 224.0), 1)
+	_place_floor_decor("rug_green", Vector2(1096.0, 212.0), 1)
+	_place_floor_decor("window_glass", Vector2(780.0, 108.0), 2)
+	_place_floor_decor("window_glass", Vector2(936.0, 108.0), 2)
+	_place_floor_decor("window_glass", Vector2(1080.0, 108.0), 2)
+	_place_floor_decor("world_map", Vector2(856.0, 112.0), 2)
+	_place_floor_decor("whiteboard", Vector2(1008.0, 112.0), 2)
+	_place_ysort_decor("locker", Vector2(734.0, 142.0))
+	_place_ysort_decor("potted_plant", Vector2(756.0, 150.0))
+	_place_ysort_decor("potted_plant", Vector2(1136.0, 150.0))
+	_place_ysort_decor("store_fridge", Vector2(780.0, 224.0))
+	_place_ysort_decor("sofa_pink", Vector2(1112.0, 192.0))
 
-	# === 4. FULL NỘI THẤT QUÁN ĂN CÔ BA (Bếp lửa, bàn ăn có món nóng, tủ nước ngọt) ===
-	_place_floor_decor("rug_red", Vector2(192.0, 502.0), 1)
-	_place_floor_decor("window_wood", Vector2(112.0, 404.0), 2)
-	_place_floor_decor("window_wood", Vector2(272.0, 404.0), 2)
-	_place_ysort_decor("hearth_stove", Vector2(138.0, 444.0))
-	_place_ysort_decor("store_fridge", Vector2(276.0, 444.0))
-	_place_ysort_decor("dining_table", Vector2(114.0, 514.0))
-	_place_ysort_decor("dining_table", Vector2(192.0, 536.0))
-	_place_ysort_decor("dining_table", Vector2(268.0, 514.0))
-	_place_floor_decor("food_plate_1", Vector2(108.0, 506.0), 4)
-	_place_floor_decor("food_plate_2", Vector2(192.0, 528.0), 4)
-	_place_floor_decor("food_plate_3", Vector2(268.0, 506.0), 4)
-	_place_ysort_decor("chair_wood", Vector2(92.0, 518.0))
-	_place_ysort_decor("chair_wood", Vector2(290.0, 518.0))
-	_place_ysort_decor("potted_plant", Vector2(76.0, 444.0))
+	# === 4. FULL NỘI THẤT QUÁN ĂN CÔ BA ===
+	_place_floor_decor("rug_red", Vector2(240.0, 694.0), 1)
+	_place_floor_decor("window_wood", Vector2(160.0, 596.0), 2)
+	_place_floor_decor("window_wood", Vector2(320.0, 596.0), 2)
+	_place_ysort_decor("hearth_stove", Vector2(186.0, 636.0))
+	_place_ysort_decor("store_fridge", Vector2(324.0, 636.0))
+	_place_ysort_decor("dining_table", Vector2(162.0, 706.0))
+	_place_ysort_decor("dining_table", Vector2(240.0, 728.0))
+	_place_ysort_decor("dining_table", Vector2(316.0, 706.0))
+	_place_floor_decor("food_plate_1", Vector2(156.0, 698.0), 4)
+	_place_floor_decor("food_plate_2", Vector2(240.0, 720.0), 4)
+	_place_floor_decor("food_plate_3", Vector2(316.0, 698.0), 4)
+	_place_ysort_decor("chair_wood", Vector2(140.0, 710.0))
+	_place_ysort_decor("chair_wood", Vector2(338.0, 710.0))
+	_place_ysort_decor("potted_plant", Vector2(124.0, 636.0))
 
-	# === 5. FULL NỘI THẤT SẢNH CHUNG CƯ HẠNH PHÚC (Lễ tân, hòm thư, sofa, cây cọ) ===
-	_place_floor_decor("rug_blue", Vector2(528.0, 496.0), 1)
-	_place_floor_decor("mailboxes", Vector2(448.0, 424.0), 2)
-	_place_floor_decor("painting_trio", Vector2(604.0, 420.0), 2)
-	_place_ysort_decor("reception_desk", Vector2(600.0, 464.0))
-	_place_ysort_decor("sofa_grey", Vector2(452.0, 516.0))
-	_place_ysort_decor("sofa_grey", Vector2(598.0, 516.0))
-	_place_ysort_decor("mirror_tall", Vector2(414.0, 460.0))
-	_place_ysort_decor("palm_tree", Vector2(416.0, 540.0))
-	_place_ysort_decor("palm_tree", Vector2(638.0, 540.0))
+	# === 5. FULL NỘI THẤT SẢNH CHUNG CƯ HẠNH PHÚC ===
+	_place_floor_decor("rug_blue", Vector2(752.0, 1008.0), 1)
+	_place_floor_decor("mailboxes", Vector2(672.0, 936.0), 2)
+	_place_floor_decor("painting_trio", Vector2(828.0, 932.0), 2)
+	_place_ysort_decor("reception_desk", Vector2(824.0, 976.0))
+	_place_ysort_decor("sofa_grey", Vector2(676.0, 1028.0))
+	_place_ysort_decor("sofa_grey", Vector2(822.0, 1028.0))
+	_place_ysort_decor("mirror_tall", Vector2(638.0, 972.0))
+	_place_ysort_decor("palm_tree", Vector2(640.0, 1052.0))
+	_place_ysort_decor("palm_tree", Vector2(862.0, 1052.0))
 
-	# === 6. FULL NỘI THẤT CHỢ ĐẦU MỐI NHẬP HÀNG (Kệ hàng, thùng gỗ, hũ gia vị) ===
-	_place_ysort_decor("market_shelf", Vector2(768.0, 446.0))
-	_place_ysort_decor("market_shelf", Vector2(924.0, 446.0))
-	_place_ysort_decor("market_jars", Vector2(778.0, 520.0))
-	_place_ysort_decor("crates_pile", Vector2(852.0, 528.0))
-	_place_ysort_decor("crates_pile", Vector2(924.0, 520.0))
-	_place_ysort_decor("potted_plant", Vector2(752.0, 492.0))
+	# === 6. FULL NỘI THẤT CHỢ ĐẦU MỐI NHẬP HÀNG ===
+	_place_ysort_decor("market_shelf", Vector2(1236.0, 576.0))
+	_place_ysort_decor("market_shelf", Vector2(1392.0, 576.0))
+	_place_ysort_decor("market_jars", Vector2(1246.0, 650.0))
+	_place_ysort_decor("crates_pile", Vector2(1320.0, 668.0))
+	_place_ysort_decor("crates_pile", Vector2(1392.0, 658.0))
+	_place_ysort_decor("potted_plant", Vector2(1220.0, 620.0))
+
+	# Hồ nước xanh trong & bãi cỏ Công Viên Trung Tâm (giữa thị trấn, tạo điểm nhấn nên thơ!)
+	var pond_border: ColorRect = ColorRect.new()
+	pond_border.position = Vector2(716.0, 572.0)
+	pond_border.size = Vector2(148.0, 92.0)
+	pond_border.color = Color("#8c7355")
+	pond_border.z_index = 1
+	pond_border.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(pond_border)
+
+	var pond_water: ColorRect = ColorRect.new()
+	pond_water.position = Vector2(722.0, 578.0)
+	pond_water.size = Vector2(136.0, 80.0)
+	pond_water.color = Color("#38bdf8")
+	pond_water.z_index = 1
+	pond_water.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(pond_water)
+
+	var pond_hi: ColorRect = ColorRect.new()
+	pond_hi.position = Vector2(734.0, 590.0)
+	pond_hi.size = Vector2(56.0, 14.0)
+	pond_hi.color = Color("#7dd3fc")
+	pond_hi.z_index = 1
+	pond_hi.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(pond_hi)
 
 	# Các thùng hàng tồn kho đặt ngay trong Phòng Trọ & Cửa Hàng
 	var box_positions: Array[Vector2] = [
-		Vector2(92.0, 176.0),
-		Vector2(110.0, 180.0),
-		Vector2(246.0, 174.0),
-		Vector2(432.0, 164.0),
-		Vector2(452.0, 170.0),
+		Vector2(140.0, 240.0),
+		Vector2(158.0, 244.0),
+		Vector2(294.0, 238.0),
+		Vector2(752.0, 248.0),
+		Vector2(772.0, 254.0),
 	]
 	for bpos: Vector2 in box_positions:
 		var box_spr: Sprite2D = Sprite2D.new()
@@ -460,19 +513,23 @@ func _setup_furniture_and_zones() -> void:
 		y_sort_entities.add_child(box_spr)
 		_stock_box_sprites.append(box_spr)
 
-	# Cây xanh & đèn đường trang trí khu phố giúp dễ định hướng và sinh động hơn
+	# Cây cổ thụ tán tròn Stardew Valley rải quanh công viên & các con đường quanh co
 	var tree_positions: Array[Vector2] = [
-		Vector2(24.0, 96.0), Vector2(24.0, 180.0), Vector2(344.0, 88.0), Vector2(344.0, 176.0),
-		Vector2(984.0, 112.0), Vector2(24.0, 440.0), Vector2(24.0, 540.0),
-		Vector2(360.0, 440.0), Vector2(360.0, 540.0), Vector2(696.0, 440.0), Vector2(696.0, 540.0),
-		Vector2(1000.0, 460.0),
+		Vector2(56.0, 140.0), Vector2(56.0, 260.0), Vector2(392.0, 140.0), Vector2(460.0, 140.0),
+		Vector2(560.0, 140.0), Vector2(640.0, 140.0), Vector2(1210.0, 140.0), Vector2(1340.0, 140.0),
+		Vector2(56.0, 620.0), Vector2(56.0, 740.0), Vector2(420.0, 620.0), Vector2(420.0, 720.0),
+		Vector2(580.0, 500.0), Vector2(640.0, 500.0), Vector2(960.0, 500.0), Vector2(1010.0, 640.0),
+		Vector2(580.0, 730.0), Vector2(960.0, 730.0), Vector2(540.0, 940.0), Vector2(960.0, 940.0),
+		Vector2(1480.0, 580.0), Vector2(1480.0, 700.0),
 	]
 	for tpos: Vector2 in tree_positions:
-		_create_static_prop(PlaceholderArt.get_tree_texture(), tpos, Vector2(12.0, 10.0), Vector2(0.0, 8.0))
+		_create_static_prop(PlaceholderArt.get_tree_texture(), tpos, Vector2(12.0, 10.0), Vector2(0.0, 12.0))
 
 	var lamp_positions: Array[Vector2] = [
-		Vector2(128.0, 250.0), Vector2(344.0, 250.0), Vector2(560.0, 250.0), Vector2(780.0, 250.0),
-		Vector2(128.0, 336.0), Vector2(360.0, 336.0), Vector2(696.0, 336.0), Vector2(920.0, 336.0),
+		Vector2(160.0, 342.0), Vector2(380.0, 342.0), Vector2(620.0, 342.0), Vector2(860.0, 342.0),
+		Vector2(1140.0, 342.0), Vector2(1380.0, 342.0),
+		Vector2(432.0, 520.0), Vector2(432.0, 760.0), Vector2(1072.0, 520.0), Vector2(1072.0, 760.0),
+		Vector2(620.0, 816.0), Vector2(880.0, 816.0), Vector2(704.0, 558.0), Vector2(876.0, 670.0),
 	]
 	for lpos: Vector2 in lamp_positions:
 		var lamp: Sprite2D = Sprite2D.new()
@@ -481,7 +538,6 @@ func _setup_furniture_and_zones() -> void:
 		lamp.position = lpos
 		y_sort_entities.add_child(lamp)
 
-		# Ánh sáng vàng ấm tỏa ra từ đèn đường khi trời tối
 		var light: PointLight2D = PointLight2D.new()
 		light.texture = PlaceholderArt.get_light_glow_texture()
 		light.texture_scale = 2.6
@@ -491,19 +547,18 @@ func _setup_furniture_and_zones() -> void:
 		lamp.add_child(light)
 		_night_lights.append(light)
 
-	# Đạo cụ vỉa hè Kenney Modern City (thùng rác, trụ cứu hỏa, hòm thư, xe đẩy đồ ăn, sạp trái cây)
+	# Đạo cụ vỉa hè (sọt trái cây, xe đẩy đồ ăn, thùng rác, hòm thư, trụ cứu hỏa)
 	var street_props: Array[Dictionary] = [
-		{"c": 15, "r": 13, "w": 1, "h": 1, "pos": Vector2(64.0, 234.0)},    # Thùng rác trước phòng trọ
-		{"c": 12, "r": 15, "w": 1, "h": 1, "pos": Vector2(404.0, 234.0)},   # Hòm thư xanh trước công ty
-		{"c": 15, "r": 14, "w": 1, "h": 1, "pos": Vector2(506.0, 342.0)},   # Trụ cứu hỏa vỉa hè
-		{"c": 16, "r": 13, "w": 1, "h": 1, "pos": Vector2(716.0, 234.0)},   # Thùng rác vỉa hè công ty
-		{"c": 34, "r": 14, "w": 2, "h": 2, "pos": Vector2(280.0, 366.0)},   # Xe đẩy bán đồ ăn trước Quán Cô Ba
-		{"c": 10, "r": 18, "w": 1, "h": 1, "pos": Vector2(126.0, 374.0)},   # Sọt cam/rau trước Quán Cô Ba
-		{"c": 11, "r": 18, "w": 1, "h": 1, "pos": Vector2(144.0, 374.0)},   # Sọt rau xanh trước Quán Cô Ba
-		{"c": 10, "r": 18, "w": 1, "h": 1, "pos": Vector2(764.0, 374.0)},   # Sọt hoa quả Chợ Đầu Mối
-		{"c": 11, "r": 18, "w": 1, "h": 1, "pos": Vector2(782.0, 374.0)},   # Sọt rau củ Chợ Đầu Mối
-		{"c": 12, "r": 18, "w": 1, "h": 1, "pos": Vector2(800.0, 374.0)},   # Sọt trái cây Chợ Đầu Mối
-		{"c": 14, "r": 15, "w": 2, "h": 2, "pos": Vector2(920.0, 368.0)},   # Thùng hàng xuất nhập Chợ Đầu Mối
+		{"c": 15, "r": 13, "w": 1, "h": 1, "pos": Vector2(112.0, 304.0)},
+		{"c": 12, "r": 15, "w": 1, "h": 1, "pos": Vector2(724.0, 336.0)},
+		{"c": 15, "r": 14, "w": 1, "h": 1, "pos": Vector2(680.0, 876.0)},
+		{"c": 34, "r": 14, "w": 2, "h": 2, "pos": Vector2(328.0, 560.0)},
+		{"c": 10, "r": 18, "w": 1, "h": 1, "pos": Vector2(160.0, 566.0)},
+		{"c": 11, "r": 18, "w": 1, "h": 1, "pos": Vector2(178.0, 566.0)},
+		{"c": 10, "r": 18, "w": 1, "h": 1, "pos": Vector2(1228.0, 500.0)},
+		{"c": 11, "r": 18, "w": 1, "h": 1, "pos": Vector2(1246.0, 500.0)},
+		{"c": 12, "r": 18, "w": 1, "h": 1, "pos": Vector2(1264.0, 500.0)},
+		{"c": 14, "r": 15, "w": 2, "h": 2, "pos": Vector2(1400.0, 496.0)},
 	]
 	for sp: Dictionary in street_props:
 		var ktex: ImageTexture = PlaceholderArt.get_kenney_city_tile(int(sp["c"]), int(sp["r"]), int(sp["w"]), int(sp["h"]))
@@ -514,15 +569,13 @@ func _setup_furniture_and_zones() -> void:
 			kspr.position = sp["pos"] as Vector2
 			y_sort_entities.add_child(kspr)
 
-	# Bụi hoa nhiều màu & ghế gỗ công viên dọc vỉa hè tạo cảm giác nên thơ như Stardew Valley
+	# Bụi hoa nhiều màu & ghế gỗ công viên quanh hồ nước & vỉa hè
 	var flower_spots: Array[Vector2] = [
-		Vector2(44.0, 224.0), Vector2(316.0, 224.0), Vector2(362.0, 224.0),
-		Vector2(342.0, 128.0), Vector2(362.0, 148.0), Vector2(968.0, 152.0),
-		Vector2(986.0, 224.0), Vector2(40.0, 368.0), Vector2(344.0, 376.0),
-		Vector2(368.0, 488.0), Vector2(686.0, 376.0), Vector2(698.0, 492.0),
-		Vector2(986.0, 376.0), Vector2(996.0, 512.0),
-		Vector2(246.0, 226.0), Vector2(598.0, 226.0), Vector2(716.0, 226.0),
-		Vector2(470.0, 374.0), Vector2(586.0, 374.0),
+		Vector2(104.0, 296.0), Vector2(342.0, 296.0), Vector2(496.0, 196.0), Vector2(604.0, 196.0),
+		Vector2(704.0, 558.0), Vector2(880.0, 558.0), Vector2(704.0, 678.0), Vector2(880.0, 678.0),
+		Vector2(640.0, 620.0), Vector2(940.0, 620.0), Vector2(540.0, 560.0), Vector2(1010.0, 560.0),
+		Vector2(104.0, 560.0), Vector2(380.0, 560.0), Vector2(616.0, 882.0), Vector2(900.0, 882.0),
+		Vector2(1188.0, 500.0), Vector2(1446.0, 500.0),
 	]
 	for fi: int in range(flower_spots.size()):
 		var flw: Sprite2D = Sprite2D.new()
@@ -532,10 +585,12 @@ func _setup_furniture_and_zones() -> void:
 		y_sort_entities.add_child(flw)
 
 	var bench_spots: Array[Vector2] = [
-		Vector2(268.0, 242.0),
-		Vector2(476.0, 242.0),
-		Vector2(442.0, 356.0),
-		Vector2(624.0, 356.0),
+		Vector2(790.0, 554.0),
+		Vector2(790.0, 682.0),
+		Vector2(666.0, 620.0),
+		Vector2(912.0, 620.0),
+		Vector2(308.0, 326.0),
+		Vector2(820.0, 336.0),
 	]
 	for b_pos: Vector2 in bench_spots:
 		var bench: Sprite2D = Sprite2D.new()
@@ -553,16 +608,16 @@ func _setup_atmosphere_and_traffic() -> void:
 
 	# Đèn vàng ấm tỏa ra từ trong phòng & từ mặt tiền 5 tòa nhà khi chiều/tối
 	var indoor_lamp_spots: Array[Vector2] = [
-		Vector2(168.0, 118.0),
-		Vector2(560.0, 118.0),
-		Vector2(760.0, 118.0),
-		Vector2(192.0, 448.0),
+		Vector2(216.0, 182.0),
+		Vector2(860.0, 182.0),
+		Vector2(1040.0, 182.0),
+		Vector2(232.0, 660.0),
 		# Ánh đèn ấm hắt ra vỉa hè từ cửa sổ 5 tòa nhà
-		Vector2(184.0, 214.0),
-		Vector2(656.0, 214.0),
-		Vector2(192.0, 386.0),
-		Vector2(528.0, 386.0),
-		Vector2(848.0, 386.0),
+		Vector2(224.0, 276.0),
+		Vector2(936.0, 308.0),
+		Vector2(232.0, 584.0),
+		Vector2(760.0, 904.0),
+		Vector2(1320.0, 520.0),
 	]
 	for spot: Vector2 in indoor_lamp_spots:
 		var room_light: PointLight2D = PointLight2D.new()
@@ -578,7 +633,7 @@ func _setup_atmosphere_and_traffic() -> void:
 	_ambient_particles = CPUParticles2D.new()
 	_ambient_particles.position = Vector2(float(MAP_PIXEL_SIZE.x) * 0.5, float(MAP_PIXEL_SIZE.y) * 0.5)
 	_ambient_particles.z_index = 20
-	_ambient_particles.amount = 26
+	_ambient_particles.amount = 36
 	_ambient_particles.lifetime = 6.5
 	_ambient_particles.preprocess = 3.0
 	_ambient_particles.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
@@ -595,7 +650,7 @@ func _setup_atmosphere_and_traffic() -> void:
 
 	# 2. Khói trắng bốc lên nghi ngút từ nồi phở Quán Ăn Cô Ba
 	var steam: CPUParticles2D = CPUParticles2D.new()
-	steam.position = Vector2(185.0, 446.0)
+	steam.position = Vector2(228.0, 654.0)
 	steam.z_index = 12
 	steam.amount = 10
 	steam.lifetime = 1.6
@@ -609,23 +664,33 @@ func _setup_atmosphere_and_traffic() -> void:
 	steam.color = Color(1.0, 1.0, 1.0, 0.55)
 	add_child(steam)
 
-	# 3. Vạch kẻ ngựa vằn sang đường nối Phòng Trọ <-> Quán Ăn Cô Ba & Cửa Hàng <-> Chung Cư
-	for cx: float in [184.0, 528.0, 840.0]:
+	# 3. Vạch kẻ ngựa vằn sang đường trên Đại lộ Bắc & Đường Vòng Nam
+	for cx: float in [224.0, 784.0, 936.0, 1320.0]:
 		for i: int in range(4):
 			var zebra: ColorRect = ColorRect.new()
-			zebra.position = Vector2(cx - 18.0, 275.0 + float(i) * 11.0)
+			zebra.position = Vector2(cx - 18.0, 355.0 + float(i) * 11.0)
 			zebra.size = Vector2(36.0, 5.0)
 			zebra.color = Color(0.95, 0.96, 0.98, 0.72)
 			zebra.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			add_child(zebra)
+	for cx2: float in [760.0]:
+		for i2: int in range(4):
+			var zebra2: ColorRect = ColorRect.new()
+			zebra2.position = Vector2(cx2 - 18.0, 819.0 + float(i2) * 11.0)
+			zebra2.size = Vector2(36.0, 5.0)
+			zebra2.color = Color(0.95, 0.96, 0.98, 0.72)
+			zebra2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			add_child(zebra2)
 
-	# 4. Xe máy giao hàng, taxi & ô tô chạy 2 chiều trên đại lộ trung tâm
+	# 4. Xe máy & ô tô chạy thực tế (145-215 px/s — nhanh gấp 2.5-3.5 lần đi bộ!)
 	var vehicle_configs: Array[Dictionary] = [
-		{"x": 120.0, "y": 280.0, "speed": -64.0, "variant": 0},
-		{"x": 620.0, "y": 280.0, "speed": -82.0, "variant": 3},
-		{"x": 240.0, "y": 310.0, "speed": 72.0, "variant": 2},
-		{"x": 760.0, "y": 310.0, "speed": 60.0, "variant": 1},
-		{"x": 960.0, "y": 310.0, "speed": 88.0, "variant": 3},
+		{"x": 180.0, "y": 362.0, "speed": -185.0, "variant": 0},
+		{"x": 860.0, "y": 362.0, "speed": -152.0, "variant": 3},
+		{"x": 1340.0, "y": 362.0, "speed": -210.0, "variant": 1},
+		{"x": 260.0, "y": 390.0, "speed": 195.0, "variant": 2},
+		{"x": 920.0, "y": 390.0, "speed": 160.0, "variant": 3},
+		{"x": 580.0, "y": 830.0, "speed": 175.0, "variant": 0},
+		{"x": 920.0, "y": 850.0, "speed": -165.0, "variant": 2},
 	]
 	for cfg: Dictionary in vehicle_configs:
 		var spr: Sprite2D = Sprite2D.new()
@@ -1073,6 +1138,7 @@ func _update_indoor_outdoor_view(instant: bool) -> void:
 		_view_tween.kill()
 
 	var is_indoor: bool = not detected.is_empty()
+	player.set_indoor_state(is_indoor)
 
 	if is_indoor:
 		var rect: Rect2 = (BUILDINGS[detected] as Dictionary)["rect"] as Rect2
@@ -1467,9 +1533,11 @@ func _on_customer_spawned(is_happy: bool) -> void:
 	npc_container.add_child(npc)
 
 	var from_left: bool = _rng.randf() < 0.5
-	var street_y: float = _rng.randf_range(238.0, 262.0)
-	var spawn_x: float = 340.0 if from_left else float(MAP_PIXEL_SIZE.x - 16)
-	var exit_x: float = float(MAP_PIXEL_SIZE.x - 16) if from_left else 340.0
+	var street_y: float = _rng.randf_range(334.0, 350.0)
+	var spawn_x: float = 680.0 if from_left else 1200.0
+	var exit_x: float = 1200.0 if from_left else 680.0
+	if is_happy:
+		_spawn_floating_cash_text(SHOP_DOORWAY_POS + Vector2(0.0, -34.0), EconomyEngine.selling_price)
 
 	var chosen_shelf: Vector2 = SHELF_POSITIONS[_rng.randi_range(0, SHELF_POSITIONS.size() - 1)]
 	var browse_spot: Vector2 = chosen_shelf + Vector2(_rng.randf_range(-10.0, 10.0), 20.0)

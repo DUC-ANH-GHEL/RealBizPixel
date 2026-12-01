@@ -12,42 +12,78 @@ const SHOP_OPEN_HOUR: int = 7
 const SHOP_CLOSE_HOUR: int = 22
 const MINUTES_PER_REAL_SECOND: float = 1.5 # 1 ngày game = 16 phút thật
 
-## Tọa độ chuẩn các địa điểm trong bản đồ Khu Phố 64x40 ô (1024x640 px)
+## Tọa độ chuẩn các địa điểm trong bản đồ Thị Trấn Quanh Co 96x72 ô (1536x1152 px)
 const LOCATIONS: Dictionary = {
 	"phong_tro": {
 		"name": "Phòng Trọ Của Bạn",
-		"pos": Vector2(176.0, 144.0),
-		"desc": "Nơi nghỉ ngơi (đi ngủ qua ngày) và đặt bàn máy tính khởi nghiệp.",
+		"pos": Vector2(216.0, 210.0),
+		"desc": "Phòng trọ ấm cúng ở ngõ Tây Bắc — nơi có Giường Ngủ và Bàn Máy Tính điều hành.",
 	},
 	"giuong_ngu": {
 		"name": "Giường Ngủ (Phòng Trọ)",
-		"pos": Vector2(104.0, 104.0),
+		"pos": Vector2(148.0, 154.0),
 		"desc": "Đi ngủ để kết thúc ngày và xem báo cáo lời/lỗ.",
 	},
 	"ban_dieu_hanh": {
 		"name": "Bàn Máy Tính (Phòng Trọ)",
-		"pos": Vector2(224.0, 96.0),
-		"desc": "Điều hành giá bán, quảng cáo, nhân sự và tài chính doanh nghiệp.",
+		"pos": Vector2(268.0, 146.0),
+		"desc": "Điều hành giá bán, quảng cáo 3 kênh độc lập, nhân sự và tài chính.",
 	},
 	"cua_hang": {
 		"name": "Cửa Hàng / Văn Phòng",
-		"pos": Vector2(656.0, 160.0),
-		"desc": "Nơi đón khách mua hàng và bố trí bàn làm việc cho nhân viên.",
+		"pos": Vector2(928.0, 240.0),
+		"desc": "Mặt tiền Đại Lộ Đông Bắc — đón khách mua hàng trực tiếp cả ngày.",
 	},
 	"quan_co_ba": {
 		"name": "Quán Ăn Cô Ba",
-		"pos": Vector2(192.0, 448.0),
-		"desc": "Quán phở & trà sữa đông khách — hay có đơn cần người giao đồ ăn!",
+		"pos": Vector2(232.0, 660.0),
+		"desc": "Góc Phố Ẩm Thực Tây Nam — hay có đơn giao đồ ăn gần.",
 	},
 	"chung_cu": {
 		"name": "Chung Cư Hạnh Phúc",
-		"pos": Vector2(528.0, 448.0),
-		"desc": "Khu dân cư đông đúc — điểm giao hàng cho khách hàng đặt đồ.",
+		"pos": Vector2(752.0, 960.0),
+		"desc": "Khu dân cư Nam Quảng Trường — đông khách đặt đồ ăn & hàng hóa.",
 	},
 	"cho_dau_moi": {
 		"name": "Chợ Đầu Mối Nhập Hàng",
-		"pos": Vector2(848.0, 448.0),
-		"desc": "Nhập hàng tồn kho tận gốc hoặc nhận đơn giao vật tư cho khách.",
+		"pos": Vector2(1312.0, 624.0),
+		"desc": "Khu Chợ Sỉ Phía Đông (khá xa — có xe đạp/xe máy đi rất nhanh!).",
+	},
+}
+
+## Hệ thống Phương tiện Di chuyển thực tế (Đi bộ chậm hơn ô tô nhiều -> động lực mua xe!)
+const VEHICLES: Dictionary = {
+	"walk": {
+		"name": "Đi bộ",
+		"price": 0.0,
+		"speed": 62.0,
+		"energy_mult": 1.0,
+		"pay_mult": 1.0,
+		"desc": "Miễn phí, di chuyển chậm (62 px/s) — chỉ tiện chạy đơn gần.",
+	},
+	"bicycle": {
+		"name": "Xe Đạp Thành Phố",
+		"price": 1500000.0,
+		"speed": 108.0,
+		"energy_mult": 0.75,
+		"pay_mult": 1.25,
+		"desc": "Nhanh gần gấp đôi đi bộ, giảm 25% thể lực giao hàng & tăng 25% thưởng đơn.",
+	},
+	"motorbike": {
+		"name": "Xe Máy Tay Ga",
+		"price": 18000000.0,
+		"speed": 168.0,
+		"energy_mult": 0.50,
+		"pay_mult": 1.65,
+		"desc": "Phóng nhanh khắp phố, giảm 50% thể lực & mở khóa đơn giao xa trả cao hơn.",
+	},
+	"car": {
+		"name": "Ô Tô 4 Chỗ",
+		"price": 120000000.0,
+		"speed": 225.0,
+		"energy_mult": 0.20,
+		"pay_mult": 2.40,
+		"desc": "Tốc độ tối đa, gần như không tốn thể lực & nhận đơn giao sỉ thu nhập cao!",
 	},
 }
 
@@ -109,6 +145,10 @@ var _delivery_counter: int = 1
 var tutorial_step: int = 0
 var tutorial_completed: bool = false
 
+# --- Phương tiện sở hữu & đang sử dụng ---
+var owned_vehicles: Array[String] = ["walk"]
+var equipped_vehicle: String = "walk"
+
 # --- Mục tiêu dẫn đường hiện tại ---
 var nav_active: bool = false
 var nav_target_pos: Vector2 = Vector2.ZERO
@@ -116,7 +156,7 @@ var nav_label: String = ""
 
 var _minute_accumulator: float = 0.0
 var _customer_spawn_timer: float = 0.0
-var _next_customer_interval: float = 6.0
+var _next_customer_interval: float = 8.0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -192,16 +232,21 @@ func _process(delta: float) -> void:
 		_minute_accumulator -= float(whole_mins)
 		_advance_clock_minutes(whole_mins)
 
+	# Trừ dần tiền quảng cáo trong giờ mở cửa & sinh đơn hàng THỜI GIAN THỰC (trừ kho + cộng tiền ngay!)
+	if is_shop_open():
+		var shop_elapsed_mins: float = float((current_hour - SHOP_OPEN_HOUR) * 60 + current_minute)
+		var shop_total_mins: float = float((SHOP_CLOSE_HOUR - SHOP_OPEN_HOUR) * 60)
+		EconomyEngine.charge_intraday_ad_slice(shop_elapsed_mins / maxf(1.0, shop_total_mins))
+
 	_customer_spawn_timer += scaled_delta
 	if _customer_spawn_timer >= _next_customer_interval:
 		_customer_spawn_timer = 0.0
 		var preview: Dictionary = EconomyEngine.estimate_daily_traffic_preview()
-		var expected_visits: int = int(preview["expected_visits"])
+		var expected_orders: int = int(preview["expected_orders"])
 		_schedule_next_customer_spawn()
-		if expected_visits > 0:
-			var happy_prob: float = float(preview["happy_purchase_prob"])
-			if is_shop_open():
-				EventBus.customer_spawned.emit(_rng.randf() < happy_prob)
+		if is_shop_open() and expected_orders > 0:
+			var order_res: Dictionary = EconomyEngine.process_intraday_order()
+			EventBus.customer_spawned.emit(bool(order_res.get("sold", false)))
 
 
 func is_shop_open() -> bool:
@@ -234,15 +279,14 @@ func _advance_clock_minutes(minutes_to_add: int) -> void:
 
 func _schedule_next_customer_spawn() -> void:
 	var preview: Dictionary = EconomyEngine.estimate_daily_traffic_preview()
-	var expected_visits: int = int(preview["expected_visits"])
-	if expected_visits <= 0:
-		_next_customer_interval = 12.0
+	var expected_orders: int = int(preview["expected_orders"])
+	if expected_orders <= 0:
+		_next_customer_interval = 14.0
 		return
 
-	var visual_customers_per_day: float = clampf(float(expected_visits) / 6.0, 2.0, 28.0)
 	var workday_seconds: float = float((SHOP_CLOSE_HOUR - SHOP_OPEN_HOUR) * 60) / MINUTES_PER_REAL_SECOND
-	var base_interval: float = clampf(workday_seconds / visual_customers_per_day, 2.2, 16.0)
-	_next_customer_interval = _rng.randf_range(base_interval * 0.75, base_interval * 1.25)
+	var base_interval: float = clampf(workday_seconds / float(maxi(1, expected_orders)), 2.5, 45.0)
+	_next_customer_interval = _rng.randf_range(base_interval * 0.72, base_interval * 1.28)
 
 
 # ==============================================================================
@@ -300,6 +344,8 @@ func start_new_game(overwrite_save: bool = true) -> void:
 	is_paused = false
 	is_waiting_for_next_day = false
 	is_day_running = has_created_character
+	owned_vehicles = ["walk"]
+	equipped_vehicle = "walk"
 	active_delivery.clear()
 	clear_navigation()
 
@@ -400,34 +446,38 @@ func start_next_day() -> void:
 
 func generate_daily_deliveries() -> void:
 	available_deliveries.clear()
+	var veh: Dictionary = get_current_vehicle_info()
+	var pay_mult: float = float(veh["pay_mult"])
+	var en_mult: float = float(veh["energy_mult"])
+	# Tiền công giao hàng thực tế tại Việt Nam (Đi bộ: 18k-38k/đơn; có xe đạp/xe máy/ô tô tăng thưởng & giảm mệt!)
 	var templates: Array[Dictionary] = [
 		{
 			"title": "Giao 2 tô phở & trà sữa nóng",
 			"pickup_id": "quan_co_ba",
 			"dropoff_id": "chung_cu",
-			"pay": snappedf(_rng.randf_range(220000.0, 320000.0), 10000.0),
-			"energy": 15.0,
+			"pay": snappedf(_rng.randf_range(18000.0, 26000.0) * pay_mult, 1000.0),
+			"energy": snappedf(14.0 * en_mult, 1.0),
 		},
 		{
 			"title": "Giao cơm trưa văn phòng",
 			"pickup_id": "quan_co_ba",
 			"dropoff_id": "cua_hang",
-			"pay": snappedf(_rng.randf_range(260000.0, 380000.0), 10000.0),
-			"energy": 20.0,
+			"pay": snappedf(_rng.randf_range(22000.0, 32000.0) * pay_mult, 1000.0),
+			"energy": snappedf(18.0 * en_mult, 1.0),
 		},
 		{
-			"title": "Giao kiện hàng vật tư cồng kềnh",
+			"title": "Giao kiện hàng vật tư (đường xa)",
 			"pickup_id": "cho_dau_moi",
 			"dropoff_id": "chung_cu",
-			"pay": snappedf(_rng.randf_range(360000.0, 520000.0), 10000.0),
-			"energy": 25.0,
+			"pay": snappedf(_rng.randf_range(28000.0, 40000.0) * pay_mult, 1000.0),
+			"energy": snappedf(24.0 * en_mult, 1.0),
 		},
 		{
 			"title": "Giao thùng nguyên liệu cho Quán Cô Ba",
 			"pickup_id": "cho_dau_moi",
 			"dropoff_id": "quan_co_ba",
-			"pay": snappedf(_rng.randf_range(340000.0, 480000.0), 10000.0),
-			"energy": 22.0,
+			"pay": snappedf(_rng.randf_range(26000.0, 38000.0) * pay_mult, 1000.0),
+			"energy": snappedf(22.0 * en_mult, 1.0),
 		},
 	]
 	for tpl: Dictionary in templates:
@@ -671,6 +721,48 @@ func _emit_tutorial_state() -> void:
 	EventBus.tutorial_updated.emit(str(info["title"]), str(info["desc"]), bool(info["visible"]))
 
 
+func get_current_vehicle_info() -> Dictionary:
+	return VEHICLES.get(equipped_vehicle, VEHICLES["walk"]) as Dictionary
+
+
+func get_outdoor_move_speed() -> float:
+	return float(get_current_vehicle_info().get("speed", 62.0))
+
+
+func buy_or_equip_vehicle(vehicle_id: String) -> Dictionary:
+	if not VEHICLES.has(vehicle_id):
+		return {"success": false, "message": "Phương tiện không hợp lệ."}
+	var info: Dictionary = VEHICLES[vehicle_id] as Dictionary
+	if owned_vehicles.has(vehicle_id):
+		equipped_vehicle = vehicle_id
+		generate_daily_deliveries()
+		EventBus.business_updated.emit()
+		EventBus.delivery_updated.emit()
+		save_game()
+		return {"success": true, "message": "Đã chuyển sang sử dụng: %s!" % str(info["name"])}
+
+	var price: float = float(info["price"])
+	if not EconomyEngine.try_spend_cash(price, "Mua %s" % str(info["name"])):
+		return {
+			"success": false,
+			"message": "Cần %s tiền mặt để mua %s (hiện có %s)." % [
+				EconomyEngine.format_vnd(price), str(info["name"]), EconomyEngine.format_vnd(EconomyEngine.cash)
+			]
+		}
+	owned_vehicles.append(vehicle_id)
+	equipped_vehicle = vehicle_id
+	generate_daily_deliveries()
+	EventBus.business_updated.emit()
+	EventBus.delivery_updated.emit()
+	save_game()
+	return {
+		"success": true,
+		"message": "Chúc mừng! Bạn vừa mua %s (%s) — ra ngoài đường sẽ tự động lái xe!" % [
+			str(info["name"]), EconomyEngine.format_vnd(price)
+		]
+	}
+
+
 func set_paused(paused: bool) -> void:
 	is_paused = paused
 
@@ -717,6 +809,8 @@ func save_game() -> bool:
 			"tutorial_step": tutorial_step,
 			"tutorial_completed": tutorial_completed,
 			"deliveries_completed": deliveries_completed,
+			"owned_vehicles": owned_vehicles,
+			"equipped_vehicle": equipped_vehicle,
 		},
 		"hr_manager": HRManager.serialize(),
 		"economy_engine": EconomyEngine.serialize(),
@@ -773,6 +867,18 @@ func load_game() -> bool:
 		tutorial_step = int(gm.get("tutorial_step", 0))
 		tutorial_completed = bool(gm.get("tutorial_completed", false))
 		deliveries_completed = int(gm.get("deliveries_completed", 0))
+		owned_vehicles.clear()
+		var raw_vehs: Variant = gm.get("owned_vehicles", ["walk"])
+		if raw_vehs is Array:
+			for v_var: Variant in (raw_vehs as Array):
+				var vid: String = str(v_var)
+				if VEHICLES.has(vid) and not owned_vehicles.has(vid):
+					owned_vehicles.append(vid)
+		if not owned_vehicles.has("walk"):
+			owned_vehicles.append("walk")
+		equipped_vehicle = str(gm.get("equipped_vehicle", "walk"))
+		if not owned_vehicles.has(equipped_vehicle):
+			equipped_vehicle = "walk"
 
 	if not has_created_character:
 		return false

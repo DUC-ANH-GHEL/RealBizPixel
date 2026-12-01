@@ -57,24 +57,24 @@ const SUPPLIERS: Dictionary = {
 
 const FREELANCE_JOBS: Dictionary = {
 	"part_time_shift": {
-		"title": "Chạy xe ôm công nghệ / Phục vụ quán",
+		"title": "Chạy xe ôm công nghệ / Phục vụ quán (1 ca)",
 		"energy_cost": 35.0,
-		"min_pay": 700000.0,
-		"max_pay": 1000000.0,
+		"min_pay": 120000.0,
+		"max_pay": 180000.0,
 		"min_reputation": 0.0,
 	},
 	"freelance_design": {
 		"title": "Thiết kế ảnh / Viết bài quảng cáo thuê",
 		"energy_cost": 50.0,
-		"min_pay": 1200000.0,
-		"max_pay": 1800000.0,
+		"min_pay": 280000.0,
+		"max_pay": 450000.0,
 		"min_reputation": 25.0,
 	},
 	"ads_consulting": {
 		"title": "Nhận chạy quảng cáo thuê cho cửa hàng khác",
 		"energy_cost": 65.0,
-		"min_pay": 1750000.0,
-		"max_pay": 2600000.0,
+		"min_pay": 550000.0,
+		"max_pay": 850000.0,
 		"min_reputation": 55.0,
 	},
 }
@@ -209,12 +209,26 @@ var player_energy: float = 100.0
 var max_player_energy: float = 100.0
 var today_freelance_income: float = 0.0
 
-var daily_ad_budget: float = 750000.0
-var ad_channel: String = "social_feed"
+var daily_ad_budget: float = 300000.0 # Tổng ngân sách 3 kênh (đồng bộ tự động từ ad_budgets)
+var ad_budgets: Dictionary = {
+	"social_feed": 300000.0,
+	"short_video": 0.0,
+	"search_ads": 0.0,
+}
+var ad_channel: String = "social_feed" # Kênh đang chọn xem/chỉnh trong Bảng điều hành
 var creative_name: String = "Ảnh sản phẩm cơ bản #1"
 var creative_quality: float = 58.0
 var creative_age_days: int = 0
 var _creative_counter: int = 1
+
+# Thống kê bán hàng THỜI GIAN THỰC trong ngày (trừ kho & cộng tiền ngay khi khách mua!)
+var today_completed_orders: int = 0
+var today_returned_orders: int = 0
+var today_lost_orders_stockout: int = 0
+var today_gross_revenue: float = 0.0
+var today_cogs: float = 0.0
+var today_return_loss: float = 0.0
+var today_ad_spend_paid: float = 0.0
 
 var market_reference_price: float = 700000.0
 var market_demand: float = 1.0
@@ -264,12 +278,18 @@ func reset_state() -> void:
 	player_energy = max_player_energy
 	today_freelance_income = 0.0
 
-	daily_ad_budget = 750000.0
+	ad_budgets = {
+		"social_feed": 300000.0,
+		"short_video": 0.0,
+		"search_ads": 0.0,
+	}
+	daily_ad_budget = get_total_daily_ad_budget()
 	ad_channel = "social_feed"
 	_creative_counter = 1
 	creative_name = "Ảnh sản phẩm cơ bản #1"
 	creative_quality = 58.0
 	creative_age_days = 0
+	reset_intraday_counters()
 
 	market_reference_price = 700000.0
 	market_demand = 1.0
@@ -506,9 +526,37 @@ func set_selling_price(new_price: float) -> void:
 	EventBus.business_updated.emit()
 
 
-func set_daily_ad_budget(new_budget: float) -> void:
-	daily_ad_budget = clampf(snappedf(new_budget, 50000.0), 0.0, 50000000.0)
+func get_channel_ad_budget(channel_id: String) -> float:
+	return float(ad_budgets.get(channel_id, 0.0))
+
+
+func get_total_daily_ad_budget() -> float:
+	var total: float = 0.0
+	for cid: String in AD_CHANNELS.keys():
+		total += maxf(0.0, float(ad_budgets.get(cid, 0.0)))
+	return snappedf(total, 1000.0)
+
+
+func set_channel_ad_budget(channel_id: String, new_budget: float) -> void:
+	if not AD_CHANNELS.has(channel_id):
+		return
+	ad_budgets[channel_id] = clampf(snappedf(new_budget, 50000.0), 0.0, 25000000.0)
+	daily_ad_budget = get_total_daily_ad_budget()
 	EventBus.business_updated.emit()
+
+
+func set_daily_ad_budget(new_budget: float) -> void:
+	set_channel_ad_budget(ad_channel, new_budget)
+
+
+func reset_intraday_counters() -> void:
+	today_completed_orders = 0
+	today_returned_orders = 0
+	today_lost_orders_stockout = 0
+	today_gross_revenue = 0.0
+	today_cogs = 0.0
+	today_return_loss = 0.0
+	today_ad_spend_paid = 0.0
 
 
 func set_ad_channel(channel_id: String) -> Dictionary:
@@ -516,9 +564,8 @@ func set_ad_channel(channel_id: String) -> Dictionary:
 		return {"success": false, "message": "Kênh quảng cáo không hợp lệ."}
 	if ad_channel != channel_id:
 		ad_channel = channel_id
-		creative_age_days = maxi(0, creative_age_days - 2)
 		EventBus.business_updated.emit()
-	return {"success": true, "message": "Đã chuyển sang kênh %s." % str(AD_CHANNELS[channel_id]["name"])}
+	return {"success": true, "message": "Đang chọn chỉnh ngân sách kênh %s." % str(AD_CHANNELS[channel_id]["name"])}
 
 
 func refresh_ad_creative(tier: String = "diy") -> Dictionary:
@@ -730,6 +777,7 @@ func _apply_tier_stats(tier: int) -> void:
 func prepare_market_for_day(day_number: int) -> void:
 	player_energy = max_player_energy
 	today_freelance_income = 0.0
+	reset_intraday_counters()
 
 	var day_of_week: int = ((day_number - 1) % 7) + 1
 	var cycle_mod: float = 1.0
@@ -812,42 +860,59 @@ func _update_competitor_ai(day_net_profit: float) -> void:
 # ==============================================================================
 
 func estimate_daily_traffic_preview() -> Dictionary:
-	var channel: Dictionary = AD_CHANNELS.get(ad_channel, AD_CHANNELS["social_feed"]) as Dictionary
 	var hr_mkt: Dictionary = HRManager.get_marketing_performance()
 	var hr_ops: Dictionary = HRManager.get_operations_performance()
-
-	var planned_spend: float = minf(daily_ad_budget, maxf(0.0, cash))
-	var base_cpm: float = float(channel["base_cpm"])
-	var channel_fatigue_limit: float = float(channel["fatigue_days"]) * float(hr_mkt["fatigue_resistance"])
-	var projected_age: int = creative_age_days + (1 if planned_spend > 0.0 else 0)
-	var over_fatigue_days: float = maxf(0.0, float(projected_age) - channel_fatigue_limit)
-
-	var fatigue_cpm_penalty: float = 1.0 + minf(0.55, over_fatigue_days * 0.12)
-	var effective_cpm: float = maxf(10000.0, base_cpm * today_cpm_volatility * competitor_cpm_pressure * fatigue_cpm_penalty)
-	var productive_spend: float = planned_spend * (1.0 - float(hr_mkt["ad_waste_ratio"]))
-	var impressions: float = (productive_spend / effective_cpm) * 1000.0 if productive_spend > 0.0 else 0.0
-
-	var fatigue_ctr_mult: float = 1.0
-	if projected_age > 0:
-		if over_fatigue_days <= 0.0:
-			fatigue_ctr_mult = 1.0 - (float(projected_age) / maxf(1.0, channel_fatigue_limit)) * 0.14
-		else:
-			fatigue_ctr_mult = maxf(0.15, 0.86 * pow(0.66, over_fatigue_days))
-
-	var base_ctr: float = float(channel["base_ctr"])
-	var creative_factor: float = 0.45 + (creative_quality / 100.0) * 0.90
-	var effective_ctr: float = clampf(
-		base_ctr * creative_factor * float(hr_mkt["ctr_multiplier"]) * fatigue_ctr_mult * (0.75 + market_demand * 0.25),
-		0.002,
-		0.12
-	)
 	var model: Dictionary = get_current_model_info()
 	var uses_inv: bool = bool(model["uses_inventory"])
 	var is_staff_heavy: bool = bool(model["staff_heavy"])
 
-	var ad_visits: float = impressions * effective_ctr
+	var total_budget: float = get_total_daily_ad_budget()
+	daily_ad_budget = total_budget
+	var spend_ratio: float = 1.0
+	if total_budget > 0.0:
+		spend_ratio = clampf(maxf(0.0, cash + today_ad_spend_paid) / total_budget, 0.0, 1.0)
+
+	var total_impressions: float = 0.0
+	var total_ad_visits: float = 0.0
+	var weighted_conv_mod: float = 0.0
+	var total_visit_weight: float = 0.0
+	var creative_factor: float = 0.45 + (creative_quality / 100.0) * 0.90
+
+	for cid: String in AD_CHANNELS.keys():
+		var ch_budget: float = get_channel_ad_budget(cid) * spend_ratio
+		if ch_budget <= 0.0:
+			continue
+		var channel: Dictionary = AD_CHANNELS[cid] as Dictionary
+		var base_cpm: float = float(channel["base_cpm"])
+		var ch_fatigue_limit: float = float(channel["fatigue_days"]) * float(hr_mkt["fatigue_resistance"])
+		var projected_age: int = creative_age_days + 1
+		var over_fatigue_days: float = maxf(0.0, float(projected_age) - ch_fatigue_limit)
+
+		var fatigue_cpm_penalty: float = 1.0 + minf(0.55, over_fatigue_days * 0.12)
+		var eff_cpm: float = maxf(10000.0, base_cpm * today_cpm_volatility * competitor_cpm_pressure * fatigue_cpm_penalty)
+		var productive_spend: float = ch_budget * (1.0 - float(hr_mkt["ad_waste_ratio"]))
+		var imp: float = (productive_spend / eff_cpm) * 1000.0
+
+		var fatigue_ctr_mult: float = 1.0
+		if over_fatigue_days <= 0.0:
+			fatigue_ctr_mult = 1.0 - (float(projected_age) / maxf(1.0, ch_fatigue_limit)) * 0.14
+		else:
+			fatigue_ctr_mult = maxf(0.15, 0.86 * pow(0.66, over_fatigue_days))
+
+		var eff_ctr: float = clampf(
+			float(channel["base_ctr"]) * creative_factor * float(hr_mkt["ctr_multiplier"]) * fatigue_ctr_mult * (0.75 + market_demand * 0.25),
+			0.002,
+			0.12
+		)
+		var visits: float = imp * eff_ctr
+		total_impressions += imp
+		total_ad_visits += visits
+		weighted_conv_mod += visits * float(channel["conv_modifier"])
+		total_visit_weight += visits
+
 	var organic_visits: float = ((brand_reputation / 25.0) + float(business_tier - 1) * 4.0) * float(model["organic_mult"]) * market_demand
-	var expected_visits: int = int(roundf(ad_visits + organic_visits))
+	var expected_visits: int = int(roundf(total_ad_visits + organic_visits))
+	var avg_conv_mod: float = (weighted_conv_mod / total_visit_weight) if total_visit_weight > 0.0 else 1.0
 
 	var eff_market_price: float = minf(market_reference_price, competitor_price)
 	var price_ratio: float = selling_price / maxf(1000.0, eff_market_price)
@@ -864,7 +929,7 @@ func estimate_daily_traffic_preview() -> Dictionary:
 		ops_conv_mult = float(agency_perf["cvr_multiplier"])
 
 	var effective_cvr: float = clampf(
-		BASE_CONVERSION_RATE * float(model["ad_cvr_mult"]) * price_conv_mult * quality_conv_mult * rep_conv_mult * float(channel["conv_modifier"]) * ops_conv_mult * (0.85 + market_demand * 0.15),
+		BASE_CONVERSION_RATE * float(model["ad_cvr_mult"]) * price_conv_mult * quality_conv_mult * rep_conv_mult * avg_conv_mod * ops_conv_mult * (0.85 + market_demand * 0.15),
 		0.003,
 		0.24
 	)
@@ -877,10 +942,97 @@ func estimate_daily_traffic_preview() -> Dictionary:
 
 	return {
 		"expected_visits": expected_visits,
+		"ad_visits": int(roundf(total_ad_visits)),
+		"organic_visits": int(roundf(organic_visits)),
+		"impressions": int(roundf(total_impressions)),
 		"expected_orders": int(roundf(float(expected_visits) * effective_cvr)),
 		"effective_cvr": effective_cvr,
 		"happy_purchase_prob": buy_and_happy_prob,
 	}
+
+
+## Xử lý 1 đơn hàng THỜI GIAN THỰC ngay trong ngày (trừ kho ngay, cộng tiền mặt ngay để xoay vòng vốn!).
+func process_intraday_order() -> Dictionary:
+	var model: Dictionary = get_current_model_info()
+	var uses_inv: bool = bool(model["uses_inventory"])
+	var is_staff_heavy: bool = bool(model["staff_heavy"])
+
+	if uses_inv and inventory_units <= 0:
+		today_lost_orders_stockout += 1
+		EventBus.business_updated.emit()
+		return {"sold": false, "stockout": true, "returned": false, "revenue": 0.0}
+
+	var hr_ops: Dictionary = HRManager.get_operations_performance()
+	var agency_perf: Dictionary = HRManager.get_agency_delivery_performance() if is_staff_heavy else {}
+	var base_model_cap: int = maxi(2, int(roundf(float(base_fulfillment_capacity) * float(model["base_fulfillment_mult"]))))
+	var staff_cap_bonus: int = (
+		int(agency_perf["project_capacity_bonus"])
+		if is_staff_heavy
+		else int(hr_ops["fulfillment_capacity_bonus"])
+	)
+	var total_cap: int = base_model_cap + staff_cap_bonus
+	var curr_fulfilled: int = today_completed_orders + today_returned_orders + 1
+	var overload_pen: float = 0.0
+	if curr_fulfilled > total_cap:
+		overload_pen = clampf(float(curr_fulfilled - total_cap) / float(curr_fulfilled) * 0.35, 0.04, 0.30)
+
+	var quality_pen: float = 0.0
+	if product_quality < 65.0:
+		quality_pen = (65.0 - product_quality) * 0.0055
+	elif product_quality > 80.0:
+		quality_pen = -(product_quality - 80.0) * 0.0015
+
+	var staff_ret_delta: float = (
+		float(agency_perf["cancel_rate_delta"])
+		if is_staff_heavy
+		else float(hr_ops["return_rate_delta"])
+	)
+	var eff_ret_rate: float = clampf(
+		(0.05 + quality_pen + overload_pen + staff_ret_delta) * float(model["return_rate_mult"]),
+		0.015,
+		0.68
+	)
+
+	if _rng.randf() < eff_ret_rate:
+		# Đơn bị hoàn / bom hàng ngay trong ngày
+		today_returned_orders += 1
+		var ret_loss: float = (
+			snappedf(RETURN_SHIPPING_FEE + inventory_avg_cost * RETURN_DAMAGE_LOSS_RATIO, 1000.0)
+			if uses_inv
+			else AGENCY_CANCEL_FEE
+		)
+		today_return_loss = snappedf(today_return_loss + ret_loss, 1000.0)
+		cash = snappedf(cash - ret_loss, 1000.0)
+		EventBus.cash_changed.emit(cash)
+		EventBus.business_updated.emit()
+		return {"sold": false, "stockout": false, "returned": true, "revenue": -ret_loss}
+
+	# Chốt đơn thành công -> TRỪ KHO NGAY & CỘNG TIỀN MẶT NGAY!
+	if uses_inv:
+		inventory_units = maxi(0, inventory_units - 1)
+		today_cogs = snappedf(today_cogs + inventory_avg_cost * float(model["cogs_mult"]), 1000.0)
+	today_completed_orders += 1
+	today_gross_revenue = snappedf(today_gross_revenue + selling_price, 1000.0)
+	cash = snappedf(cash + selling_price, 1000.0)
+	EventBus.cash_changed.emit(cash)
+	EventBus.business_updated.emit()
+	return {"sold": true, "stockout": false, "returned": false, "revenue": selling_price}
+
+
+## Trừ dần tiền quảng cáo trong ngày theo tiến độ giờ mở cửa (thực tế như chạy Ads nạp ví).
+func charge_intraday_ad_slice(day_fraction: float) -> void:
+	var total_budget: float = get_total_daily_ad_budget()
+	if total_budget <= 0.0:
+		return
+	var target_paid: float = snappedf(total_budget * clampf(day_fraction, 0.0, 1.0), 1000.0)
+	var delta_spend: float = target_paid - today_ad_spend_paid
+	if delta_spend < 1000.0:
+		return
+	var payable: float = snappedf(minf(delta_spend, maxf(0.0, cash)), 1000.0)
+	if payable > 0.0:
+		today_ad_spend_paid = snappedf(today_ad_spend_paid + payable, 1000.0)
+		cash = snappedf(cash - payable, 1000.0)
+		EventBus.cash_changed.emit(cash)
 
 
 func estimate_customer_satisfaction_prob() -> float:
@@ -889,99 +1041,49 @@ func estimate_customer_satisfaction_prob() -> float:
 
 
 func simulate_end_of_day(day_number: int) -> Dictionary:
-	var channel: Dictionary = AD_CHANNELS.get(ad_channel, AD_CHANNELS["social_feed"]) as Dictionary
 	var hr_mkt: Dictionary = HRManager.get_marketing_performance()
 	var hr_ops: Dictionary = HRManager.get_operations_performance()
-
-	# TẦNG 1: NGÂN SÁCH QUẢNG CÁO & LƯỢT TIẾP CẬN
-	var available_for_ads: float = maxf(0.0, cash)
-	var actual_ad_spend: float = snappedf(minf(daily_ad_budget, available_for_ads), 1000.0)
-	if actual_ad_spend > 0.0:
-		cash = snappedf(cash - actual_ad_spend, 1000.0)
-		creative_age_days += 1
-
-	var base_cpm: float = float(channel["base_cpm"])
-	var channel_fatigue_limit: float = float(channel["fatigue_days"]) * float(hr_mkt["fatigue_resistance"])
-	var over_fatigue_days: float = maxf(0.0, float(creative_age_days) - channel_fatigue_limit)
-
-	var fatigue_cpm_penalty: float = 1.0 + minf(0.55, over_fatigue_days * 0.12)
-	var effective_cpm: float = snappedf(
-		base_cpm * today_cpm_volatility * competitor_cpm_pressure * fatigue_cpm_penalty, 1000.0
-	)
-
-	var ad_waste_ratio: float = float(hr_mkt["ad_waste_ratio"])
-	var wasted_ad_spend: float = snappedf(actual_ad_spend * ad_waste_ratio, 1000.0)
-	var productive_ad_spend: float = maxf(0.0, actual_ad_spend - wasted_ad_spend)
-
-	var impressions: int = 0
-	if productive_ad_spend > 0.0 and effective_cpm > 0.0:
-		impressions = int(roundf((productive_ad_spend / effective_cpm) * 1000.0))
-
-	# TẦNG 2: BÃO HÒA & TỶ LỆ BẤM -> LƯỢT GHÉ XEM
-	var fatigue_ctr_mult: float = 1.0
-	if creative_age_days > 0:
-		if over_fatigue_days <= 0.0:
-			var wear_ratio: float = float(creative_age_days) / maxf(1.0, channel_fatigue_limit)
-			fatigue_ctr_mult = 1.0 - wear_ratio * 0.14
-		else:
-			fatigue_ctr_mult = maxf(0.15, 0.86 * pow(0.66, over_fatigue_days))
-
-	var base_ctr: float = float(channel["base_ctr"])
-	var creative_factor: float = 0.45 + (creative_quality / 100.0) * 0.90
-	var mkt_ctr_mult: float = float(hr_mkt["ctr_multiplier"])
-	var effective_ctr: float = clampf(
-		base_ctr * creative_factor * mkt_ctr_mult * fatigue_ctr_mult * (0.75 + market_demand * 0.25),
-		0.002,
-		0.12
-	)
-
 	var model: Dictionary = get_current_model_info()
 	var uses_inv: bool = bool(model["uses_inventory"])
 	var is_staff_heavy: bool = bool(model["staff_heavy"])
 	var agency_perf: Dictionary = HRManager.get_agency_delivery_performance() if is_staff_heavy else {}
 
-	var ad_visits: int = int(roundf(float(impressions) * effective_ctr))
-	var organic_base: float = ((brand_reputation / 25.0) + float(business_tier - 1) * 4.0) * float(model["organic_mult"])
-	var organic_visits: int = int(roundf(organic_base * market_demand * _rng.randf_range(0.65, 1.3)))
+	# TẦNG 1: QUYẾT TOÁN PHẦN NGÂN SÁCH QUẢNG CÁO CÒN LẠI TRONG NGÀY (KHÔNG TRỪ TRÙNG PHẦN ĐÃ TRỪ TRONG NGÀY!)
+	var total_budget: float = get_total_daily_ad_budget()
+	daily_ad_budget = total_budget
+	var remaining_ad_budget: float = maxf(0.0, total_budget - today_ad_spend_paid)
+	var extra_ad_spend: float = snappedf(minf(remaining_ad_budget, maxf(0.0, cash)), 1000.0)
+	if extra_ad_spend > 0.0:
+		cash = snappedf(cash - extra_ad_spend, 1000.0)
+		today_ad_spend_paid = snappedf(today_ad_spend_paid + extra_ad_spend, 1000.0)
+	var actual_ad_spend: float = today_ad_spend_paid
+	if actual_ad_spend > 0.0:
+		creative_age_days += 1
+
+	# Tính tổng chỉ số phễu 3 kênh quảng cáo độc lập
+	var preview: Dictionary = estimate_daily_traffic_preview()
+	var impressions: int = int(preview["impressions"])
+	var ad_visits: int = int(preview["ad_visits"])
+	var organic_visits: int = int(preview["organic_visits"])
 	var total_visits: int = ad_visits + organic_visits
+	var effective_cvr: float = float(preview["effective_cvr"])
+	var expected_orders: int = int(preview["expected_orders"])
 
-	# TẦNG 3: TỶ LỆ CHỐT ĐƠN
-	var effective_market_price: float = minf(market_reference_price, competitor_price)
-	var price_ratio: float = selling_price / maxf(1000.0, effective_market_price)
+	# Nếu người chơi đi ngủ sớm trước khi hết giờ mở cửa -> mô phỏng nốt phần đơn còn thiếu của ngày
+	var already_attempted: int = today_completed_orders + today_returned_orders + today_lost_orders_stockout
+	var remaining_orders_to_sim: int = maxi(0, expected_orders - already_attempted)
+	for _i: int in range(remaining_orders_to_sim):
+		process_intraday_order()
 
-	var price_conv_mult: float = 1.0
-	if price_ratio <= 1.0:
-		price_conv_mult = clampf(1.0 + (1.0 - price_ratio) * 1.8, 1.0, 1.65)
-	else:
-		price_conv_mult = clampf(pow(1.0 / price_ratio, 3.2), 0.08, 1.0)
+	var completed_orders: int = today_completed_orders
+	var returned_orders: int = today_returned_orders
+	var lost_orders_stockout: int = today_lost_orders_stockout
+	var fulfilled_orders: int = completed_orders + returned_orders
+	var raw_orders: int = fulfilled_orders + lost_orders_stockout
+	var gross_revenue: float = today_gross_revenue
+	var cogs: float = today_cogs
+	var return_operating_loss: float = today_return_loss
 
-	var quality_conv_mult: float = clampf(0.45 + (product_quality / 100.0) * 0.78, 0.45, 1.25)
-	var reputation_conv_mult: float = clampf(0.55 + (brand_reputation / 100.0) * 0.90, 0.50, 1.45)
-	var channel_conv_mod: float = float(channel["conv_modifier"])
-	var ops_conv_mult: float = (
-		float(agency_perf["cvr_multiplier"])
-		if is_staff_heavy
-		else clampf(1.0 + float(hr_ops["conversion_bonus"]), 0.72, 1.35)
-	)
-
-	var effective_cvr: float = clampf(
-		BASE_CONVERSION_RATE
-		* float(model["ad_cvr_mult"])
-		* price_conv_mult
-		* quality_conv_mult
-		* reputation_conv_mult
-		* channel_conv_mod
-		* ops_conv_mult
-		* (0.85 + market_demand * 0.15),
-		0.003,
-		0.24
-	)
-
-	var raw_orders: int = int(roundf(float(total_visits) * effective_cvr))
-	var fulfilled_orders: int = mini(raw_orders, inventory_units) if uses_inv else raw_orders
-	var lost_orders_stockout: int = maxi(0, raw_orders - fulfilled_orders)
-
-	# TẦNG 4: TỶ LỆ HOÀN / BOM / HỦY HỢP ĐỒNG
 	var base_model_cap: int = maxi(2, int(roundf(float(base_fulfillment_capacity) * float(model["base_fulfillment_mult"]))))
 	var staff_cap_bonus: int = (
 		int(agency_perf["project_capacity_bonus"])
@@ -990,42 +1092,22 @@ func simulate_end_of_day(day_number: int) -> Dictionary:
 	)
 	var total_fulfillment_cap: int = base_model_cap + staff_cap_bonus
 	var overload_orders: int = maxi(0, fulfilled_orders - total_fulfillment_cap)
-	var overload_return_penalty: float = 0.0
-	if overload_orders > 0 and fulfilled_orders > 0:
-		overload_return_penalty = clampf((float(overload_orders) / float(fulfilled_orders)) * 0.35, 0.04, 0.30)
+	var effective_return_rate: float = (float(returned_orders) / float(fulfilled_orders)) if fulfilled_orders > 0 else 0.0
 
-	var quality_return_penalty: float = 0.0
-	if product_quality < 65.0:
-		quality_return_penalty = (65.0 - product_quality) * 0.0055
-	elif product_quality > 80.0:
-		quality_return_penalty = -(product_quality - 80.0) * 0.0015
+	var channel: Dictionary = AD_CHANNELS.get(ad_channel, AD_CHANNELS["social_feed"]) as Dictionary
+	var base_cpm: float = float(channel["base_cpm"])
+	var channel_fatigue_limit: float = float(channel["fatigue_days"]) * float(hr_mkt["fatigue_resistance"])
+	var over_fatigue_days: float = maxf(0.0, float(creative_age_days) - channel_fatigue_limit)
+	var fatigue_cpm_penalty: float = 1.0 + minf(0.55, over_fatigue_days * 0.12)
+	var effective_cpm: float = snappedf(base_cpm * today_cpm_volatility * competitor_cpm_pressure * fatigue_cpm_penalty, 1000.0)
+	var ad_waste_ratio: float = float(hr_mkt["ad_waste_ratio"])
+	var wasted_ad_spend: float = snappedf(actual_ad_spend * ad_waste_ratio, 1000.0)
+	var fatigue_ctr_mult: float = 1.0 if over_fatigue_days <= 0.0 else maxf(0.15, 0.86 * pow(0.66, over_fatigue_days))
+	var effective_ctr: float = (float(ad_visits) / float(impressions)) if impressions > 0 else 0.0
+	var effective_market_price: float = minf(market_reference_price, competitor_price)
+	var price_ratio: float = selling_price / maxf(1000.0, effective_market_price)
 
-	var staff_return_delta: float = (
-		float(agency_perf["cancel_rate_delta"])
-		if is_staff_heavy
-		else float(hr_ops["return_rate_delta"])
-	)
-	var raw_return_rate: float = (0.05 + quality_return_penalty + overload_return_penalty + staff_return_delta) * float(model["return_rate_mult"])
-	var effective_return_rate: float = clampf(raw_return_rate, 0.015, 0.68)
-
-	var returned_orders: int = int(roundf(float(fulfilled_orders) * effective_return_rate))
-	var completed_orders: int = maxi(0, fulfilled_orders - returned_orders)
-
-	var gross_revenue: float = snappedf(float(completed_orders) * selling_price, 1000.0)
-	var cogs: float = 0.0
-	var return_operating_loss: float = 0.0
-	if uses_inv:
-		inventory_units = maxi(0, inventory_units - completed_orders)
-		cogs = snappedf(float(completed_orders) * inventory_avg_cost * float(model["cogs_mult"]), 1000.0)
-		return_operating_loss = snappedf(
-			float(returned_orders) * (RETURN_SHIPPING_FEE + inventory_avg_cost * RETURN_DAMAGE_LOSS_RATIO), 1000.0
-		)
-	else:
-		return_operating_loss = snappedf(float(returned_orders) * AGENCY_CANCEL_FEE, 1000.0)
-
-	cash = snappedf(cash + gross_revenue - return_operating_loss, 1000.0)
-
-	# CHI PHÍ CỐ ĐỊNH, LƯƠNG, LÃI VAY & BIẾN CỐ NHÂN SỰ
+	# CHI PHÍ CỐ ĐỊNH, LƯƠNG, LÃI VAY & BIẾN CỐ NHÂN SỰ (Doanh thu & hoàn hàng đã cộng/trừ thực tế trong ngày rồi!)
 	var eff_rent: float = get_effective_daily_rent()
 	var eff_utilities: float = get_effective_daily_utilities()
 	var payroll_due: float = HRManager.get_total_daily_payroll()
@@ -1243,8 +1325,16 @@ func serialize() -> Dictionary:
 		"brand_reputation": brand_reputation,
 		"player_energy": player_energy,
 		"today_freelance_income": today_freelance_income,
-		"daily_ad_budget": daily_ad_budget,
+		"daily_ad_budget": get_total_daily_ad_budget(),
+		"ad_budgets": ad_budgets.duplicate(),
 		"ad_channel": ad_channel,
+		"today_completed_orders": today_completed_orders,
+		"today_returned_orders": today_returned_orders,
+		"today_lost_orders_stockout": today_lost_orders_stockout,
+		"today_gross_revenue": today_gross_revenue,
+		"today_cogs": today_cogs,
+		"today_return_loss": today_return_loss,
+		"today_ad_spend_paid": today_ad_spend_paid,
 		"creative_name": creative_name,
 		"creative_quality": creative_quality,
 		"creative_age_days": creative_age_days,
@@ -1299,8 +1389,25 @@ func deserialize(data: Dictionary) -> void:
 	player_energy = float(data.get("player_energy", max_player_energy))
 	today_freelance_income = float(data.get("today_freelance_income", 0.0))
 
-	daily_ad_budget = float(data.get("daily_ad_budget", 750000.0))
 	ad_channel = str(data.get("ad_channel", "social_feed"))
+	if not AD_CHANNELS.has(ad_channel):
+		ad_channel = "social_feed"
+	var raw_budgets: Variant = data.get("ad_budgets", null)
+	if raw_budgets is Dictionary:
+		for cid: String in AD_CHANNELS.keys():
+			ad_budgets[cid] = maxf(0.0, float((raw_budgets as Dictionary).get(cid, 0.0)))
+	else:
+		var legacy_b: float = float(data.get("daily_ad_budget", 300000.0))
+		ad_budgets = {"social_feed": 0.0, "short_video": 0.0, "search_ads": 0.0}
+		ad_budgets[ad_channel] = legacy_b
+	daily_ad_budget = get_total_daily_ad_budget()
+	today_completed_orders = int(data.get("today_completed_orders", 0))
+	today_returned_orders = int(data.get("today_returned_orders", 0))
+	today_lost_orders_stockout = int(data.get("today_lost_orders_stockout", 0))
+	today_gross_revenue = float(data.get("today_gross_revenue", 0.0))
+	today_cogs = float(data.get("today_cogs", 0.0))
+	today_return_loss = float(data.get("today_return_loss", 0.0))
+	today_ad_spend_paid = float(data.get("today_ad_spend_paid", 0.0))
 	creative_name = str(data.get("creative_name", "Ảnh sản phẩm cơ bản #1"))
 	creative_quality = float(data.get("creative_quality", 58.0))
 	creative_age_days = int(data.get("creative_age_days", 0))

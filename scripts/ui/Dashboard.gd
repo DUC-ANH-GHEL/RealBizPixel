@@ -130,9 +130,9 @@ func _connect_controls() -> void:
 	ch_search_btn.pressed.connect(func() -> void: _select_ad_channel("search_ads"))
 
 	ad_budget_slider.value_changed.connect(_on_ad_budget_slider_changed)
-	ad_off_btn.pressed.connect(func() -> void: EconomyEngine.set_daily_ad_budget(0.0))
-	ad_minus_btn.pressed.connect(func() -> void: EconomyEngine.set_daily_ad_budget(EconomyEngine.daily_ad_budget - 250000.0))
-	ad_plus_btn.pressed.connect(func() -> void: EconomyEngine.set_daily_ad_budget(EconomyEngine.daily_ad_budget + 250000.0))
+	ad_off_btn.pressed.connect(func() -> void: EconomyEngine.set_channel_ad_budget(EconomyEngine.ad_channel, 0.0))
+	ad_minus_btn.pressed.connect(func() -> void: EconomyEngine.set_channel_ad_budget(EconomyEngine.ad_channel, EconomyEngine.get_channel_ad_budget(EconomyEngine.ad_channel) - 100000.0))
+	ad_plus_btn.pressed.connect(func() -> void: EconomyEngine.set_channel_ad_budget(EconomyEngine.ad_channel, EconomyEngine.get_channel_ad_budget(EconomyEngine.ad_channel) + 100000.0))
 
 	refresh_diy_btn.pressed.connect(func() -> void: _on_refresh_creative("diy"))
 	refresh_pro_btn.pressed.connect(func() -> void: _on_refresh_creative("pro"))
@@ -335,30 +335,39 @@ func _on_upgrade_tier_pressed() -> void:
 # ==============================================================================
 
 func _refresh_tab_marketing() -> void:
+	var cur_ch: String = EconomyEngine.ad_channel
+	var cur_ch_budget: float = EconomyEngine.get_channel_ad_budget(cur_ch)
+	var total_budget: float = EconomyEngine.get_total_daily_ad_budget()
+
 	_updating_sliders = true
-	ad_budget_slider.value = EconomyEngine.daily_ad_budget
+	ad_budget_slider.value = cur_ch_budget
 	_updating_sliders = false
 
-	_highlight_selected(ch_social_btn, EconomyEngine.ad_channel == "social_feed")
-	_highlight_selected(ch_video_btn, EconomyEngine.ad_channel == "short_video")
-	_highlight_selected(ch_search_btn, EconomyEngine.ad_channel == "search_ads")
+	ch_social_btn.text = "MXH (%s)" % EconomyEngine.format_vnd(EconomyEngine.get_channel_ad_budget("social_feed"), true)
+	ch_video_btn.text = "Video (%s)" % EconomyEngine.format_vnd(EconomyEngine.get_channel_ad_budget("short_video"), true)
+	ch_search_btn.text = "Tìm kiếm (%s)" % EconomyEngine.format_vnd(EconomyEngine.get_channel_ad_budget("search_ads"), true)
 
-	var ch: Dictionary = EconomyEngine.AD_CHANNELS[EconomyEngine.ad_channel] as Dictionary
+	_highlight_selected(ch_social_btn, cur_ch == "social_feed")
+	_highlight_selected(ch_video_btn, cur_ch == "short_video")
+	_highlight_selected(ch_search_btn, cur_ch == "search_ads")
+
+	var ch: Dictionary = EconomyEngine.AD_CHANNELS[cur_ch] as Dictionary
 	var cpm_note: String = "BÃO GIÁ THẦU!" if EconomyEngine.today_is_ad_spike else "Giá thầu bình thường"
 	if EconomyEngine.competitor_mode == "ad_bidding_war":
 		cpm_note = "ĐỐI THỦ ĐẤU THẦU ĐÈ KÊNH!"
-	channel_desc_label.text = "%s — Giá/1.000 lượt: %s | Tỷ lệ bấm gốc: %.1f%% | Bão hòa sau %.0f ngày | %s" % [
+	channel_desc_label.text = "Đang chỉnh: %s — Giá/1.000 lượt: %s | Tỷ lệ bấm: %.1f%% | %s" % [
 		str(ch["name"]),
 		EconomyEngine.format_vnd(float(ch["base_cpm"]), true),
 		float(ch["base_ctr"]) * 100.0,
-		float(ch["fatigue_days"]),
 		cpm_note,
 	]
 
 	var preview: Dictionary = EconomyEngine.estimate_daily_traffic_preview()
-	ad_budget_label.text = "Ngân sách quảng cáo/ngày: %s  |  Dự kiến ghé xem: ~%d lượt  |  Dự kiến chốt: ~%d" % [
-		EconomyEngine.format_vnd(EconomyEngine.daily_ad_budget),
-		int(preview["expected_visits"]),
+	ad_budget_label.text = "Kênh này: %s | Tổng 3 kênh: %s/ngày | Đã bán hôm nay: %d đơn (%s) | Dự kiến: ~%d đơn" % [
+		EconomyEngine.format_vnd(cur_ch_budget, true),
+		EconomyEngine.format_vnd(total_budget, true),
+		EconomyEngine.today_completed_orders,
+		EconomyEngine.format_vnd(EconomyEngine.today_gross_revenue, true),
 		int(preview["expected_orders"]),
 	]
 
