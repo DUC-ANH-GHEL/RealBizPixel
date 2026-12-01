@@ -110,6 +110,7 @@ var _view_tween: Tween = null
 var _day_modulate: CanvasModulate = null
 var _night_lights: Array[PointLight2D] = []
 var _vehicles: Array[Dictionary] = []
+var _pedestrians: Array[Dictionary] = []
 var _animated_doors: Array[Dictionary] = []
 var _ambient_particles: CPUParticles2D = null
 var _food_modal: Control = null
@@ -160,6 +161,7 @@ func _process(delta: float) -> void:
 	_update_indoor_outdoor_view(false)
 	_update_animated_doors()
 	_update_vehicles(delta)
+	_update_pedestrians(delta)
 	_update_day_night_lighting()
 	if _tap_marker_active or GameManager.nav_active:
 		queue_redraw()
@@ -780,36 +782,128 @@ func _setup_atmosphere_and_traffic() -> void:
 			zebra2.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			add_child(zebra2)
 
-	# 4. Xe máy & ô tô chạy thực tế (145-215 px/s — nhanh gấp 2.5-3.5 lần đi bộ!)
+	# 4. Hệ thống giao thông đa dạng chạy ĐÚNG LÀN ĐƯỜNG trên TẤT CẢ các trục đường ngang & dọc!
 	var vehicle_configs: Array[Dictionary] = [
-		{"x": 180.0, "y": 362.0, "speed": -185.0, "variant": 0},
-		{"x": 860.0, "y": 362.0, "speed": -152.0, "variant": 3},
-		{"x": 1340.0, "y": 362.0, "speed": -210.0, "variant": 1},
-		{"x": 260.0, "y": 390.0, "speed": 195.0, "variant": 2},
-		{"x": 920.0, "y": 390.0, "speed": 160.0, "variant": 3},
-		{"x": 580.0, "y": 830.0, "speed": 175.0, "variant": 0},
-		{"x": 920.0, "y": 850.0, "speed": -165.0, "variant": 2},
+		# Đại lộ Bắc: làn trên (y=364) đi Tây, làn dưới (y=388) đi Đông (đúng luật tay phải!)
+		{"axis": "h", "x": 180.0, "y": 364.0, "speed": -180.0, "variant": 0, "min": -48.0, "max": 1584.0},
+		{"axis": "h", "x": 640.0, "y": 364.0, "speed": -145.0, "variant": 4, "min": -48.0, "max": 1584.0}, # Xe buýt
+		{"axis": "h", "x": 1240.0, "y": 364.0, "speed": -165.0, "variant": 3, "min": -48.0, "max": 1584.0}, # Xe máy
+		{"axis": "h", "x": 260.0, "y": 388.0, "speed": 195.0, "variant": 2, "min": -48.0, "max": 1584.0},
+		{"axis": "h", "x": 820.0, "y": 388.0, "speed": 155.0, "variant": 5, "min": -48.0, "max": 1584.0}, # Xe tải
+		{"axis": "h", "x": 1340.0, "y": 388.0, "speed": 170.0, "variant": 1, "min": -48.0, "max": 1584.0},
+		# Đường Vòng Nam (x = 464..1104): làn trên đi Tây, làn dưới đi Đông
+		{"axis": "h", "x": 960.0, "y": 828.0, "speed": -160.0, "variant": 2, "min": 464.0, "max": 1104.0},
+		{"axis": "h", "x": 580.0, "y": 852.0, "speed": 150.0, "variant": 4, "min": 464.0, "max": 1104.0}, # Xe buýt
+		# Đường Nhánh Tây (y = 376..840): làn trái (x=460) đi Nam, làn phải (x=484) đi Bắc
+		{"axis": "v", "x": 460.0, "y": 460.0, "speed": 155.0, "variant": 0, "min": 376.0, "max": 840.0},
+		{"axis": "v", "x": 484.0, "y": 740.0, "speed": -165.0, "variant": 1, "min": 376.0, "max": 840.0},
+		# Đường Nhánh Đông (y = 376..840): làn trái (x=1100) đi Nam, làn phải (x=1124) đi Bắc
+		{"axis": "v", "x": 1100.0, "y": 500.0, "speed": 160.0, "variant": 2, "min": 376.0, "max": 840.0},
+		{"axis": "v", "x": 1124.0, "y": 700.0, "speed": -150.0, "variant": 0, "min": 376.0, "max": 840.0},
 	]
 	for cfg: Dictionary in vehicle_configs:
 		var spr: Sprite2D = Sprite2D.new()
-		spr.texture = PlaceholderArt.get_vehicle_texture(int(cfg["variant"]))
+		var axis: String = str(cfg["axis"])
+		var spd: float = float(cfg["speed"])
+		if axis == "h":
+			spr.texture = PlaceholderArt.get_vehicle_texture(int(cfg["variant"]))
+			spr.flip_h = spd < 0.0
+		else:
+			spr.texture = PlaceholderArt.get_vertical_vehicle_texture(int(cfg["variant"]), spd > 0.0)
 		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		spr.position = Vector2(float(cfg["x"]), float(cfg["y"]))
-		var spd: float = float(cfg["speed"])
-		spr.flip_h = spd < 0.0
 		y_sort_entities.add_child(spr)
-		_vehicles.append({"node": spr, "speed": spd})
+		_vehicles.append({
+			"node": spr,
+			"axis": axis,
+			"speed": spd,
+			"min": float(cfg["min"]),
+			"max": float(cfg["max"]),
+		})
+
+	# 5. Người dân NPC đa dạng đi bộ dạo phố, tản bộ quanh Công Viên Hồ Nước & trước cửa hàng!
+	var ped_routes: Array[Array] = [
+		[Vector2(120.0, 336.0), Vector2(420.0, 336.0)],
+		[Vector2(520.0, 336.0), Vector2(1040.0, 336.0)],
+		[Vector2(1140.0, 336.0), Vector2(1420.0, 336.0)],
+		[Vector2(120.0, 412.0), Vector2(420.0, 412.0)],
+		[Vector2(520.0, 412.0), Vector2(1040.0, 412.0)],
+		[Vector2(692.0, 558.0), Vector2(886.0, 558.0), Vector2(886.0, 676.0), Vector2(692.0, 676.0)], # Đi bộ vòng quanh hồ công viên
+		[Vector2(886.0, 676.0), Vector2(692.0, 676.0), Vector2(692.0, 558.0), Vector2(886.0, 558.0)], # Đi bộ ngược chiều quanh hồ
+		[Vector2(520.0, 796.0), Vector2(1020.0, 796.0)],
+		[Vector2(520.0, 876.0), Vector2(1020.0, 876.0)],
+		[Vector2(120.0, 560.0), Vector2(410.0, 560.0)], # Phố ẩm thực Quán Cô Ba
+		[Vector2(1160.0, 498.0), Vector2(1420.0, 498.0)], # Khu Chợ Đầu Mối
+		[Vector2(780.0, 420.0), Vector2(780.0, 548.0)], # Lối vào Công Viên
+	]
+	var tints: Array[Color] = [
+		Color(1.0, 1.0, 1.0), Color(0.95, 0.90, 1.0), Color(1.0, 0.95, 0.88), Color(0.90, 1.0, 0.94)
+	]
+	for pi: int in range(ped_routes.size()):
+		var pts: Array = ped_routes[pi]
+		var pspr: Sprite2D = Sprite2D.new()
+		pspr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		pspr.position = pts[0] as Vector2
+		pspr.offset = Vector2(0.0, -6.0)
+		pspr.modulate = tints[pi % tints.size()]
+		pspr.texture = PlaceholderArt.get_limezu_character_frame(pi % 4, "down", 0)
+		y_sort_entities.add_child(pspr)
+		_pedestrians.append({
+			"node": pspr,
+			"char_idx": pi % 4,
+			"route": pts,
+			"wp_idx": 1 % pts.size(),
+			"speed": _rng.randf_range(34.0, 48.0),
+			"walk_t": _rng.randf_range(0.0, 2.0),
+		})
 
 
 func _update_vehicles(delta: float) -> void:
 	for v: Dictionary in _vehicles:
 		var spr: Sprite2D = v["node"] as Sprite2D
+		var axis: String = str(v["axis"])
 		var spd: float = float(v["speed"])
-		spr.position.x += spd * delta
-		if spd > 0.0 and spr.position.x > float(MAP_PIXEL_SIZE.x) + 48.0:
-			spr.position.x = -48.0
-		elif spd < 0.0 and spr.position.x < -48.0:
-			spr.position.x = float(MAP_PIXEL_SIZE.x) + 48.0
+		var min_v: float = float(v["min"])
+		var max_v: float = float(v["max"])
+		if axis == "h":
+			spr.position.x += spd * delta
+			if spd > 0.0 and spr.position.x > max_v:
+				spr.position.x = min_v
+			elif spd < 0.0 and spr.position.x < min_v:
+				spr.position.x = max_v
+		else:
+			spr.position.y += spd * delta
+			if spd > 0.0 and spr.position.y > max_v:
+				spr.position.y = min_v
+			elif spd < 0.0 and spr.position.y < min_v:
+				spr.position.y = max_v
+
+
+func _update_pedestrians(delta: float) -> void:
+	for p: Dictionary in _pedestrians:
+		var spr: Sprite2D = p["node"] as Sprite2D
+		var route: Array = p["route"] as Array
+		var wp_idx: int = int(p["wp_idx"])
+		var target: Vector2 = route[wp_idx] as Vector2
+		var to_t: Vector2 = target - spr.position
+		var spd: float = float(p["speed"])
+		if to_t.length() <= 4.0:
+			wp_idx = (wp_idx + 1) % route.size()
+			p["wp_idx"] = wp_idx
+			continue
+		var dir: Vector2 = to_t.normalized()
+		spr.position += dir * spd * delta
+		var wt: float = float(p["walk_t"]) + delta
+		p["walk_t"] = wt
+		var facing: String = "down"
+		if absf(dir.x) >= absf(dir.y):
+			facing = "left" if dir.x < 0.0 else "right"
+		else:
+			facing = "up" if dir.y < 0.0 else "down"
+		var frame_i: int = int(floorf(wt * 8.0)) % 6
+		var tex: ImageTexture = PlaceholderArt.get_limezu_character_frame(int(p["char_idx"]), facing, frame_i)
+		if tex != null:
+			spr.texture = tex
 
 
 func _update_day_night_lighting() -> void:

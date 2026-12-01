@@ -1222,7 +1222,7 @@ func get_custom_player_texture(hair_idx: int = 0, shirt_idx: int = 0, skin_idx: 
 
 ## 32x16 pixel vehicle sprite (0=Red Car, 1=Blue Car, 2=Yellow Taxi, 3=Green Delivery Scooter).
 func get_vehicle_texture(variant: int = 0) -> ImageTexture:
-	var idx: int = abs(variant) % 4
+	var idx: int = abs(variant) % 6
 	var cache_key: String = "vehicle_%d" % idx
 	if _texture_cache.has(cache_key):
 		return _texture_cache[cache_key] as ImageTexture
@@ -1233,19 +1233,61 @@ func get_vehicle_texture(variant: int = 0) -> ImageTexture:
 	var body_cols: Array[Color] = [
 		Color("#ef4444"), Color("#3b82f6"), Color("#eab308"), Color("#22c55e")
 	]
-	# Dùng xe ô tô thật từ Kenney Roguelike Modern City cho các biến thể 0, 1, 2 (giữ xe máy ship cho variant 3)
-	if idx == 0:
-		var kn_green: ImageTexture = get_kenney_city_tile(31, 16, 3, 2)
-		if kn_green != null:
-			return kn_green
-	elif idx == 1:
-		var kn_grey: ImageTexture = get_kenney_city_tile(31, 20, 3, 2)
-		if kn_grey != null:
-			return kn_grey
-	elif idx == 2:
-		var kn_orange: ImageTexture = get_kenney_city_tile(31, 24, 3, 2)
-		if kn_orange != null:
-			return kn_orange
+	# Dùng xe ô tô thật từ Kenney Roguelike Modern City (lật ngang sẵn để TẤT CẢ xe đều hướng PHẢI!)
+	if idx == 0 or idx == 1 or idx == 2:
+		var r_row: int = 16 if idx == 0 else (20 if idx == 1 else 24)
+		var kn_key: String = "kn_car_right_%d" % idx
+		if _texture_cache.has(kn_key):
+			return _texture_cache[kn_key] as ImageTexture
+		var kn_raw: ImageTexture = get_kenney_city_tile(31, r_row, 3, 2)
+		if kn_raw != null:
+			var c_img: Image = kn_raw.get_image().duplicate()
+			c_img.flip_x()
+			return _finalize_texture(kn_key, c_img)
+	elif idx == 4:
+		# Xe buýt thành phố 48x24 (hướng PHẢI)
+		var bus_key: String = "vehicle_city_bus"
+		if _texture_cache.has(bus_key):
+			return _texture_cache[bus_key] as ImageTexture
+		var bimg: Image = Image.create_empty(48, 24, false, Image.FORMAT_RGBA8)
+		bimg.fill(Color(0, 0, 0, 0))
+		_fill_rect(bimg, 3, 19, 42, 4, Color(0, 0, 0, 0.28))
+		_fill_rect(bimg, 2, 3, 44, 16, Color("#1e293b"))
+		_fill_rect(bimg, 3, 4, 42, 14, Color("#f59e0b"))
+		_fill_rect(bimg, 3, 4, 42, 3, Color("#fde047"))
+		_fill_rect(bimg, 3, 13, 42, 5, Color("#0284c7"))
+		for wx: int in [6, 13, 20, 27, 34]:
+			_fill_rect(bimg, wx, 6, 5, 5, Color("#bae6fd"))
+		_fill_rect(bimg, 41, 6, 4, 6, Color("#e0f2fe")) # Kính lái phía trước (bên phải)
+		_fill_rect(bimg, 44, 14, 2, 3, Color("#fef08a")) # Đèn pha
+		_fill_rect(bimg, 2, 14, 2, 3, Color("#ef4444"))  # Đèn hậu
+		_fill_rect(bimg, 8, 17, 7, 5, Color("#0f172a"))
+		_fill_rect(bimg, 33, 17, 7, 5, Color("#0f172a"))
+		_fill_rect(bimg, 10, 18, 3, 3, Color("#94a3b8"))
+		_fill_rect(bimg, 35, 18, 3, 3, Color("#94a3b8"))
+		return _finalize_texture(bus_key, bimg)
+	elif idx == 5:
+		# Xe tải nhỏ chở hàng 44x24 (hướng PHẢI)
+		var tr_key: String = "vehicle_cargo_truck"
+		if _texture_cache.has(tr_key):
+			return _texture_cache[tr_key] as ImageTexture
+		var timg: Image = Image.create_empty(44, 24, false, Image.FORMAT_RGBA8)
+		timg.fill(Color(0, 0, 0, 0))
+		_fill_rect(timg, 3, 19, 38, 4, Color(0, 0, 0, 0.28))
+		# Thùng hàng trắng-xanh bên trái
+		_fill_rect(timg, 2, 3, 27, 15, Color("#1e293b"))
+		_fill_rect(timg, 3, 4, 25, 13, Color("#f8fafc"))
+		_fill_rect(timg, 3, 12, 25, 4, Color("#3b82f6"))
+		# Cabin xe bên phải (hướng chạy)
+		_fill_rect(timg, 29, 7, 13, 11, Color("#1e293b"))
+		_fill_rect(timg, 30, 8, 11, 9, Color("#2563eb"))
+		_fill_rect(timg, 34, 9, 6, 4, Color("#bae6fd"))
+		_fill_rect(timg, 40, 14, 2, 3, Color("#fef08a"))
+		_fill_rect(timg, 7, 17, 7, 5, Color("#0f172a"))
+		_fill_rect(timg, 31, 17, 7, 5, Color("#0f172a"))
+		_fill_rect(timg, 9, 18, 3, 3, Color("#94a3b8"))
+		_fill_rect(timg, 33, 18, 3, 3, Color("#94a3b8"))
+		return _finalize_texture(tr_key, timg)
 	var body: Color = body_cols[idx]
 	var body_hi: Color = body.lightened(0.22)
 	var body_sh: Color = body.darkened(0.22)
@@ -1284,6 +1326,22 @@ func get_vehicle_texture(variant: int = 0) -> ImageTexture:
 		_fill_rect(img, 23, 12, 1, 2, Color("#94a3b8"))
 
 	return _finalize_texture(cache_key, img)
+
+
+## Top-down vertical vehicle sprite (North/South lanes) using Kenney Roguelike Modern City.
+func get_vertical_vehicle_texture(variant: int = 0, going_down: bool = true) -> ImageTexture:
+	var idx: int = abs(variant) % 3
+	var cache_key: String = "kn_vcar_%d_%s" % [idx, "dn" if going_down else "up"]
+	if _texture_cache.has(cache_key):
+		return _texture_cache[cache_key] as ImageTexture
+	var r_row: int = 18 if idx == 0 else (22 if idx == 1 else 26)
+	var kn_raw: ImageTexture = get_kenney_city_tile(31, r_row, 2, 2)
+	if kn_raw != null:
+		var v_img: Image = kn_raw.get_image().duplicate()
+		if not going_down:
+			v_img.flip_y()
+		return _finalize_texture(cache_key, v_img)
+	return get_vehicle_texture(idx)
 
 
 ## 64x64 soft radial glow texture for PointLight2D street lamps & cozy room lighting.

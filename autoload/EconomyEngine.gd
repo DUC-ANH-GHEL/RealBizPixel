@@ -1099,7 +1099,8 @@ func process_intraday_order() -> Dictionary:
 	return {"sold": true, "stockout": false, "returned": false, "revenue": selling_price}
 
 
-## Trừ dần tiền quảng cáo trong ngày theo tiến độ giờ mở cửa (thực tế như chạy Ads nạp ví).
+## Trừ dần tiền quảng cáo trong ngày theo tiến độ giờ mở cửa.
+## HẾT TIỀN -> TỰ ĐỘNG DỪNG QUẢNG CÁO NGAY, KHÔNG BAO GIỜ TIÊU ÂM TIỀN MẶT!
 func charge_intraday_ad_slice(day_fraction: float) -> void:
 	var total_budget: float = get_total_daily_ad_budget()
 	if total_budget <= 0.0:
@@ -1108,10 +1109,21 @@ func charge_intraday_ad_slice(day_fraction: float) -> void:
 	var delta_spend: float = target_paid - today_ad_spend_paid
 	if delta_spend < 1000.0:
 		return
-	var payable: float = snappedf(minf(delta_spend, maxf(0.0, cash)), 1000.0)
+	if cash < 1000.0:
+		# Hết tiền mặt -> tự động tắt toàn bộ 3 kênh quảng cáo để không tiêu âm!
+		for cid: String in AD_CHANNELS.keys():
+			ad_budgets[cid] = 0.0
+		daily_ad_budget = 0.0
+		EventBus.notification_pushed.emit(
+			"Đã hết tiền mặt — Quảng cáo 3 kênh đã tự động tạm dừng để tránh âm tiền!",
+			"warn"
+		)
+		EventBus.business_updated.emit()
+		return
+	var payable: float = snappedf(minf(delta_spend, cash), 1000.0)
 	if payable > 0.0:
 		today_ad_spend_paid = snappedf(today_ad_spend_paid + payable, 1000.0)
-		cash = snappedf(cash - payable, 1000.0)
+		cash = maxf(0.0, snappedf(cash - payable, 1000.0))
 		EventBus.cash_changed.emit(cash)
 
 
@@ -1128,14 +1140,18 @@ func simulate_end_of_day(day_number: int) -> Dictionary:
 	var is_staff_heavy: bool = bool(model["staff_heavy"])
 	var agency_perf: Dictionary = HRManager.get_agency_delivery_performance() if is_staff_heavy else {}
 
-	# TẦNG 1: QUYẾT TOÁN PHẦN NGÂN SÁCH QUẢNG CÁO CÒN LẠI TRONG NGÀY (KHÔNG TRỪ TRÙNG PHẦN ĐÃ TRỪ TRONG NGÀY!)
+	# TẦNG 1: QUYẾT TOÁN PHẦN NGÂN SÁCH QUẢNG CÁO CÒN LẠI (KHÔNG BAO GIỜ TRỪ QUÁ TIỀN MẶT HIỆN CÓ!)
 	var total_budget: float = get_total_daily_ad_budget()
 	daily_ad_budget = total_budget
 	var remaining_ad_budget: float = maxf(0.0, total_budget - today_ad_spend_paid)
 	var extra_ad_spend: float = snappedf(minf(remaining_ad_budget, maxf(0.0, cash)), 1000.0)
 	if extra_ad_spend > 0.0:
-		cash = snappedf(cash - extra_ad_spend, 1000.0)
+		cash = maxf(0.0, snappedf(cash - extra_ad_spend, 1000.0))
 		today_ad_spend_paid = snappedf(today_ad_spend_paid + extra_ad_spend, 1000.0)
+	if total_budget > 0.0 and cash <= 0.0:
+		for cid: String in AD_CHANNELS.keys():
+			ad_budgets[cid] = 0.0
+		daily_ad_budget = 0.0
 	var actual_ad_spend: float = today_ad_spend_paid
 	if actual_ad_spend > 0.0:
 		creative_age_days += 1
