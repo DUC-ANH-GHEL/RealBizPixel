@@ -200,10 +200,11 @@ jobs:
           path: build/android/*
 
   # ============================================================================
-  # JOB 2: iOS BUILD (.ipa trên macOS Runner - Không cần máy Mac!)
+  # JOB 2: iOS BUILD (.ipa trên macOS Runner - Chạy khi bấm tay Run workflow hoặc gắn tag v*.*.*)
+  # (Mỗi lần push lên main đã có job publish-ota cập nhật nóng trong 30 giây, không tốn chứng chỉ Apple!)
   # ============================================================================
   build-ios:
-    if: ${{ github.event_name != 'workflow_dispatch' || inputs.export_ios }}
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.export_ios) || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) }}
     runs-on: macos-latest
     steps:
       - name: Checkout repository
