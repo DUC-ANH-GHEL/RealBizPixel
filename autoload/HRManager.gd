@@ -757,9 +757,9 @@ func _generate_candidate(role: String) -> Employee:
 		if role == ROLE_MARKETING
 		else emp.skill * 0.80 + emp.creativity * 0.20
 	)
-	var fair: float = snappedf(450000.0 + (weighted_talent / 100.0) * 1450000.0, 50000.0)
+	var fair: float = snappedf(200000.0 + (weighted_talent / 100.0) * 280000.0, 10000.0)
 	if emp.honesty < 42.0 and _rng.randf() < 0.55:
-		fair = maxf(450000.0, snappedf(fair * 0.82, 50000.0))
+		fair = maxf(180000.0, snappedf(fair * 0.85, 10000.0))
 
 	emp.market_fair_salary = fair
 	emp.daily_salary = fair
@@ -795,7 +795,11 @@ func deserialize(data: Dictionary) -> void:
 	if emp_raw is Array:
 		for item: Variant in (emp_raw as Array):
 			if item is Dictionary:
-				employees.append(Employee.from_dict(item as Dictionary))
+				var e: Employee = Employee.from_dict(item as Dictionary)
+				if e.daily_salary > 550000.0:
+					e.daily_salary = clampf(snappedf(e.daily_salary * 0.30, 10000.0), 200000.0, 480000.0)
+					e.market_fair_salary = e.daily_salary
+				employees.append(e)
 
 	var cand_raw: Variant = data.get("candidates", [])
 	if cand_raw is Array:

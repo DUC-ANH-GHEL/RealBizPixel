@@ -418,10 +418,15 @@ func end_day_now() -> Dictionary:
 
 	# Sang ngày mới mượt mà luôn trong nền, KHÔNG chặn màn hình hay hủy đơn đang chạy!
 	var net_p: float = float(report.get("net_profit", 0.0))
+	var rent_u: float = float(report.get("daily_rent", 0.0)) + float(report.get("daily_utilities", 0.0))
+	var pay_c: float = float(report.get("payroll_cost", 0.0))
 	var sev: String = "success" if net_p >= 0.0 else "warn"
 	EventBus.notification_pushed.emit(
-		"Hết Ngày %d: %s — Mở Điện thoại hoặc Máy tính nếu muốn xem báo cáo chi tiết." % [
-			finished_day, EconomyEngine.format_vnd_signed(net_p, true)
+		"Hết Ngày %d: %s (Thuê+Điện: %s | Lương: %s) — Mở Báo Cáo để xem chi tiết." % [
+			finished_day,
+			EconomyEngine.format_vnd_signed(net_p, true),
+			EconomyEngine.format_vnd(rent_u, true),
+			EconomyEngine.format_vnd(pay_c, true),
 		],
 		sev
 	)

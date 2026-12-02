@@ -143,8 +143,8 @@ const BUSINESS_TIERS: Dictionary = {
 	1: {
 		"name": "Phòng Trọ Kinh Doanh Trực Tuyến",
 		"upgrade_cost": 0.0,
-		"daily_rent": 500000.0,
-		"daily_utilities": 125000.0,
+		"daily_rent": 120000.0,
+		"daily_utilities": 30000.0,
 		"storage_capacity": 100,
 		"max_employees": 2,
 		"base_fulfillment": 15,
@@ -152,8 +152,8 @@ const BUSINESS_TIERS: Dictionary = {
 	2: {
 		"name": "Cửa Hàng Mặt Phố Nhỏ",
 		"upgrade_cost": 16000000.0,
-		"daily_rent": 1350000.0,
-		"daily_utilities": 350000.0,
+		"daily_rent": 450000.0,
+		"daily_utilities": 100000.0,
 		"storage_capacity": 320,
 		"max_employees": 5,
 		"base_fulfillment": 25,
@@ -161,8 +161,8 @@ const BUSINESS_TIERS: Dictionary = {
 	3: {
 		"name": "Công Ty & Kho Tổng Riêng",
 		"upgrade_cost": 55000000.0,
-		"daily_rent": 3500000.0,
-		"daily_utilities": 850000.0,
+		"daily_rent": 1200000.0,
+		"daily_utilities": 250000.0,
 		"storage_capacity": 1000,
 		"max_employees": 12,
 		"base_fulfillment": 40,
