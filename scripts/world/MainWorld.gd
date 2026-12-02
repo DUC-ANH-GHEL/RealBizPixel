@@ -152,6 +152,7 @@ func _ready() -> void:
 	_connect_signals()
 	EventBus.hr_updated.connect(_sync_employees_to_desks)
 	EventBus.business_updated.connect(_sync_employees_to_desks)
+	EventBus.business_updated.connect(_sync_stock_visuals)
 	_sync_employees_to_desks()
 	_sync_stock_visuals()
 	_update_day_night_lighting()
