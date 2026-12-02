@@ -204,12 +204,27 @@ func _on_pck_download_completed(result: int, response_code: int, _headers: Packe
 		f.close()
 
 	_title_lbl.text = "CẬP NHẬT THÀNH CÔNG (#%d)" % installed_build
-	_desc_lbl.text = "Gói cập nhật đã được cài xong!\nHãy vuốt tắt hẳn game rồi mở lại để áp dụng toàn bộ tính năng và giao diện mới nhé."
-	_status_lbl.text = "Sẵn sàng khởi động lại."
+	_desc_lbl.text = "Gói cập nhật mới đã sẵn sàng!\nBấm nút bên dưới để áp dụng và khởi động lại game ngay."
+	_status_lbl.text = "Sẵn sàng áp dụng."
 	_update_btn.visible = false
-	_later_btn.text = "Đã hiểu"
+	_later_btn.visible = true
 	_later_btn.disabled = false
-	EventBus.notification_pushed.emit("Đã tải xong bản #%d — hãy tắt hẳn game và mở lại để áp dụng!" % installed_build, "success")
+	_later_btn.text = "Khởi động lại ngay"
+	if not _later_btn.pressed.is_connected(_on_restart_now_pressed):
+		_later_btn.pressed.connect(_on_restart_now_pressed)
+	EventBus.notification_pushed.emit("Đã tải xong bản #%d — bấm 'Khởi động lại ngay'!" % installed_build, "success")
+
+
+func _on_restart_now_pressed() -> void:
+	_canvas.visible = false
+	if OS.has_feature("pc"):
+		OS.set_restart_on_exit(true)
+		get_tree().quit()
+		return
+	# Trên iOS/Android: xóa cache hình ảnh cũ và nạp lại toàn bộ màn chơi ngay lập tức!
+	if PlaceholderArt != null and PlaceholderArt.has_method("clear_cache"):
+		PlaceholderArt.clear_cache()
+	get_tree().change_scene_to_file("res://scenes/world/MainWorld.tscn")
 
 
 func _build_popup_ui() -> void:
