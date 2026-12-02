@@ -199,9 +199,13 @@ func _on_pck_download_completed(result: int, response_code: int, _headers: Packe
 		f.store_string(JSON.stringify(meta))
 		f.close()
 
-	_canvas.visible = false
-	EventBus.notification_pushed.emit("Đã cập nhật thành công lên bản #%d!" % installed_build, "success")
-	get_tree().change_scene_to_file("res://scenes/world/MainWorld.tscn")
+	_title_lbl.text = "CẬP NHẬT THÀNH CÔNG (#%d)" % installed_build
+	_desc_lbl.text = "Gói cập nhật đã được cài xong!\nHãy vuốt tắt hẳn game rồi mở lại để áp dụng toàn bộ tính năng và giao diện mới nhé."
+	_status_lbl.text = "Sẵn sàng khởi động lại."
+	_update_btn.visible = false
+	_later_btn.text = "Đã hiểu"
+	_later_btn.disabled = false
+	EventBus.notification_pushed.emit("Đã tải xong bản #%d — hãy tắt hẳn game và mở lại để áp dụng!" % installed_build, "success")
 
 
 func _build_popup_ui() -> void:
