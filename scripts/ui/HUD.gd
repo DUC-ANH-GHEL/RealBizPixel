@@ -253,7 +253,8 @@ func _show_next_toast() -> void:
 
 func _on_time_updated(_day: int, _hour: int, _minute: int) -> void:
 	if day_label != null:
-		day_label.text = "%s | %s" % [GameManager.player_name, GameManager.get_formatted_day_clock()]
+		var sinfo_t: Dictionary = EconomyEngine.get_season_info(GameManager.current_day)
+		day_label.text = "%s | %s • %s" % [GameManager.player_name, str(sinfo_t["season_name"]), GameManager.get_formatted_day_clock()]
 
 
 func _on_day_started(day_number: int) -> void:
