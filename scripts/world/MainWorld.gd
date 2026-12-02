@@ -428,7 +428,7 @@ func _setup_furniture_and_zones() -> void:
 	var cash_counter_node: Node2D = cash_counter_sprite.get_parent() as Node2D
 	if cash_counter_node != null:
 		cash_counter_node.position = Vector2(840.0, 232.0)
-	boss_desk_sprite.texture = PlaceholderArt.get_computer_desk()
+	boss_desk_sprite.texture = PlaceholderArt.get_laptop_desk_texture()
 	cash_counter_sprite.texture = PlaceholderArt.get_cash_counter()
 	desk_prompt.visible = false
 	_zone_prompts["ban_dieu_hanh"] = desk_prompt
@@ -1894,13 +1894,22 @@ func _sync_employees_to_desks() -> void:
 			d.queue_free()
 	_employee_desk_nodes.clear()
 	var bought_desks: int = mini(EconomyEngine.employee_workstations, EMPLOYEE_DESK_POSITIONS.size())
+	var chair_tex: Texture2D = PlaceholderArt.get_limezu_decor("chair_wood")
 	for di: int in range(bought_desks):
 		var desk_spr: Sprite2D = Sprite2D.new()
-		desk_spr.texture = PlaceholderArt.get_computer_desk()
+		desk_spr.texture = PlaceholderArt.get_laptop_desk_texture()
 		desk_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		desk_spr.position = EMPLOYEE_DESK_POSITIONS[di]
 		y_sort_entities.add_child(desk_spr)
 		_employee_desk_nodes.append(desk_spr)
+
+		if chair_tex != null:
+			var chair_spr: Sprite2D = Sprite2D.new()
+			chair_spr.texture = chair_tex
+			chair_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			chair_spr.position = EMPLOYEE_DESK_POSITIONS[di] + Vector2(0.0, 18.0)
+			y_sort_entities.add_child(chair_spr)
+			_employee_desk_nodes.append(chair_spr)
 
 	var active_ids: Dictionary = {}
 	var staff_list: Array[HRManager.Employee] = HRManager.employees

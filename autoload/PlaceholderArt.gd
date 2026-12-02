@@ -1989,3 +1989,42 @@ func get_product_sprite_texture(pid: String) -> ImageTexture:
 			_fill_rect(img, 5, 3, 8, 7, Color("#38bdf8"))
 
 	return _finalize_texture(cache_key, img)
+
+
+## Bàn làm việc có Laptop sáng màn hình, chuột & cốc cà phê (32x24 pixel art).
+func get_laptop_desk_texture() -> ImageTexture:
+	var cache_key: String = "laptop_desk_v1"
+	if _texture_cache.has(cache_key):
+		return _texture_cache[cache_key] as ImageTexture
+
+	var img: Image = Image.create(32, 24, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var out: Color = Color("#1e1b24")
+
+	# Mặt bàn gỗ ấm & chân bàn
+	_fill_rect(img, 1, 6, 30, 14, out)
+	_fill_rect(img, 2, 7, 28, 10, Color("#9c6644"))
+	_fill_rect(img, 2, 7, 28, 2, Color("#c08552"))
+	_fill_rect(img, 2, 17, 28, 2, Color("#6f4518"))
+	_fill_rect(img, 3, 19, 4, 4, out)
+	_fill_rect(img, 4, 19, 2, 3, Color("#6f4518"))
+	_fill_rect(img, 25, 19, 4, 4, out)
+	_fill_rect(img, 26, 19, 2, 3, Color("#6f4518"))
+
+	# Laptop hiện đại đặt giữa bàn (màn hình dựng sáng xanh + bàn phím bạc)
+	_fill_rect(img, 8, 1, 14, 10, out)
+	_fill_rect(img, 9, 2, 12, 8, Color("#0ea5e9"))
+	_fill_rect(img, 10, 3, 10, 2, Color("#7dd3fc"))
+	_fill_rect(img, 10, 6, 4, 3, Color("#4ade80"))
+	_fill_rect(img, 15, 6, 4, 3, Color("#fde047"))
+	_fill_rect(img, 7, 11, 16, 4, out)
+	_fill_rect(img, 8, 12, 14, 2, Color("#cbd5e1"))
+	_fill_rect(img, 9, 12, 12, 1, Color("#475569"))
+
+	# Chuột không dây bên phải + cốc cà phê nhỏ bên trái
+	_fill_rect(img, 24, 11, 3, 4, out)
+	_fill_rect(img, 25, 12, 1, 2, Color("#e2e8f0"))
+	_fill_rect(img, 4, 10, 3, 4, out)
+	_fill_rect(img, 5, 11, 1, 2, Color("#f8fafc"))
+
+	return _finalize_texture(cache_key, img)
