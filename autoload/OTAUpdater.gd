@@ -35,8 +35,12 @@ var _update_btn: Button = null
 var _later_btn: Button = null
 
 
-func _ready() -> void:
+func _init() -> void:
+	# Nạp gói OTA ngay trong _init() (TRƯỚC KHI các Autoload khác như PlaceholderArt, GameManager, EconomyEngine được nạp!)
 	_load_local_meta_and_patch()
+
+
+func _ready() -> void:
 	_setup_http_nodes()
 	_build_popup_ui()
 	# Không gọi mạng khi chạy headless test trên CI/PC
