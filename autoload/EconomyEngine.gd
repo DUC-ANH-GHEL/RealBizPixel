@@ -328,6 +328,7 @@ const PRODUCTS: Dictionary = {
 
 const MARKET_RESEARCH_COST: float = 200000.0
 const WORKSTATION_COST: float = 2500000.0
+const BILLING_CYCLE_DAYS: int = 15 # Chu kỳ 15 ngày = 1 tháng/mùa: chỉ trừ Thuê nhà, Điện nước & Lương vào ngày cuối tháng!
 const VEHICLE_CARRY_LIMITS: Dictionary = {
 	"walk": 6,
 	"bicycle": 14,
@@ -482,6 +483,36 @@ func get_used_storage_slots() -> int:
 		var vol: int = int((PRODUCTS.get(pid, {}) as Dictionary).get("volume", 1))
 		used += q * vol
 	return used
+
+
+func get_days_until_billing(day_number: int = -1) -> int:
+	var d: int = current_sim_day if day_number <= 0 else day_number
+	var rem: int = d % BILLING_CYCLE_DAYS
+	return 0 if rem == 0 else (BILLING_CYCLE_DAYS - rem)
+
+
+func get_monthly_rent() -> float:
+	var m_rent: float = 3500000.0
+	if business_tier == 2:
+		m_rent = 12000000.0
+	elif business_tier >= 3:
+		m_rent = 30000000.0
+	var model: Dictionary = get_current_model_info()
+	return snappedf(m_rent * float(model["rent_mult"]), 10000.0)
+
+
+func get_monthly_utilities() -> float:
+	var m_util: float = 500000.0
+	if business_tier == 2:
+		m_util = 2000000.0
+	elif business_tier >= 3:
+		m_util = 5000000.0
+	var model: Dictionary = get_current_model_info()
+	return snappedf(m_util * float(model["utilities_mult"]), 10000.0)
+
+
+func get_monthly_payroll() -> float:
+	return snappedf(HRManager.get_total_daily_payroll() * float(BILLING_CYCLE_DAYS), 10000.0)
 
 
 func get_season_info(day_number: int = -1) -> Dictionary:
@@ -1834,10 +1865,17 @@ func simulate_end_of_day(day_number: int) -> Dictionary:
 	var effective_market_price: float = minf(market_reference_price, competitor_price)
 	var price_ratio: float = selling_price / maxf(1000.0, effective_market_price)
 
-	# CHI PHÍ CỐ ĐỊNH, LƯƠNG, LÃI VAY & BIẾN CỐ NHÂN SỰ (Doanh thu & hoàn hàng đã cộng/trừ thực tế trong ngày rồi!)
-	var eff_rent: float = get_effective_daily_rent()
-	var eff_utilities: float = get_effective_daily_utilities()
-	var payroll_due: float = HRManager.get_total_daily_payroll()
+	# CHI PHÍ CỐ ĐỊNH, LƯƠNG, LÃI VAY & BIẾN CỐ NHÂN SỰ
+	# Tiền thuê nhà, điện nước & lương nhân viên CHỈ TRỪ VÀO NGÀY CUỐI THÁNG (chu kỳ 15 ngày)!
+	var is_billing_day: bool = (day_number > 0 and day_number % BILLING_CYCLE_DAYS == 0)
+	var days_until_billing: int = get_days_until_billing(day_number)
+	var monthly_rent_due: float = get_monthly_rent()
+	var monthly_utilities_due: float = get_monthly_utilities()
+	var monthly_payroll_due: float = get_monthly_payroll()
+
+	var eff_rent: float = monthly_rent_due if is_billing_day else 0.0
+	var eff_utilities: float = monthly_utilities_due if is_billing_day else 0.0
+	var payroll_due: float = monthly_payroll_due if is_billing_day else 0.0
 	var loan_interest: float = snappedf(loan_balance * loan_daily_interest_rate, 1000.0)
 	var fixed_overhead: float = snappedf(eff_rent + eff_utilities + loan_interest, 1000.0)
 
@@ -1945,6 +1983,11 @@ func simulate_end_of_day(day_number: int) -> Dictionary:
 		"daily_rent": eff_rent,
 		"daily_utilities": eff_utilities,
 		"payroll_cost": payroll_due,
+		"is_billing_day": is_billing_day,
+		"days_until_billing": days_until_billing,
+		"monthly_rent_due": monthly_rent_due,
+		"monthly_utilities_due": monthly_utilities_due,
+		"monthly_payroll_due": monthly_payroll_due,
 		"loan_interest": loan_interest,
 		"cash_stolen": cash_stolen,
 		"units_stolen": units_stolen,
