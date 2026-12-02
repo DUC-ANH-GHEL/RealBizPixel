@@ -262,6 +262,10 @@ func is_shop_open() -> bool:
 	return current_hour >= SHOP_OPEN_HOUR and current_hour < SHOP_CLOSE_HOUR
 
 
+func is_staff_working_hours() -> bool:
+	return current_hour >= 8 and current_hour < 18
+
+
 func get_day_elapsed_minutes() -> int:
 	return ((current_hour - START_HOUR + 24) % 24) * 60 + current_minute
 
@@ -394,7 +398,7 @@ func start_new_game(overwrite_save: bool = true) -> void:
 
 
 func end_day_now() -> Dictionary:
-	if is_waiting_for_next_day:
+	if EconomyEngine.is_bankrupt:
 		return EconomyEngine.last_daily_report
 
 	# Hoàn thành bước hướng dẫn cuối nếu đang ở bước đi ngủ
@@ -887,8 +891,9 @@ func load_game() -> bool:
 		current_day = maxi(1, int(gm.get("current_day", 1)))
 		current_hour = clampi(int(gm.get("current_hour", START_HOUR)), 0, 23)
 		current_minute = clampi(int(gm.get("current_minute", 0)), 0, 59)
-		is_waiting_for_next_day = bool(gm.get("is_waiting_for_next_day", false))
-		time_scale = clampf(float(gm.get("time_scale", 1.0)), 0.0, 4.0)
+		# Luôn mở khóa đồng hồ nếu không phá sản (sửa lỗi save cũ bị kẹt ở 22:00)
+		is_waiting_for_next_day = EconomyEngine.is_bankrupt
+		time_scale = clampf(float(gm.get("time_scale", 1.0)), 0.5, 4.0)
 		has_created_character = bool(gm.get("has_created_character", false))
 		player_name = str(gm.get("player_name", "Minh Khởi Nghiệp"))
 		hair_index = int(gm.get("hair_index", 0))

@@ -684,7 +684,7 @@ func _build_tab_hr_finance() -> void:
 	audit_b.add_theme_font_size_override("font_size", 8)
 	_style_btn(audit_b, Color("#b45309"), Color("#d97706"), Color("#92400e"), Color("#fde047"))
 	audit_b.pressed.connect(func() -> void:
-		_emit_toast(HRManager.run_internal_audit())
+		_emit_toast(HRManager.run_inventory_audit())
 		refresh_ui()
 	)
 	h1.add_child(audit_b)

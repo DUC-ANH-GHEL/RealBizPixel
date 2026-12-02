@@ -614,12 +614,9 @@ func get_shipping_box() -> ImageTexture:
 	return _finalize_texture(cache_key, img)
 
 
-## Cozy rented-room bed (uses LimeZu 48x48 bed when available).
+## Giường ngủ ấm cúng trong Phòng Trọ (khung gỗ, gối trắng, chăn xanh ngọc).
 func get_bed_texture() -> ImageTexture:
-	var lz: ImageTexture = _get_limezu_region(LIMEZU_INTERIORS, Rect2i(160, 16, 48, 48), "lz_bed")
-	if lz != null:
-		return lz
-	var cache_key: String = "bed"
+	var cache_key: String = "bed_cozy_v2"
 	if _texture_cache.has(cache_key):
 		return _texture_cache[cache_key] as ImageTexture
 

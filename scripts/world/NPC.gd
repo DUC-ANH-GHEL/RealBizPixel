@@ -226,6 +226,12 @@ func _play_angry_shake() -> void:
 # ==============================================================================
 
 func _process_employee(delta: float) -> void:
+	# Ca làm việc hành chính của nhân viên: 08:00 - 18:00 (hết giờ thì về nhà nghỉ!)
+	var in_shift: bool = GameManager.is_staff_working_hours() if GameManager != null else true
+	visible = in_shift
+	if not in_shift:
+		return
+
 	# Nếu KHÔNG CÓ BÀN GHẾ + LAPTOP -> Đi lượn quanh phòng hoặc leo lên giường nằm ngủ suốt ca làm!
 	if not _has_workstation:
 		_idle_action_timer -= delta
