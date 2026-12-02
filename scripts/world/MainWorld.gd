@@ -1468,12 +1468,16 @@ func _open_character_creator() -> void:
 
 
 func _on_character_creation_completed() -> void:
+	_close_all_modals()
+	get_viewport().gui_release_focus()
+	GameManager.is_paused = false
+	player.cancel_movement()
 	player.global_position = ROOM_SPAWN_POS
 	player.can_move = true
 	_sync_employees_to_desks()
 	_sync_stock_visuals()
 	EventBus.notification_pushed.emit(
-		"Chào mừng %s đến Phòng Trọ khởi nghiệp! Hãy làm theo khung Hướng Dẫn ở góc trên phải." % GameManager.player_name,
+		"Chào mừng %s đến Phòng Trọ khởi nghiệp! Chạm sàn để di chuyển hoặc làm theo khung Hướng Dẫn ở góc trên phải." % GameManager.player_name,
 		"success"
 	)
 
