@@ -29,12 +29,12 @@ const TILE_WALL_SLATE: int = 11
 const NPC_SCENE: PackedScene = preload("res://scenes/world/NPC.tscn")
 
 const EMPLOYEE_DESK_POSITIONS: Array[Vector2] = [
-	Vector2(768.0, 140.0),
+	Vector2(216.0, 146.0), # Bàn nhân viên 1 ngay trong Phòng Trọ
+	Vector2(304.0, 174.0), # Bàn nhân viên 2 ngay trong Phòng Trọ
+	Vector2(768.0, 140.0), # Bàn nhân viên 3-6 trong Cửa Hàng / Văn Phòng
 	Vector2(832.0, 140.0),
 	Vector2(896.0, 140.0),
 	Vector2(960.0, 140.0),
-	Vector2(1024.0, 140.0),
-	Vector2(1088.0, 140.0),
 ]
 
 const SHELF_POSITIONS: Array[Vector2] = [
@@ -492,9 +492,7 @@ func _setup_furniture_and_zones() -> void:
 		"Quán Vỉa Hè (Mua Đồ Ăn)"
 	)
 
-	# Bàn làm việc cho nhân viên trong Cửa Hàng / Văn Phòng
-	for desk_pos: Vector2 in EMPLOYEE_DESK_POSITIONS:
-		_create_static_prop(PlaceholderArt.get_computer_desk(), desk_pos, Vector2(28.0, 12.0), Vector2(0.0, 2.0))
+	# Bàn làm việc nhân viên được sinh động trong _sync_employees_to_desks() theo đúng số lượng đã mua!
 
 	# Kệ trưng bày sản phẩm trong Cửa Hàng (3 mẫu kệ LimeZu khác nhau)
 	var shelf_textures: Array[Texture2D] = [

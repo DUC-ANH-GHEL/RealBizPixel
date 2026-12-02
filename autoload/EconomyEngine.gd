@@ -617,11 +617,11 @@ func buy_employee_workstation(is_online_order: bool = false) -> Dictionary:
 	cash = snappedf(cash - total_cost, 1000.0)
 	if is_online_order:
 		var now_total_mins: int = (GameManager.current_day * 1440 + GameManager.current_hour * 60 + GameManager.current_minute) if GameManager != null else (current_sim_day * 1440 + 480)
-		pending_workstations.append(now_total_mins + 120) # Giao tới sau 2 giờ trong game
+		pending_workstations.append(now_total_mins + 30) # Giao tới sau 30 phút trong game
 		EventBus.cash_changed.emit(cash)
 		EventBus.business_updated.emit()
 		EventBus.hr_updated.emit()
-		return {"ok": true, "message": "Đã đặt online 1 bộ Bàn Ghế + Laptop (%s, gồm 150k phí vận chuyển). Sẽ giao tới sau 2 giờ!" % format_vnd(total_cost)}
+		return {"ok": true, "message": "Đã đặt online 1 bộ Bàn Ghế + Laptop (%s, gồm 150k phí vận chuyển). Sẽ giao tới Phòng Trọ sau 30 phút!" % format_vnd(total_cost)}
 	employee_workstations += 1
 	EventBus.cash_changed.emit(cash)
 	EventBus.business_updated.emit()
@@ -2082,6 +2082,7 @@ func serialize() -> Dictionary:
 		"sku_inventory": sku_inventory.duplicate(true),
 		"pending_shipments": pending_shipments.duplicate(true),
 		"pending_pickups": pending_pickups.duplicate(true),
+		"pending_workstations": pending_workstations.duplicate(),
 		"market_research_unlocked_day": market_research_unlocked_day,
 		"viral_product_id": viral_product_id,
 		"viral_days_left": viral_days_left,
@@ -2191,6 +2192,12 @@ func deserialize(data: Dictionary) -> void:
 		for p: Variant in (raw_picks as Array):
 			if p is Dictionary:
 				pending_pickups.append((p as Dictionary).duplicate(true))
+
+	pending_workstations.clear()
+	var raw_ws: Variant = data.get("pending_workstations", [])
+	if raw_ws is Array:
+		for eta: Variant in (raw_ws as Array):
+			pending_workstations.append(int(eta))
 
 	EventBus.cash_changed.emit(cash)
 	EventBus.business_updated.emit()
